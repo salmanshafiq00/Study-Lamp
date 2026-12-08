@@ -427,7 +427,7 @@ function AiConnectionsContent() {
             <div>
               <h2 className="font-display text-base font-semibold">Speech-to-text fallback</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Allow AI to use audio transcription when YouTube captions are unavailable. This is opt-in and requires a configured transcription service.
+                If YouTube captions can't be fetched, let Gemini transcribe the video's audio using your Gemini key and quota. Off by default; Gemini connections only. When off, you are asked to paste the transcript instead.
               </p>
             </div>
             <Switch

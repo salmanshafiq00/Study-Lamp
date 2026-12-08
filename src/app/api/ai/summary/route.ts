@@ -4,7 +4,8 @@ import { resolveTranscriptDetailed } from "@/lib/ai/universalTranscript";
 import { transcriptErrorInfo } from "@/lib/ai/transcriptFailure";
 import { AiServiceError } from "@/lib/ai/errors";
 import { transcribeYouTubeWithGemini } from "@/lib/ai/providers/gemini";
-import { resolveAiLanguage } from "@/lib/server/aiPreferences";
+import { shouldUseGeminiTranscriptFallback } from "@/lib/ai/transcriptFallbackPolicy";
+import { getAiPreferences, resolveAiLanguage } from "@/lib/server/aiPreferences";
 import { getPreferredAiProvider, withAiConnection } from "@/lib/server/resolveAiConnection";
 import { aiErrorResponse, withAuthedRoute } from "@/lib/server/routeHelpers";
 
@@ -67,9 +68,11 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
   }
 
   const preferredProvider = await getPreferredAiProvider(uid).catch(() => null);
+  // The Gemini audio fallback only runs when the learner switched on "Speech-to-text fallback".
+  const speechToTextEnabled = (await getAiPreferences(uid).catch(() => null))?.speechToTextEnabled === true;
   const transcriptResult = await resolveTranscriptDetailed(
     { youtubeVideoId, manualTranscript },
-    preferredProvider === "gemini"
+    shouldUseGeminiTranscriptFallback(preferredProvider, speechToTextEnabled)
       ? {
           geminiFallback: (videoId: string) =>
             withAiConnection(uid, async (apiKey, provider, model) => {
