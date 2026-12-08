@@ -45,6 +45,32 @@ export interface ResolveTranscriptOptions {
   fetchYouTubeTranscript?: (videoId: string) => Promise<string>;
 }
 
+/**
+ * Diagnostic only: one short line per step so production logs show where the
+ * time goes and why a step failed. Logs the step name, outcome, a short
+ * reason/code and elapsed ms. Never the transcript, the video text, an error
+ * message or any key. Uses console.info so it never mixes with error logs.
+ */
+function traceStep(
+  step: "youtube" | "gemini-url",
+  startedAt: number,
+  outcome: "ok" | "empty" | "failed",
+  detail?: string,
+): void {
+  const ms = Date.now() - startedAt;
+  console.info(`[transcript] step=${step} outcome=${outcome}${detail ? ` ${detail}` : ""} ms=${ms}`);
+}
+
+/** Short, safe identifier of an error (name + code/reason only, no message). */
+function errorTag(error: unknown): string {
+  const name = error instanceof Error ? error.name : typeof error;
+  const raw = typeof error === "object" && error !== null ? (error as { code?: unknown; reason?: unknown }) : {};
+  const pick = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(v) ? v : null);
+  const code = pick(raw.code);
+  const reason = pick(raw.reason);
+  return `error=${name}${code ? ` code=${code}` : ""}${reason ? ` reason=${reason}` : ""}`;
+}
+
 export async function resolveTranscriptDetailed(
   video: TranscriptSource,
   options: ResolveTranscriptOptions = {},
@@ -60,10 +86,16 @@ export async function resolveTranscriptDetailed(
   // 2. Official captions.
   if (youtubeId) {
     const fetchYouTube = options.fetchYouTubeTranscript ?? getYouTubeTranscript;
+    const startedAt = Date.now();
     try {
       const transcript = await fetchYouTube(youtubeId);
-      if (transcript.trim()) return { text: transcript, source: "youtube", failureReason: null };
+      if (transcript.trim()) {
+        traceStep("youtube", startedAt, "ok", `chars=${transcript.length}`);
+        return { text: transcript, source: "youtube", failureReason: null };
+      }
+      traceStep("youtube", startedAt, "empty");
     } catch (error) {
+      traceStep("youtube", startedAt, "failed", errorTag(error));
       if (error instanceof TranscriptUnavailableError) {
         failureReason = error.reason ?? "unknown";
       } else {
@@ -78,10 +110,16 @@ export async function resolveTranscriptDetailed(
   // 3. Optional Gemini-from-URL fallback. Any failure is just "no
   //    transcript", never a 500.
   if (youtubeId && options.geminiFallback) {
+    const startedAt = Date.now();
     try {
       const transcript = await options.geminiFallback(youtubeId);
-      if (transcript.trim()) return { text: transcript, source: "gemini-url", failureReason: null };
+      if (transcript.trim()) {
+        traceStep("gemini-url", startedAt, "ok", `chars=${transcript.length}`);
+        return { text: transcript, source: "gemini-url", failureReason: null };
+      }
+      traceStep("gemini-url", startedAt, "empty");
     } catch (error) {
+      traceStep("gemini-url", startedAt, "failed", errorTag(error));
       logServerError("Gemini transcript fallback failed", error);
     }
   }

@@ -84,6 +84,9 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
               try {
                 return await transcribeYouTubeWithGemini({ provider, apiKey, model }, videoId);
               } catch (err) {
+                // Diagnostic: the rethrow below flattens the code to "unknown", so
+                // log the real one (code only, never the message) before that happens.
+                console.info(`[transcript] gemini-url original_code=${err instanceof AiServiceError ? err.code : "non_ai_error"} provider=${provider}`);
                 if (err instanceof AiServiceError && err.code === "unknown") throw err;
                 throw new AiServiceError("unknown", err instanceof Error ? err.message : "Transcription failed.");
               }
