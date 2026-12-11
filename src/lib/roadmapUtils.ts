@@ -1,4 +1,5 @@
 import { addDays, format } from "date-fns";
+import { isBengaliText } from "@/lib/bengali";
 import type { RoadmapStep } from "@/types";
 
 /** Normalizes a step's optional `details` bullet list: accepts an array of
@@ -70,15 +71,21 @@ export function renumberSteps(steps: RoadmapStep[]): RoadmapStep[] {
   });
 }
 
-/** Builds a short, specific YouTube search query for a roadmap step so
- *  suggested playlists are grounded in both the step's own topic and its
- *  parent category — "React hooks" alone is too broad, "React hooks
- *  Frontend Development" is specific enough to be useful. */
-export function buildPlaylistSearchQuery(stepTitle: string, categoryName: string): string {
+/** Builds a short YouTube search query. Bengali searches use only one concise
+ *  topic phrase to avoid narrowing results with multiple generated fields. */
+export function buildPlaylistSearchQuery(stepTitle: string, categoryName: string, stepDescription = ""): string {
   const step = (stepTitle || "").trim();
   const category = (categoryName || "").trim();
-  if (step && category) return `${step} ${category} playlist`;
-  return (step || category || "").trim();
+  const description = (stepDescription || "").trim();
+  const bengaliTopics = [step, description, category].filter(isBengaliText);
+  if (bengaliTopics.length > 0) {
+    const topic = bengaliTopics.sort((a, b) => b.split(/\s+/).length - a.split(/\s+/).length)[0];
+    return topic.split(/\s+/).slice(0, 5).join(" ");
+  }
+
+  // The endpoint already searches playlists, so adding the English word
+  // "playlist" is redundant and can suppress results for Bengali topics.
+  return [step, category].filter(Boolean).join(" ");
 }
 
 export interface GoalDraft {

@@ -32,6 +32,7 @@ export function StepPlaylistSuggestions({
   const [results, setResults] = React.useState<YouTubePlaylistSearchResult[] | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState("");
 
   async function load() {
     if (!user || loading) return;
@@ -39,10 +40,10 @@ export function StepPlaylistSuggestions({
     setLoading(true);
     try {
       const idToken = await user.getIdToken();
-      const query = buildPlaylistSearchQuery(step.title, categoryName);
+      const query = buildPlaylistSearchQuery(step.title, categoryName, step.description);
+      setSearchQuery(query);
       const next = await searchPlaylistsForStep(idToken, query, 5);
       setResults(next);
-      if (next.length === 0) toast.info("No playlist suggestions found for this step.");
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "Unable to search for playlists right now.");
       setOpen(false);
@@ -69,12 +70,26 @@ export function StepPlaylistSuggestions({
           {results.map((result) => (
             <div key={result.playlistId} className="flex gap-2 rounded-md border border-border bg-muted/40 p-2">
               {result.thumbnailUrl && (
-                <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded">
-                  <Image src={result.thumbnailUrl} alt={result.title} fill className="object-cover" sizes="80px" />
-                </div>
+                <a
+                  href={result.playlistUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${result.title} on YouTube`}
+                  className="relative h-12 w-20 shrink-0 overflow-hidden rounded"
+                >
+                  <Image src={result.thumbnailUrl} alt="" fill className="object-cover" sizes="80px" />
+                </a>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium">{result.title}</p>
+                <a
+                  href={result.playlistUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block truncate text-xs font-medium hover:underline"
+                  aria-label={`Open ${result.title} on YouTube`}
+                >
+                  {result.title}
+                </a>
                 <p className="truncate text-[11px] text-muted-foreground">{result.channelTitle}</p>
                 <Link
                   href={`/playlists/import?url=${encodeURIComponent(result.playlistUrl)}`}
@@ -87,6 +102,20 @@ export function StepPlaylistSuggestions({
             </div>
           ))}
         </div>
+      )}
+
+      {open && results?.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          No direct playlist matches.{" "}
+          <a
+            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}&sp=EgIQAw%3D%3D`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-accent hover:underline"
+          >
+            Search YouTube playlists for this topic
+          </a>
+        </p>
       )}
     </div>
   );

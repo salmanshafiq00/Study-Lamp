@@ -100,6 +100,11 @@ describe("normalizeSummaryContent (the storage-format contract)", () => {
     assert.ok(!result.toLowerCase().includes("onerror"));
     assert.match(result, /<p>ok<\/p>/);
   });
+
+  it("preserves secure image URLs for display in the editor and preview", () => {
+    const result = normalizeSummaryContent('<p><img src="https://images.example.com/photo.jpg" alt="Photo"></p>');
+    assert.match(result, /<img src="https:\/\/images\.example\.com\/photo\.jpg" alt="Photo">/);
+  });
 });
 
 describe("needsMigration", () => {

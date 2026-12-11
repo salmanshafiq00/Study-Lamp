@@ -131,19 +131,11 @@ export function RichTextEditor({
           HTMLAttributes: { target: "_blank", rel: "noopener noreferrer nofollow" },
         },
       }),
-      // https-only images; no base64 (it would bloat the stored note). Drag the
-      // corner handles to resize; Tiptap stores the result as width/height.
+      // https-only images; no base64 (it would bloat the stored note).
       Image.configure({
         inline: false,
         allowBase64: false,
-        HTMLAttributes: { loading: "lazy", referrerpolicy: "no-referrer" },
-        resize: {
-          enabled: true,
-          directions: ["bottom-right", "bottom-left", "top-right", "top-left"],
-          minWidth: 60,
-          minHeight: 40,
-          alwaysPreserveAspectRatio: true,
-        },
+        HTMLAttributes: { loading: "eager" },
       }),
       Placeholder.configure({
         placeholder: placeholder || "Write something…",
@@ -443,7 +435,7 @@ function UrlPanel({
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
       {kind === "image" && !error && (
-        <p className="text-xs text-muted-foreground">After inserting, click the image and drag a corner to resize it.</p>
+        <p className="text-xs text-muted-foreground">The image must be publicly accessible over HTTPS.</p>
       )}
     </div>
   );

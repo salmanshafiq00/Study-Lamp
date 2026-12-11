@@ -1,3 +1,5 @@
+import { isBengaliText } from "@/lib/bengali";
+
 /**
  * YouTube Data API v3 search.list (type=playlist), used to suggest
  * playlists per roadmap step (study-lamp-learning-platform-roadmap.md,
@@ -71,6 +73,7 @@ export async function searchYouTubePlaylists(
   url.searchParams.set("q", trimmedQuery);
   url.searchParams.set("maxResults", String(clampedMax));
   url.searchParams.set("safeSearch", "strict");
+  if (isBengaliText(trimmedQuery)) url.searchParams.set("relevanceLanguage", "bn");
   url.searchParams.set("key", apiKey);
 
   try {

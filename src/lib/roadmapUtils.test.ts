@@ -97,7 +97,14 @@ describe("renumberSteps", () => {
 
 describe("buildPlaylistSearchQuery", () => {
   it("combines step title and category name", () => {
-    assert.equal(buildPlaylistSearchQuery("React hooks", "Frontend Development"), "React hooks Frontend Development playlist");
+    assert.equal(buildPlaylistSearchQuery("React hooks", "Frontend Development"), "React hooks Frontend Development");
+  });
+
+  it("uses Bengali roadmap terms without appending English-only terms", () => {
+    assert.equal(buildPlaylistSearchQuery("জাভাস্ক্রিপ্টের ভিত্তি", "Programming"), "জাভাস্ক্রিপ্টের ভিত্তি");
+    assert.equal(buildPlaylistSearchQuery("জাভাস্ক্রিপ্ট", "প্রোগ্রামিং"), "জাভাস্ক্রিপ্ট");
+    assert.equal(buildPlaylistSearchQuery("শুরু করা", "Programming", "জাভাস্ক্রিপ্টের মূল ধারণা"), "জাভাস্ক্রিপ্টের মূল ধারণা");
+    assert.equal(buildPlaylistSearchQuery("Start here", "Programming", "জাভাস্ক্রিপ্টের মূল ধারণা"), "জাভাস্ক্রিপ্টের মূল ধারণা");
   });
 
   it("falls back to whichever half is present", () => {

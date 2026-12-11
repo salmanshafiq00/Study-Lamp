@@ -10,9 +10,14 @@ describe("searchYouTubePlaylists", () => {
   const originalKey = process.env.YOUTUBE_API_KEY;
   let mockImpl: (url: string) => Promise<Response>;
   let lastInit: RequestInit | undefined;
+  let lastUrl: string | undefined;
 
   before(() => {
-    globalThis.fetch = ((...args: FetchArgs) => { lastInit = args[1]; return mockImpl(String(args[0])); }) as typeof fetch;
+    globalThis.fetch = ((...args: FetchArgs) => {
+      lastUrl = String(args[0]);
+      lastInit = args[1];
+      return mockImpl(lastUrl);
+    }) as typeof fetch;
   });
 
   after(() => {
@@ -87,6 +92,14 @@ describe("searchYouTubePlaylists", () => {
 
     await searchYouTubePlaylists("react hooks", 5, { referer: "https://study.example.com/roadmap?x=1" });
     assert.deepEqual(lastInit?.headers, { Referer: "https://study.example.com/" });
+  });
+
+  it("prioritizes Bengali playlist results for Bengali search terms", async () => {
+    mockImpl = async () => jsonResponse({ items: [] });
+
+    await searchYouTubePlaylists("জাভাস্ক্রিপ্ট", 5);
+
+    assert.equal(new URL(lastUrl!).searchParams.get("relevanceLanguage"), "bn");
   });
 
   it("returns an empty result without calling fetch when the query is blank", async () => {
