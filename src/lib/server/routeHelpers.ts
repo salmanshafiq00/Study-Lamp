@@ -57,7 +57,7 @@ export function createAuthedRoute<P = Record<string, never>>(
   options: AuthedRouteOptions = {},
   isAdmin: (uid: string) => Promise<boolean> = isAdminUid,
 ) {
-  return async function route(req: NextRequest, context: { params: P }): Promise<Response> {
+  return async function route(req: NextRequest, context: { params: Promise<P> }): Promise<Response> {
     const uid = await authenticate(req);
     if (!uid) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -77,7 +77,8 @@ export function createAuthedRoute<P = Record<string, never>>(
       }
     }
 
-    return handler({ uid, req, params: context?.params ?? ({} as P) });
+    const params = await context.params;
+    return handler({ uid, req, params });
   };
 }
 

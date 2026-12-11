@@ -28,7 +28,7 @@ export function TranscriptInput({
   onChange: (text: string) => void;
   onSave: () => void;
   saving?: boolean;
-  textareaRef?: React.RefObject<HTMLTextAreaElement>;
+  textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
 }) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 

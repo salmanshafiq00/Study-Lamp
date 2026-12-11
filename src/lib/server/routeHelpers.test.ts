@@ -86,7 +86,7 @@ describe("withAuthedRoute", () => {
   it("returns 401 Unauthorized without a bearer token and never calls the handler", async () => {
     let called = false;
     const route = withAuthedRoute(() => { called = true; return new Response("ok"); }, { scope: "test:noauth" });
-    const response = await route(new NextRequest("http://localhost/api/x"), { params: {} });
+    const response = await route(new NextRequest("http://localhost/api/x"), { params: Promise.resolve({}) });
     assert.equal(response.status, 401);
     assert.deepEqual(await response.json(), { error: "Unauthorized" });
     assert.equal(called, false);
@@ -101,15 +101,15 @@ describe("createAuthedRoute", () => {
       async () => "user-1",
       ({ uid, params, req }) => Response.json({ uid, id: params.id, hasReq: req instanceof NextRequest }),
     );
-    const response = await route(request(), { params: { id: "abc" } });
+    const response = await route(request(), { params: Promise.resolve({ id: "abc" }) });
     assert.deepEqual(await response.json(), { uid: "user-1", id: "abc", hasReq: true });
   });
 
   it("returns the standard 429 with Retry-After once the limit is used up", async () => {
     const route = createAuthedRoute(async () => "limited-user", () => new Response("ok"), { scope: "test:limit-default", limit: 2 });
-    assert.equal((await route(request(), { params: {} })).status, 200);
-    assert.equal((await route(request(), { params: {} })).status, 200);
-    const blocked = await route(request(), { params: {} });
+    assert.equal((await route(request(), { params: Promise.resolve({}) })).status, 200);
+    assert.equal((await route(request(), { params: Promise.resolve({}) })).status, 200);
+    const blocked = await route(request(), { params: Promise.resolve({}) });
     assert.equal(blocked.status, 429);
     assert.equal(blocked.headers.get("Retry-After"), "60");
     assert.deepEqual(await blocked.json(), { error: "Too many requests." });
@@ -119,8 +119,8 @@ describe("createAuthedRoute", () => {
     const route = createAuthedRoute(async () => "limited-user-2", () => new Response("ok"), {
       scope: "test:limit-custom", limit: 1, tooManyMessage: "Too many requests. Please slow down.", retryAfterSeconds: null,
     });
-    await route(request(), { params: {} });
-    const blocked = await route(request(), { params: {} });
+    await route(request(), { params: Promise.resolve({}) });
+    const blocked = await route(request(), { params: Promise.resolve({}) });
     assert.equal(blocked.status, 429);
     assert.equal(blocked.headers.get("Retry-After"), null);
     assert.deepEqual(await blocked.json(), { error: "Too many requests. Please slow down." });
@@ -128,13 +128,13 @@ describe("createAuthedRoute", () => {
 
   it("does not rate limit when no scope is given", async () => {
     const route = createAuthedRoute(async () => "free-user", () => new Response("ok"));
-    for (let i = 0; i < 100; i++) assert.equal((await route(request(), { params: {} })).status, 200);
+    for (let i = 0; i < 100; i++) assert.equal((await route(request(), { params: Promise.resolve({}) })).status, 200);
   });
 
   it("rejects before the limiter and handler when authentication fails", async () => {
     let called = false;
     const route = createAuthedRoute(async () => null, () => { called = true; return new Response("ok"); }, { scope: "test:limit-401", limit: 1 });
-    assert.equal((await route(request(), { params: {} })).status, 401);
+    assert.equal((await route(request(), { params: Promise.resolve({}) })).status, 401);
     assert.equal(called, false);
   });
 
@@ -143,7 +143,7 @@ describe("createAuthedRoute", () => {
     let called = false;
     const authenticate = async () => { authCalls++; return "plain-user"; };
     const route = createAuthedRoute(authenticate, () => { called = true; return new Response("ok"); }, { admin: true }, async () => false);
-    const response = await route(request(), { params: {} });
+    const response = await route(request(), { params: Promise.resolve({}) });
     assert.equal(response.status, 403);
     assert.equal(authCalls, 1);
     assert.equal(called, false);
@@ -157,7 +157,7 @@ describe("createAuthedRoute", () => {
       { admin: true },
       async (uid) => uid === "admin-1",
     );
-    const response = await route(request(), { params: {} });
+    const response = await route(request(), { params: Promise.resolve({}) });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { uid: "admin-1" });
     assert.equal(authCalls, 1);

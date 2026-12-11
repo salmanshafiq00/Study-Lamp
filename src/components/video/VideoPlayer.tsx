@@ -260,7 +260,7 @@ function DriveVideoPlayer({
  */
 function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, autoPlay = false, className, onProgress, onPause, onEnded }: Omit<Props, "platform" | "driveFileId" | "driveConnectionId">) {
   const playerRef = React.useRef<YouTubePlayer | null>(null);
-  const intervalRef = React.useRef<ReturnType<typeof setInterval>>();
+  const intervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
   // The YouTube IFrame API's own internal messaging can throw (its minified
   // code references an internal "M_ID" field) if a player method is called
   // while the player is mid-teardown or mid-video-swap — e.g. an in-flight

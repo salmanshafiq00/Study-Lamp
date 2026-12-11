@@ -10,11 +10,11 @@ import { TourProvider } from "@/components/tour/TourProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "sonner";
 
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-display", display: "swap" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-study-display", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-study-sans", display: "swap" });
 // Bengali glyphs: Inter has none, so Bangla AI output would fall back to an arbitrary system font.
 const notoSansBengali = Noto_Sans_Bengali({ subsets: ["bengali", "latin"], variable: "--font-bn", display: "swap" });
-const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
+const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-study-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Study Lamp — Learning Video Organizer",

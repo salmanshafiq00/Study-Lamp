@@ -28,8 +28,8 @@ const req = (method: string, body?: unknown, raw = false) =>
     ...(body === undefined ? {} : { body: raw ? (body as string) : JSON.stringify(body) }),
   });
 
-async function run(route: (r: NextRequest, c: { params: { id: string } }) => Promise<Response>, r: NextRequest, id = "c1") {
-  const res = await route(r, { params: { id } });
+async function run(route: (r: NextRequest, c: { params: Promise<{ id: string }> }) => Promise<Response>, r: NextRequest, id = "c1") {
+  const res = await route(r, { params: Promise.resolve({ id }) });
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
 

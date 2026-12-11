@@ -88,9 +88,9 @@ watch-and-take-notes workflow.
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 16 (App Router) |
 | Language | TypeScript |
-| UI | Tailwind CSS, Radix UI primitives, `lucide-react` icons |
+| UI | React 19, Tailwind CSS 4, Radix UI primitives, `lucide-react` icons |
 | Rich text | Tiptap |
 | Drag & drop | `@dnd-kit` |
 | Auth & data | Firebase Auth + Firestore (client SDK), `firebase-admin` (server) |

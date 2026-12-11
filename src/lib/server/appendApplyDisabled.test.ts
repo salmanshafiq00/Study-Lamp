@@ -22,13 +22,13 @@ describe("append apply hotfix (D14)", () => {
   const route = createAuthedRoute(async (req) => (req.headers.get("authorization") ? "uid-1" : null), appendApplyDisabledHandler);
 
   it("returns 401 when the caller is not authenticated", async () => {
-    const response = await route(request(), { params: {} });
+    const response = await route(request(), { params: Promise.resolve({}) });
     assert.equal(response.status, 401);
   });
 
   it("returns 503 {error:'Temporarily unavailable'} for an authenticated caller", async () => {
     const req = new NextRequest("http://localhost/x", { method: "POST", headers: { authorization: "Bearer t" }, body: "{}" });
-    const response = await route(req, { params: {} });
+    const response = await route(req, { params: Promise.resolve({}) });
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { error: "Temporarily unavailable" });
   });

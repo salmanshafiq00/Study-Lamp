@@ -6,7 +6,7 @@ import * as React from "react";
 export function useDebouncedCallback<T extends (...args: any[]) => void>(fn: T, delayMs = 800) {
   const fnRef = React.useRef(fn);
   fnRef.current = fn;
-  const timeoutRef = React.useRef<ReturnType<typeof setTimeout>>();
+  const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   return React.useCallback(
     (...args: Parameters<T>) => {

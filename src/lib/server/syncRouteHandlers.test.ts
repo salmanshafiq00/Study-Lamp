@@ -46,8 +46,8 @@ function get(query = ""): NextRequest {
   return new NextRequest(`http://localhost/api/google/sync/status${query}`, { headers: { authorization: "Bearer test" } });
 }
 
-async function call(route: (req: NextRequest, ctx: { params: Record<string, never> }) => Promise<Response>, req: NextRequest) {
-  const res = await route(req, { params: {} });
+async function call(route: (req: NextRequest, ctx: { params: Promise<Record<string, never>> }) => Promise<Response>, req: NextRequest) {
+  const res = await route(req, { params: Promise.resolve({}) });
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
 

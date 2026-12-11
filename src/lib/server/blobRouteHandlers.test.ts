@@ -17,7 +17,7 @@ function fakeDeps(overrides: Partial<BlobRouteDeps> = {}) {
   return { deps, calls };
 }
 
-const params = (kind: string, key: string): { params: BlobParams } => ({ params: { kind, key } });
+const params = (kind: string, key: string): { params: Promise<BlobParams> } => ({ params: Promise.resolve({ kind, key }) });
 const authed = (method: string, body?: string) => new NextRequest("http://localhost/api/blobs/x/y", { method, headers: { authorization: "Bearer t" }, body });
 
 describe("blob routes", () => {

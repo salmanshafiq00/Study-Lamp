@@ -14,8 +14,9 @@ import {
 } from "@/lib/server/driveThumbnails";
 
 interface RouteParams {
-  params: { fileId: string };
+  params: Promise<{ fileId: string }>;
 }
+type FileParams = { fileId: string };
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,13 +24,13 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest, { params }: RouteParams) {
   const timing = createDriveTiming("thumbnail");
   try {
-    return await getThumbnailResponse(req, params, timing);
+    return await getThumbnailResponse(req, await params, timing);
   } finally {
     timing.log();
   }
 }
 
-async function getThumbnailResponse(req: NextRequest, params: RouteParams["params"], timing: DriveTiming) {
+async function getThumbnailResponse(req: NextRequest, params: FileParams, timing: DriveTiming) {
   const uid = req.nextUrl.searchParams.get("u") || "";
   const connectionId = req.nextUrl.searchParams.get("c") || "";
   const exp = Number(req.nextUrl.searchParams.get("e"));

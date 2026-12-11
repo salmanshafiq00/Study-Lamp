@@ -8,8 +8,9 @@ import { createDriveTiming, type DriveTiming } from "@/lib/server/timing";
 import { verifyDriveUrl, type DriveUrlPurpose } from "@/lib/server/driveSignedUrl";
 
 interface RouteParams {
-  params: { fileId: string };
+  params: Promise<{ fileId: string }>;
 }
+type FileParams = { fileId: string };
 
 // Signed capability URLs let native media elements fetch this proxy without
 // exposing Firebase or Google tokens. The signature binds the file,
@@ -26,13 +27,13 @@ export const maxDuration = 60;
 export async function GET(req: NextRequest, { params }: RouteParams) {
   const timing = createDriveTiming("stream");
   try {
-    return await getStreamResponse(req, params, timing);
+    return await getStreamResponse(req, await params, timing);
   } finally {
     timing.log();
   }
 }
 
-async function getStreamResponse(req: NextRequest, params: RouteParams["params"], timing: DriveTiming) {
+async function getStreamResponse(req: NextRequest, params: FileParams, timing: DriveTiming) {
   const uid = req.nextUrl.searchParams.get("u") || "";
   const connectionId = req.nextUrl.searchParams.get("c") || "";
   const exp = Number(req.nextUrl.searchParams.get("e"));

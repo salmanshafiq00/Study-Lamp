@@ -25,7 +25,7 @@ afterEach(() => {
 
 const signedIn = async () => UID;
 const signedOut = async () => null;
-type Route = (req: NextRequest, ctx: { params: Record<string, never> }) => Promise<Response>;
+type Route = (req: NextRequest, ctx: { params: Promise<Record<string, never>> }) => Promise<Response>;
 
 function post(body: unknown, raw = false) {
   return new NextRequest("http://localhost/api/google/sync/remove", {
@@ -36,7 +36,7 @@ function post(body: unknown, raw = false) {
 }
 const get = (query = "") => new NextRequest(`http://localhost/api/google/sync/history${query}`, { headers: { authorization: "Bearer t" } });
 async function call(route: Route, req: NextRequest) {
-  const res = await route(req, { params: {} });
+  const res = await route(req, { params: Promise.resolve({}) });
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
 
