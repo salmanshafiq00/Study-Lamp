@@ -188,8 +188,8 @@ function AdminPlaylistEditorContent() {
                   <p className="truncate text-sm font-medium">{v.title}</p>
                   <p className="text-xs text-muted-foreground">{formatDuration(v.durationSeconds)}</p>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setEditing(v)}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" onClick={() => handleRemove(v)}><Trash2 className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label={`Edit ${v.title}`} onClick={() => setEditing(v)}><Pencil className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label={`Remove ${v.title}`} onClick={() => handleRemove(v)}><Trash2 className="h-4 w-4" /></Button>
               </Card>
             )}
           />

@@ -149,6 +149,62 @@
 
 * { @apply border-border; }
 
+@layer base {
+  :where(
+    button:not(:disabled):not([aria-disabled="true"]),
+    a[href]:not([aria-disabled="true"]),
+    [role="button"]:not([aria-disabled="true"]),
+    [role="link"]:not([aria-disabled="true"]),
+    [role="tab"]:not([aria-disabled="true"]),
+    [role="menuitem"]:not([aria-disabled="true"]),
+    [role="menuitemcheckbox"]:not([aria-disabled="true"]),
+    [role="menuitemradio"]:not([aria-disabled="true"]),
+    [role="option"]:not([aria-disabled="true"]),
+    [role="checkbox"]:not([aria-disabled="true"]),
+    [role="switch"]:not([aria-disabled="true"]),
+    summary,
+    select:not(:disabled),
+    input[type="button"]:not(:disabled),
+    input[type="submit"]:not(:disabled),
+    input[type="reset"]:not(:disabled),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    input[type="range"]:not(:disabled),
+    input[type="color"]:not(:disabled),
+    input[type="file"]:not(:disabled)
+  ) {
+    cursor: pointer;
+  }
+
+  :where(
+    button:disabled,
+    button[aria-disabled="true"],
+    a[aria-disabled="true"],
+    [role="button"][aria-disabled="true"],
+    [role="link"][aria-disabled="true"],
+    [role="tab"][aria-disabled="true"],
+    [role="menuitem"][aria-disabled="true"],
+    [role="menuitemcheckbox"][aria-disabled="true"],
+    [role="menuitemradio"][aria-disabled="true"],
+    [role="option"][aria-disabled="true"],
+    [role="checkbox"][aria-disabled="true"],
+    [role="switch"][aria-disabled="true"],
+    select:disabled,
+    input:disabled,
+    textarea:disabled
+  ) {
+    cursor: not-allowed;
+  }
+
+  :where(
+    input:not(:disabled):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+    textarea:not(:disabled),
+    [contenteditable="true"]
+  ) {
+    cursor: text;
+  }
+}
+
 body {
   @apply bg-background text-foreground font-sans antialiased;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -344,6 +400,10 @@ body {
    other input in the app rather than relying on the browser default. */
 .rich-text-editor .ProseMirror {
   outline: none;
+}
+
+.rich-text-editor .ProseMirror[contenteditable="true"] {
+  cursor: text;
 }
 
 .rich-text-editor:focus-within {

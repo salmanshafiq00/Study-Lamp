@@ -3,10 +3,11 @@
 import * as React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { badgeVariants } from "@/components/ui/badge";
 import { X, SlidersHorizontal } from "lucide-react";
 import type { Category, HomeFilters, Playlist, SortOption, Tag } from "@/types";
 import { SORT_LABELS } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface Props {
   playlists: Playlist[];
@@ -130,8 +131,16 @@ export function FilterBar({ playlists, categories, tags, filters, sort, onFilter
 
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <Badge variant="secondary" className="cursor-pointer" onClick={onRemove}>
+    <button
+      type="button"
+      aria-label={`Remove ${label} filter`}
+      className={cn(
+        badgeVariants({ variant: "secondary" }),
+        "cursor-pointer hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      )}
+      onClick={onRemove}
+    >
       {label} <X className="h-3 w-3" />
-    </Badge>
+    </button>
   );
 }

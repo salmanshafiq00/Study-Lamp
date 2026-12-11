@@ -112,7 +112,7 @@ export function TagCategoryPicker({
       </div>
       <div className="space-y-1.5">
         <Label>Tags (optional)</Label>
-        <div className="flex flex-wrap gap-1.5">{selectedTags.map((tag) => <Badge key={tag.id} variant="secondary">{tag.name}<button type="button" className="ml-1" onClick={() => onTagsChange(tagIds.filter((id) => id !== tag.id))}><X className="h-3 w-3" /></button></Badge>)}</div>
+        <div className="flex flex-wrap gap-1.5">{selectedTags.map((tag) => <Badge key={tag.id} variant="secondary">{tag.name}<button type="button" className="ml-1 rounded-sm text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Remove ${tag.name}`} onClick={() => onTagsChange(tagIds.filter((id) => id !== tag.id))}><X className="h-3 w-3" /></button></Badge>)}</div>
         <div className="relative">
           <Input value={tagQuery} onFocus={() => setTagOpen(true)} onChange={(event) => { setTagQuery(event.target.value); setTagOpen(true); }} placeholder="Search or create tags" />
           {tagOpen && <div className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md">

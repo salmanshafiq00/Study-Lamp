@@ -592,7 +592,7 @@ function VideoPageContent() {
                     <div key={b.id} className="flex items-center gap-2 rounded-md border border-border p-2">
                       <Badge variant="secondary" className="font-mono">{formatDuration(b.timestampSeconds)}</Badge>
                       <span className="flex-1 text-sm">{b.label}</span>
-                      <Button variant="ghost" size="icon" onClick={async () => { await removeBookmark(user!.uid, video.id, b.id); setBookmarks(await listBookmarks(user!.uid, video.id)); }}>
+                      <Button variant="ghost" size="icon" aria-label={`Remove bookmark: ${b.label}`} onClick={async () => { await removeBookmark(user!.uid, video.id, b.id); setBookmarks(await listBookmarks(user!.uid, video.id)); }}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>

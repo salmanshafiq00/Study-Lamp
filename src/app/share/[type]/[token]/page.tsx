@@ -217,7 +217,14 @@ export default function SharedItemPage() {
               {(share.videos || []).map((video, index) => {
                 const selected = index === selectedVideoIndex;
                 return (
-                  <Card key={video.id} className={`flex cursor-pointer flex-col gap-3 p-3 md:flex-row md:items-center ${selected ? "border-primary bg-primary/5" : ""}`} onClick={() => setSelectedVideoIndex(index)}>
+                  <button
+                    key={video.id}
+                    type="button"
+                    aria-label={`${selected ? "Playing" : "Play"} ${video.title}`}
+                    aria-pressed={selected}
+                    className={`flex w-full cursor-pointer flex-col gap-3 rounded-lg border border-border bg-card p-3 text-left text-card-foreground shadow-sm transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:flex-row md:items-center ${selected ? "border-primary bg-primary/5" : ""}`}
+                    onClick={() => setSelectedVideoIndex(index)}
+                  >
                     <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-md bg-secondary">
                       <VideoThumbnail
                         src={video.thumbnailUrl}
@@ -240,11 +247,11 @@ export default function SharedItemPage() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      <Button variant={selected ? "default" : "outline"} size="sm" type="button" onClick={() => setSelectedVideoIndex(index)}>
+                      <span aria-hidden="true" className={`inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-xs font-medium ${selected ? "bg-primary text-primary-foreground" : "border border-input bg-background"}`}>
                         {selected ? "Playing" : "Play"}
-                      </Button>
+                      </span>
                     </div>
-                  </Card>
+                  </button>
                 );
               })}
             </div>

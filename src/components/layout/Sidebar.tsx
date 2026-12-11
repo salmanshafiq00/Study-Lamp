@@ -135,7 +135,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen?: boolean; onClose
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+          <div className="absolute inset-0 cursor-pointer bg-black/50" onClick={onClose} />
           <div className="absolute left-0 top-0 h-full w-72 bg-card shadow-xl animate-fade-in">
             <button className="absolute right-3 top-4 p-1" onClick={onClose} aria-label="Close menu">
               <X className="h-5 w-5" />

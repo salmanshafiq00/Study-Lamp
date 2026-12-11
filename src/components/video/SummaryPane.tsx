@@ -47,7 +47,7 @@ export function SummaryPane({
         <p className="text-xs font-medium text-muted-foreground">
           {mode === "write" ? `Editing ${noun}` : "Preview — how this looks when read"}
         </p>
-        <div className="flex gap-1" role="tablist" aria-label={`${noun} mode`}>
+        <div className="flex gap-1" role="group" aria-label={`${noun} mode`}>
           <ModeButton
             active={mode === "write"}
             onClick={() => setMode("write")}
@@ -96,11 +96,10 @@ function ModeButton({
   return (
     <button
       type="button"
-      role="tab"
-      aria-selected={active}
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         active
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-secondary hover:text-foreground"
