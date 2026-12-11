@@ -33,7 +33,7 @@ function resolvePublicOrigin(r: ReturnType<typeof req>, env: NodeJS.ProcessEnv, 
 
 describe("resolvePublicOrigin", () => {
   it("prefers the remembered hint (cookie from the start of the flow)", () => {
-    const env = { NEXT_PUBLIC_APP_URL: "https://other.example.com" } as NodeJS.ProcessEnv;
+    const env: NodeJS.ProcessEnv = { NODE_ENV: "test", NEXT_PUBLIC_APP_URL: "https://other.example.com" };
     assert.equal(resolvePublicOrigin(req({ host: "0.0.0.0:3000" }), env, "https://mysite.example.org"), "https://mysite.example.org");
   });
 
@@ -73,7 +73,7 @@ describe("resolvePublicOrigin", () => {
   });
 
   it("uses NEXT_PUBLIC_APP_URL only when the request has no usable address", () => {
-    const env = { NEXT_PUBLIC_APP_URL: "https://studylamp.juktisol.com/" } as NodeJS.ProcessEnv;
+    const env: NodeJS.ProcessEnv = { NODE_ENV: "test", NEXT_PUBLIC_APP_URL: "https://studylamp.juktisol.com/" };
     assert.equal(resolvePublicOrigin(req({ host: "0.0.0.0:3000" }), env), "https://studylamp.juktisol.com");
     assert.equal(resolvePublicOrigin(req({ host: "studylamp.vercel.app" }), env), "https://studylamp.vercel.app");
   });
