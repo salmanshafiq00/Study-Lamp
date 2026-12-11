@@ -166,9 +166,7 @@ npm test        # project test suite (see Testing below)
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | ✅ | |
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | ✅ | |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | ✅ | |
-| `NEXT_PUBLIC_APP_URL` | ✅ | Base URL used for Drive OAuth redirect construction |
 | `NEXT_PUBLIC_SEED_ADMIN_EMAILS` | ✅ | Comma-separated emails allowed to bootstrap as `role: "admin"` on first signup. **Must exactly mirror** the `isSeedAdminEmail()` allowlist hardcoded in `firestore.rules` — the client and the security rule make this decision independently, and they will silently disagree if you only update one. |
-| `NEXT_PUBLIC_HAS_YT_KEY` | – | Feature-detection flag for YouTube API availability |
 | `NEXT_PUBLIC_FACEBOOK_APP_ID` | – | Only needed for Facebook video embedding/import |
 | `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` | – | Drive Picker OAuth client ID (browser-side) |
 | `NEXT_PUBLIC_GOOGLE_PICKER_API_KEY` | – | Google Picker API key |

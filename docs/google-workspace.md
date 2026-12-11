@@ -29,8 +29,8 @@ number inside the client id; a key from another project makes the Picker show no
    The old `/api/drive/auth/callback` URIs are no longer used (removed in G7); delete them from the client.
 
    Replace `studylamp.vercel.app` with your own domain. Vercel preview domains change on every
-   deploy and cannot be listed, so test OAuth on localhost or production only.
-   `NEXT_PUBLIC_APP_URL` must equal your production origin.
+   deploy and cannot be listed, so test OAuth on localhost or production only. The OAuth flow
+   builds its redirect URI from the incoming request origin; no `NEXT_PUBLIC_APP_URL` is needed.
 6. Copy the **client ID** and **client secret**.
 
 ## 2. Enable the APIs
@@ -252,7 +252,7 @@ All of these are server-only in `firestore.rules`.
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `redirect_uri_mismatch` | The redirect URI Study Lamp sent is not in the client's list. It must match exactly: `http` vs `https`, `localhost:3000` vs another port, a trailing slash, and the path (always `/api/google/auth/callback`). Check `NEXT_PUBLIC_APP_URL`. Preview deployments cannot work. |
+| `redirect_uri_mismatch` | The redirect URI Study Lamp sent is not in the client's list. It must match exactly: `http` vs `https`, `localhost:3000` vs another port, a trailing slash, and the path (always `/api/google/auth/callback`). Check the request origin and the URI registered in Google Cloud. Preview deployments cannot work. |
 | Picker opens empty or does not open | The `NEXT_PUBLIC_GOOGLE_PICKER_API_KEY` referrer list does not include the current origin, the key is not allowed to call the Picker API, or the key and the OAuth client are in different Cloud projects (wrong project number). Fix the key, then reload. |
 | "Needs reconnect" / `invalid_grant` | Refresh token revoked or expired. Use **Reconnect** on that card. |
 | Backups: "Google rejected the saved permission" (Drive 401) | The saved Google permission was refused even after a fresh token. Study Lamp marks that connection as needing a reconnect and the Backups page shows a "Needs reconnect" badge and alert (never a raw status code). Use **Reconnect Google** in Settings → Google; nothing is deleted. |

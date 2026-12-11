@@ -131,7 +131,7 @@ export function canManageShare(share: Pick<ShareAccessContext, "ownerUid">, view
 }
 
 export function getShareUrl(token: string, type: "video" | "playlist", baseUrl?: string): string {
-  const origin = baseUrl || (typeof window !== "undefined" ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"));
+  const origin = baseUrl || (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
   return `${origin}/share/${type}/${token}`;
 }
 

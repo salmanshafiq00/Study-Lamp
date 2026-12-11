@@ -19,9 +19,7 @@ Set these in Vercel (Production and Preview). `NEXT_PUBLIC_*` values are embedde
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | public | yes |
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | public | yes |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | public | yes |
-| `NEXT_PUBLIC_APP_URL` | public | yes (OAuth redirects) |
 | `NEXT_PUBLIC_SEED_ADMIN_EMAILS` | public | yes (keep in sync with `firestore.rules`) |
-| `NEXT_PUBLIC_HAS_YT_KEY` | public | optional |
 | `NEXT_PUBLIC_FACEBOOK_APP_ID` | public | optional (Facebook embeds) |
 | `NEXT_PUBLIC_GOOGLE_PICKER_API_KEY` | public | yes for Drive |
 | `FIREBASE_PROJECT_ID` | server | optional (falls back to the public project ID) |
