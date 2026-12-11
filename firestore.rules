@@ -341,7 +341,7 @@ service cloud.firestore {
       // avoid any confusion between the two content tiers.
       match /personalPlaylists/{playlistId} {
         allow read: if isSelf(uid) || isAdmin();
-        allow write: if (isSelf(uid) || isAdmin()) &&
+        allow create, update: if (isSelf(uid) || isAdmin()) &&
           optionalString(request.resource.data, 'title', 300) &&
           optionalString(request.resource.data, 'description', 5000) &&
           optionalEnum(request.resource.data, 'visibility', ['private', 'link', 'public']) &&
@@ -351,6 +351,8 @@ service cloud.firestore {
           optionalNumberInRange(request.resource.data, 'videoCount', 0, 1000000) &&
           optionalNumberInRange(request.resource.data, 'totalDurationSeconds', 0, 1000000000) &&
           optionalString(request.resource.data, 'categoryId', 200);
+        // Delete is separate because request.resource.data is null on delete.
+        allow delete: if isSelf(uid) || isAdmin();
 
         match /videos/{videoId} {
           allow read: if isSelf(uid) || isAdmin();
