@@ -105,6 +105,8 @@ export function normalizeEditorOutput(html: string): string {
 }
 
 export function isEmptyEditorHtml(html: string): boolean {
+  // An image-only document has no text but is not empty.
+  if (/<img\b/i.test(html ?? "")) return false;
   const stripped = (html ?? "")
     .replace(/<br\s*\/?>/gi, "")
     .replace(/&nbsp;/gi, " ")

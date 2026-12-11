@@ -1,3 +1,5 @@
+import { normalizeImageUrl, normalizeLinkUrl, parseImageDimension } from "@/lib/richTextUrls";
+
 export function toSummaryHtml(value: string): string {
   const raw = (value ?? "").trim();
   if (!raw) return "";
@@ -32,14 +34,52 @@ function looksLikeHtml(value: string): boolean {
   return /^<\/?[a-z][a-z0-9]*(\s[^>]*)?>/i.test(value);
 }
 
+const STRUCTURAL_TAGS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "strong", "em", "blockquote", "br"]);
+
+function decodeAttr(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function readAttr(attrs: string, name: string): string | null {
+  const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i").exec(attrs);
+  if (!match) return null;
+  return decodeAttr(match[1] ?? match[2] ?? "");
+}
+
+// Allowlist sanitizer. Structural tags lose every attribute; <a> and <img> are
+// rebuilt from scratch with only validated values, so no handler, style or
+// unexpected URL scheme can survive.
 function sanitizeSummaryHtml(value: string): string {
   const withoutDangerousBlocks = value.replace(/<(script|style|iframe|object|embed|form)[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-  const allowedTags = /<\/?(p|h[1-6]|ul|ol|li|strong|em|blockquote|br)\b[^>]*>/gi;
-  const normalizedAllowedTags = withoutDangerousBlocks.replace(allowedTags, (tag: string, name: string) => {
-    const closing = tag.startsWith("</") ? "/" : "";
-    return `<${closing}${name.toLowerCase()}>`;
+  return withoutDangerousBlocks.replace(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi, (_tag: string, slash: string, rawName: string, attrs: string) => {
+    const name = rawName.toLowerCase();
+    if (STRUCTURAL_TAGS.has(name)) return `<${slash}${name}>`;
+
+    if (name === "a") {
+      if (slash) return "</a>";
+      const href = normalizeLinkUrl(readAttr(attrs, "href"));
+      return href
+        ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow">`
+        : "<a>";
+    }
+
+    if (name === "img") {
+      if (slash) return "";
+      const src = normalizeImageUrl(readAttr(attrs, "src"));
+      if (!src) return "";
+      const alt = (readAttr(attrs, "alt") ?? "").slice(0, 200);
+      const width = parseImageDimension(readAttr(attrs, "width"));
+      const height = parseImageDimension(readAttr(attrs, "height"));
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${width ? ` width="${width}"` : ""}${height ? ` height="${height}"` : ""}>`;
+    }
+
+    return "";
   });
-  return normalizedAllowedTags.replace(/<(?!\/?(p|h[1-6]|ul|ol|li|strong|em|blockquote|br)\b)[^>]*>/gi, "");
 }
 
 function renderBlock(block: string): string {

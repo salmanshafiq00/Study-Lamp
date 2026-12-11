@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { addPersonalVideo, addStandaloneVideo, findDuplicatePersonalVideoUrl } from "@/lib/firestore/personalPlaylists";
+import { addPersonalVideo, addStandaloneVideo, createPersonalPlaylist, findDuplicatePersonalVideoUrl } from "@/lib/firestore/personalPlaylists";
 import { fetchVideoMetadata, type VideoMetadata } from "@/lib/video-metadata";
 import { detectVideoProvider, extractExternalVideoId, normalizeVideoUrl, validateVideoUrl } from "@/lib/video-platforms";
 import type { PersonalPlaylist } from "@/types";
@@ -37,6 +37,10 @@ export function QuickAddVideoDialog({
   const [urlError, setUrlError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [playlistQuery, setPlaylistQuery] = React.useState("");
+  const [selectOpen, setSelectOpen] = React.useState(false);
+  const [creatingPlaylist, setCreatingPlaylist] = React.useState(false);
+  // Playlists created from this dialog; merged in until the parent reloads.
+  const [createdPlaylists, setCreatedPlaylists] = React.useState<PersonalPlaylist[]>([]);
 
   React.useEffect(() => {
     let active = true;
@@ -58,19 +62,68 @@ export function QuickAddVideoDialog({
         setNewTitle((current) => current || meta.title);
         setNewThumb((current) => current || meta.thumbnailUrl || "");
         setNewDescription((current) => current || meta.description || "");
+
+        // oEmbed never returns a duration for YouTube; only the server-side
+        // lookup does. Fetched separately so it never delays the preview, and
+        // any failure simply leaves the duration blank.
+        if (meta.durationSeconds == null && (meta.platform === "youtube" || meta.platform === "youtube-shorts")) {
+          const ytId = extractExternalVideoId(candidate);
+          if (ytId) {
+            Promise.resolve(user?.getIdToken?.())
+              .catch(() => null)
+              .then((token) =>
+                fetch(`/api/youtube-duration?ids=${encodeURIComponent(ytId)}`, {
+                  headers: token ? { Authorization: `Bearer ${token}` } : {},
+                }).then((res) => (res.ok ? res.json() : null))
+              )
+              .then((data: { durations?: Record<string, number> } | null) => {
+                const seconds = data?.durations?.[ytId];
+                if (active && typeof seconds === "number" && seconds > 0) {
+                  setMetadataPreview((current) => (current ? { ...current, durationSeconds: seconds } : current));
+                }
+              })
+              .catch(() => {});
+          }
+        }
       })
       .catch(() => { if (active) { setUrlStatus("manual"); setUrlError("Metadata unavailable; you can still save manually."); } });
     return () => { active = false; };
   }, [newUrl, user]);
 
   function reset() {
-    setPlaylistId(""); setPlaylistQuery(""); setNewUrl(""); setNewTitle(""); setNewThumb(""); setNewDescription("");
+    setPlaylistId(""); setPlaylistQuery(""); setSelectOpen(false); setNewUrl(""); setNewTitle(""); setNewThumb(""); setNewDescription("");
     setMetadataPreview(null); setUrlStatus("idle"); setUrlError(null); setSaving(false);
   }
 
-  const visiblePlaylists = playlists.filter((playlist) =>
+  const allPlaylists = React.useMemo(() => {
+    const known = new Set(playlists.map((playlist) => playlist.id));
+    return [...playlists, ...createdPlaylists.filter((playlist) => !known.has(playlist.id))];
+  }, [playlists, createdPlaylists]);
+
+  const visiblePlaylists = allPlaylists.filter((playlist) =>
     !playlist.isUnsorted && playlist.title.toLowerCase().includes(playlistQuery.trim().toLowerCase())
   );
+
+  const trimmedQuery = playlistQuery.trim();
+  const exactMatch = allPlaylists.find((playlist) => !playlist.isUnsorted && playlist.title.trim().toLowerCase() === trimmedQuery.toLowerCase());
+  const canCreatePlaylist = trimmedQuery.length > 0 && !exactMatch && trimmedQuery.length <= 120;
+
+  async function handleCreatePlaylist() {
+    if (!canCreatePlaylist || creatingPlaylist) return;
+    setCreatingPlaylist(true);
+    try {
+      const id = await createPersonalPlaylist(ownerId, trimmedQuery);
+      setCreatedPlaylists((current) => [...current, { id, title: trimmedQuery, isUnsorted: false } as unknown as PersonalPlaylist]);
+      setPlaylistId(id);
+      setPlaylistQuery("");
+      setSelectOpen(false);
+      toast.success(`Playlist "${trimmedQuery}" created`);
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Couldn't create the playlist.");
+    } finally {
+      setCreatingPlaylist(false);
+    }
+  }
 
   async function handleSave() {
     const candidate = newUrl.trim();
@@ -114,7 +167,7 @@ export function QuickAddVideoDialog({
         <DialogHeader><DialogTitle>Save Video</DialogTitle></DialogHeader>
         <div className="space-y-1.5">
           <Label>Playlist (optional)</Label>
-          <Select value={playlistId || "unsorted"} onValueChange={(value) => setPlaylistId(value === "unsorted" ? "" : value)}>
+          <Select open={selectOpen} onOpenChange={setSelectOpen} value={playlistId || "unsorted"} onValueChange={(value) => setPlaylistId(value === "unsorted" ? "" : value)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <div className="p-1" onKeyDown={(event) => event.stopPropagation()}>
@@ -128,7 +181,17 @@ export function QuickAddVideoDialog({
               </div>
               <SelectItem value="unsorted">Unsorted</SelectItem>
               {visiblePlaylists.map((playlist) => <SelectItem key={playlist.id} value={playlist.id}>{playlist.title}</SelectItem>)}
-              {visiblePlaylists.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">No playlists found.</p>}
+              {visiblePlaylists.length === 0 && !canCreatePlaylist && <p className="px-2 py-1.5 text-xs text-muted-foreground">No playlists found.</p>}
+              {canCreatePlaylist && (
+                <button
+                  type="button"
+                  onClick={handleCreatePlaylist}
+                  disabled={creatingPlaylist}
+                  className="mt-1 flex w-full items-center gap-2 rounded-sm border-t border-border px-2 py-2 text-left text-sm font-medium text-primary hover:bg-accent disabled:opacity-60"
+                >
+                  {creatingPlaylist ? "Creating…" : `+ Create playlist "${trimmedQuery}"`}
+                </button>
+              )}
             </SelectContent>
           </Select>
         </div>

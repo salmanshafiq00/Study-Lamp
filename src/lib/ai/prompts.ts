@@ -23,7 +23,9 @@ export function buildStarterSummaryPrompt(video: VideoSummaryInput): string {
   return [
     "You are helping a student understand an educational video.",
     "Using only the transcript below, write a concise summary, then list the main key points and topics.",
-    "Use these exact sections: Summary, Key points, Topics.",
+    "Use these exact sections, in this order, each as its own heading: Summary, Key points, Topics.",
+    "Keep Summary to one short paragraph, Key points to at most 7 bullets, and Topics to 3-6 short bullets (a few words each).",
+    "Topics is required: always finish with the Topics section, even for a short transcript. If you are running long, shorten Summary and Key points instead of dropping Topics.",
     "Do not invent facts, numbers, names, quotes, or claims that are not supported by the transcript.",
     "",
     "Transcript:",

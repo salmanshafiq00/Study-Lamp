@@ -36,7 +36,8 @@ const csp = [
   ].filter(Boolean).join(" "),
   "style-src 'self' 'unsafe-inline'",
   [
-    "img-src 'self' data: blob:",
+    // https: lets notes/summaries show images pasted by URL (Image from URL in the editor).
+    "img-src 'self' data: blob: https:",
     "https://*.googleusercontent.com https://*.gstatic.com",
     "https://i.ytimg.com https://img.youtube.com",
     "https://*.fbcdn.net https://platform-lookaside.fbsbx.com",

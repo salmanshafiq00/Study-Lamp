@@ -43,9 +43,11 @@ export function RichTextContent({
       lang={langAttributeFor(html)}
       className={cn("rich-text-content text-sm text-foreground", className)}
       // Safe by construction: normalizeSummaryContent routes through
-      // sanitizeSummaryHtml, which allowlists only structural tags (p, h1-6,
-      // ul, ol, li, strong, em, blockquote, br) and strips every attribute.
-      // No script/style/iframe/event handlers can survive it.
+      // sanitizeSummaryHtml, which allowlists structural tags (p, h1-6, ul,
+      // ol, li, strong, em, blockquote, br) with no attributes, plus <a> and
+      // <img> rebuilt from validated URLs only (http/https/mailto links that
+      // open in a new tab, https images). No script/style/iframe/event
+      // handlers can survive it.
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

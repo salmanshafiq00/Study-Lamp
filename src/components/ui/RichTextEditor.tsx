@@ -4,11 +4,13 @@ import * as React from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
+import Image from "@tiptap/extension-image";
 import {
   Bold, Italic, Strikethrough,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote, Minus, Code2,
-  Undo2, Redo2, Eraser,
+  Undo2, Redo2, Eraser, Link2, ImageIcon, ExternalLink, Unlink, X,
 } from "lucide-react";
+import { normalizeImageUrl, normalizeLinkUrl } from "@/lib/richTextUrls";
 import { cn } from "@/lib/utils";
 import { normalizeEditorOutput, normalizeSummaryContent } from "@/lib/richText";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -81,12 +83,14 @@ export type RichTextFeature =
   | "bold" | "italic" | "strike"
   | "h1" | "h2" | "h3" | "bulletList" | "orderedList"
   | "blockquote" | "code" | "horizontalRule"
+  | "link" | "image"
   | "undo" | "redo" | "clearFormatting";
 
 const DEFAULT_FEATURES: RichTextFeature[] = [
   "bold", "italic", "strike",
   "h1", "h2", "h3",
   "bulletList", "orderedList", "blockquote",
+  "link", "image",
   "undo", "redo", "clearFormatting",
 ];
 
@@ -112,10 +116,34 @@ export function RichTextEditor({
       // br). Enabling more would let a user build markup that gets silently
       // stripped on the next read, which reads as data loss.
       //
-      // StarterKit v3 does not include Link, so there is nothing to disable
-      // for it; headings are capped at the three levels the toolbar offers.
+      // StarterKit v3 bundles Link and Underline. Link is configured to match
+      // the sanitizer (http/https/mailto only, always a new tab). Underline is
+      // switched off because the sanitizer would strip <u> on the next read.
+      // Headings are capped at the three levels the toolbar offers.
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
+        underline: false,
+        link: {
+          openOnClick: false, // editing: a plain click must place the cursor
+          autolink: true,
+          linkOnPaste: true,
+          defaultProtocol: "https",
+          HTMLAttributes: { target: "_blank", rel: "noopener noreferrer nofollow" },
+        },
+      }),
+      // https-only images; no base64 (it would bloat the stored note). Drag the
+      // corner handles to resize; Tiptap stores the result as width/height.
+      Image.configure({
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: { loading: "lazy", referrerpolicy: "no-referrer" },
+        resize: {
+          enabled: true,
+          directions: ["bottom-right", "bottom-left", "top-right", "top-left"],
+          minWidth: 60,
+          minHeight: 40,
+          alwaysPreserveAspectRatio: true,
+        },
       }),
       Placeholder.configure({
         placeholder: placeholder || "Write something…",
@@ -126,6 +154,16 @@ export function RichTextEditor({
     content: normalizeSummaryContent(value),
     editable: !disabled,
     editorProps: {
+      // Ctrl/Cmd+click opens a link in a new tab while editing; the link
+      // panel's "Open" button does the same for keyboard and touch users.
+      handleClick: (_view, _pos, event) => {
+        if (!(event.metaKey || event.ctrlKey)) return false;
+        const anchor = (event.target as HTMLElement | null)?.closest?.("a");
+        const href = anchor?.getAttribute("href");
+        if (!href) return false;
+        window.open(href, "_blank", "noopener,noreferrer");
+        return true;
+      },
       attributes: {
         class: "rich-text-content focus:outline-none",
         style: `min-height: ${minHeight}`,
@@ -150,6 +188,7 @@ export function RichTextEditor({
   // compare equal to what we sent, and the effect would re-set the content on
   // every keystroke — resetting the cursor to the start of the document.
   const lastEmitted = React.useRef<string | null>(null);
+  const [panel, setPanel] = React.useState<"link" | "image" | null>(null);
 
   React.useEffect(() => {
     if (!editor) return;
@@ -206,7 +245,8 @@ export function RichTextEditor({
           className
         )}
       >
-        <Toolbar editor={editor} features={features} disabled={disabled} />
+        <Toolbar editor={editor} features={features} disabled={disabled} onOpenPanel={setPanel} />
+        {panel && <UrlPanel editor={editor} kind={panel} onClose={() => setPanel(null)} />}
         <div className="px-3 py-2" onBlur={onBlur}>
           <EditorContent editor={editor} />
         </div>
@@ -244,18 +284,37 @@ const ACTIONS: ToolbarAction[] = [
   { feature: "clearFormatting", label: "Clear formatting", icon: Eraser, run: (e) => e.chain().focus().unsetAllMarks().clearNodes().run() },
 ];
 
-const SEPARATOR_AFTER = new Set<RichTextFeature>(["strike", "h3", "blockquote"]);
+const SEPARATOR_AFTER = new Set<RichTextFeature>(["strike", "h3", "blockquote", "image"]);
+
+// Toolbar order; link/image sit between the block formats and undo/redo.
+const ORDER: RichTextFeature[] = [
+  "bold", "italic", "strike", "h1", "h2", "h3", "bulletList", "orderedList", "blockquote",
+  "code", "horizontalRule", "link", "image", "undo", "redo", "clearFormatting",
+];
+
+const PANEL_ACTIONS: ToolbarAction[] = [
+  {
+    feature: "link", label: "Link", icon: Link2,
+    isActive: (e) => e.isActive("link"),
+    run: () => undefined, // replaced by onOpenPanel in Toolbar
+  },
+  { feature: "image", label: "Image from URL", icon: ImageIcon, run: () => undefined },
+];
 
 function Toolbar({
   editor,
   features,
   disabled,
+  onOpenPanel,
 }: {
   editor: Editor;
   features: RichTextFeature[];
   disabled: boolean;
+  onOpenPanel: (kind: "link" | "image") => void;
 }) {
-  const visible = ACTIONS.filter((action) => features.includes(action.feature));
+  const visible = [...ACTIONS, ...PANEL_ACTIONS]
+    .sort((a, b) => ORDER.indexOf(a.feature) - ORDER.indexOf(b.feature))
+    .filter((action) => features.includes(action.feature));
 
   return (
     <div
@@ -279,7 +338,10 @@ function Toolbar({
                   // button blurs the editor and the selection collapses, so
                   // "bold" would apply to nothing.
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => action.run(editor)}
+                  onClick={() => {
+                    if (action.feature === "link" || action.feature === "image") onOpenPanel(action.feature);
+                    else action.run(editor);
+                  }}
                   disabled={unavailable}
                   aria-label={action.label}
                   aria-pressed={active}
@@ -302,6 +364,87 @@ function Toolbar({
           </React.Fragment>
         );
       })}
+    </div>
+  );
+}
+
+
+// ── Link / image URL panel ─────────────────
+
+function UrlPanel({
+  editor,
+  kind,
+  onClose,
+}: {
+  editor: Editor;
+  kind: "link" | "image";
+  onClose: () => void;
+}) {
+  const existingHref = kind === "link" ? (editor.getAttributes("link").href as string | undefined) : undefined;
+  const [url, setUrl] = React.useState(existingHref ?? "");
+  const [error, setError] = React.useState<string | null>(null);
+
+  function apply() {
+    if (kind === "link") {
+      const href = normalizeLinkUrl(url);
+      if (!href) { setError("Enter a valid web address (http, https) or email."); return; }
+      const { empty } = editor.state.selection;
+      if (empty && !editor.isActive("link")) {
+        editor.chain().focus().insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
+      } else {
+        editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+      }
+    } else {
+      const src = normalizeImageUrl(url);
+      if (!src) { setError("Enter a secure image address that starts with https://"); return; }
+      editor.chain().focus().setImage({ src }).run();
+    }
+    onClose();
+  }
+
+  function removeLink() {
+    editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    onClose();
+  }
+
+  const openTarget = kind === "link" ? normalizeLinkUrl(url) : null;
+
+  return (
+    <div className="space-y-1 border-b border-input bg-muted/20 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <input
+          autoFocus
+          value={url}
+          onChange={(event) => { setUrl(event.target.value); setError(null); }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") { event.preventDefault(); apply(); }
+            if (event.key === "Escape") { event.preventDefault(); onClose(); }
+          }}
+          placeholder={kind === "link" ? "Paste a link, e.g. https://example.com" : "Paste an image address (https://…)"}
+          aria-label={kind === "link" ? "Link address" : "Image address"}
+          className="h-8 min-w-[12rem] flex-1 rounded-md border border-input bg-background px-2 text-sm"
+        />
+        <button type="button" onClick={apply} className="h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground">
+          {kind === "link" ? (existingHref ? "Update" : "Add link") : "Insert image"}
+        </button>
+        {kind === "link" && openTarget && (
+          <a href={openTarget} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs hover:bg-secondary">
+            <ExternalLink className="h-3.5 w-3.5" /> Open
+          </a>
+        )}
+        {kind === "link" && existingHref && (
+          <button type="button" onClick={removeLink} className="inline-flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs hover:bg-secondary">
+            <Unlink className="h-3.5 w-3.5" /> Remove
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label="Close" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-secondary">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+      {kind === "image" && !error && (
+        <p className="text-xs text-muted-foreground">After inserting, click the image and drag a corner to resize it.</p>
+      )}
     </div>
   );
 }

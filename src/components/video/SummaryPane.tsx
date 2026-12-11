@@ -28,6 +28,7 @@ export function SummaryPane({
   placeholder,
   className,
   emptyHint = "No summary yet. Write one above, or generate a starter draft.",
+  noun = "summary",
 }: {
   value: string;
   onChange: (html: string) => void;
@@ -35,6 +36,8 @@ export function SummaryPane({
   placeholder?: string;
   className?: string;
   emptyHint?: string;
+  /** What this pane edits ("summary", "note"); used in labels only. */
+  noun?: string;
 }) {
   const [mode, setMode] = React.useState<"write" | "preview">("write");
 
@@ -42,9 +45,9 @@ export function SummaryPane({
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-muted-foreground">
-          {mode === "write" ? "Editing summary" : "Preview — how this looks when read"}
+          {mode === "write" ? `Editing ${noun}` : "Preview — how this looks when read"}
         </p>
-        <div className="flex gap-1" role="tablist" aria-label="Summary mode">
+        <div className="flex gap-1" role="tablist" aria-label={`${noun} mode`}>
           <ModeButton
             active={mode === "write"}
             onClick={() => setMode("write")}

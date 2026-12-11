@@ -248,12 +248,13 @@ function DocumentStudyTools({
                 {notePageNumber && <Button type="button" variant="outline" size="sm" onClick={onJumpToNotePage}>Go to page</Button>}
               </div>
             )}
-            <textarea
+            <SummaryPane
+              noun="note"
               value={note}
-              onChange={(event) => onNoteChange(event.target.value)}
+              onChange={onNoteChange}
               onBlur={onNoteBlur}
               placeholder="Write a note about this document…"
-              className="min-h-60 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm"
+              emptyHint="No note yet. Write one in the editor."
             />
           </TabsContent>
           {showExplain && (

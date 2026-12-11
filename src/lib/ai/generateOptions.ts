@@ -6,7 +6,7 @@ export const AI_DEFAULT_OPTIONS = { maxOutputTokens: 1800, temperature: 0.7 } as
 /** Presets per feature. Tweak limits here, not in the providers. */
 export const AI_OPTIONS = {
   /** Summaries and page explanations: more room, calmer sampling. */
-  summary: { maxOutputTokens: 2500, temperature: 0.5, disableThinking: true },
+  summary: { maxOutputTokens: 4500, temperature: 0.5, disableThinking: true },
   /** Quiz, goals, clarification, plan: structured JSON, low temperature. */
   jsonArray: { maxOutputTokens: 2500, temperature: 0.2, json: true, jsonRoot: "array", disableThinking: true },
   jsonObject: { maxOutputTokens: 2500, temperature: 0.2, json: true, jsonRoot: "object", disableThinking: true },

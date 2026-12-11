@@ -26,9 +26,36 @@ export interface YouTubePlaylistSearchResponse {
  *  show. Returns an empty list with an `error` string rather than throwing,
  *  so a UI section can degrade to "no suggestions right now" instead of a
  *  hard failure. */
+function normalizeReferer(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return `${url.origin}/`;
+  } catch {
+    return null;
+  }
+}
+
+/** Turns Google's raw error text into something a learner can act on. */
+export function friendlySearchError(status: number, message?: string | null): string {
+  const text = (message || "").toLowerCase();
+  if (text.includes("referer") || text.includes("referrer") || text.includes("permission denied") || text.includes("blocked")) {
+    return "Playlist suggestions are unavailable: the server's YouTube API key is restricted. Ask the site owner to allow this site in the key's HTTP referrer list, or set YOUTUBE_API_REFERER.";
+  }
+  if (text.includes("quota")) {
+    return "Playlist suggestions are temporarily unavailable (YouTube daily quota reached). Try again tomorrow.";
+  }
+  if (status === 403 || status === 401) {
+    return "Playlist suggestions are unavailable: the YouTube API key was rejected.";
+  }
+  return `Playlist suggestions are unavailable right now (YouTube returned ${status}).`;
+}
+
 export async function searchYouTubePlaylists(
   query: string,
-  maxResults = 5
+  maxResults = 5,
+  options: { referer?: string | null } = {}
 ): Promise<YouTubePlaylistSearchResponse> {
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) return { playlists: [], error: "YOUTUBE_API_KEY is not set on the server." };
@@ -47,10 +74,17 @@ export async function searchYouTubePlaylists(
   url.searchParams.set("key", apiKey);
 
   try {
-    const res = await fetch(url.toString(), { cache: "no-store" });
+    // API keys restricted by HTTP referrer reject server-to-server calls that
+    // carry no Referer ("Permission denied" / "referer <empty> are blocked").
+    // The duration lookup already sends one; search must do the same.
+    const referer = normalizeReferer(options.referer) ?? normalizeReferer(process.env.YOUTUBE_API_REFERER);
+    const res = await fetch(url.toString(), {
+      cache: "no-store",
+      headers: referer ? { Referer: referer } : undefined,
+    });
     const data = await res.json();
     if (!res.ok) {
-      return { playlists: [], error: data?.error?.message || `YouTube API request failed (${res.status})` };
+      return { playlists: [], error: friendlySearchError(res.status, data?.error?.message) };
     }
 
     const playlists: YouTubePlaylistSearchResult[] = (data.items || [])

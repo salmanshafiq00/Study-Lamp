@@ -9,9 +9,10 @@ describe("searchYouTubePlaylists", () => {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.YOUTUBE_API_KEY;
   let mockImpl: (url: string) => Promise<Response>;
+  let lastInit: RequestInit | undefined;
 
   before(() => {
-    globalThis.fetch = ((...args: FetchArgs) => mockImpl(String(args[0]))) as typeof fetch;
+    globalThis.fetch = ((...args: FetchArgs) => { lastInit = args[1]; return mockImpl(String(args[0])); }) as typeof fetch;
   });
 
   after(() => {
@@ -69,7 +70,23 @@ describe("searchYouTubePlaylists", () => {
 
     const result = await searchYouTubePlaylists("react hooks", 5);
     assert.deepEqual(result.playlists, []);
-    assert.equal(result.error, "quota exceeded");
+    assert.match(result.error ?? "", /quota/i);
+    assert.doesNotMatch(result.error ?? "", /^quota exceeded$/);
+  });
+
+  it("explains a referrer-restricted key instead of echoing Google's raw message", async () => {
+    mockImpl = async () => jsonResponse({ error: { message: "Requests from referer <empty> are blocked." } }, false);
+
+    const result = await searchYouTubePlaylists("react hooks", 5);
+    assert.match(result.error ?? "", /restricted/i);
+    assert.doesNotMatch(result.error ?? "", /<empty>/);
+  });
+
+  it("sends the caller's origin as Referer", async () => {
+    mockImpl = async () => jsonResponse({ items: [] });
+
+    await searchYouTubePlaylists("react hooks", 5, { referer: "https://study.example.com/roadmap?x=1" });
+    assert.deepEqual(lastInit?.headers, { Referer: "https://study.example.com/" });
   });
 
   it("returns an empty result without calling fetch when the query is blank", async () => {

@@ -37,7 +37,7 @@ describe("resolveAiGenerateOptions", () => {
     assert.equal(AI_DEFAULT_OPTIONS.maxOutputTokens, 1800);
   });
   it("exposes the documented presets", () => {
-    assert.deepEqual([AI_OPTIONS.summary.maxOutputTokens, AI_OPTIONS.summary.temperature], [2500, 0.5]);
+    assert.deepEqual([AI_OPTIONS.summary.maxOutputTokens, AI_OPTIONS.summary.temperature], [4500, 0.5]);
     assert.deepEqual([AI_OPTIONS.jsonArray.maxOutputTokens, AI_OPTIONS.jsonArray.temperature, AI_OPTIONS.jsonArray.json], [2500, 0.2, true]);
   });
 });

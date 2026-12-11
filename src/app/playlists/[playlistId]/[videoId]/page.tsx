@@ -16,7 +16,6 @@ import { useAiLanguage } from "@/hooks/useAiLanguage";
 import { TranscriptInput } from "@/components/video/TranscriptInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, CheckCircle2, Lock, PanelRightClose, PanelRightOpen, Sparkles, Trash2 } from "lucide-react";
@@ -544,11 +543,12 @@ function PersonalVideoContent() {
 
               <TabsContent value="notes">
                 <div className="space-y-3">
-                  <Textarea
+                  <SummaryPane
+                    noun="note"
                     value={note}
-                    onChange={(e) => setNote(e.target.value)}
+                    onChange={setNote}
                     placeholder="Take notes while you watch…"
-                    className="min-h-[140px]"
+                    emptyHint="No note yet. Write one in the editor."
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button onClick={handleSaveNote} size="sm" loading={noteSaving} loadingText={note.trim() ? "Saving…" : "Clearing…"}>
