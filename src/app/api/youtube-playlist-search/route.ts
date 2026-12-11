@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthedRoute } from "@/lib/server/routeHelpers";
 import { searchYouTubePlaylists } from "@/lib/video-platforms/youtubeSearch";
+import { resolvePublicOrigin } from "@/lib/server/publicOrigin";
 
 // Server-only so YOUTUBE_API_KEY is never exposed to the browser, same
 // reasoning as /api/youtube-playlist and /api/external-playlist: kept
@@ -17,7 +18,7 @@ export const GET = withAuthedRoute(async ({ req }) => {
   const maxResults = Number.isFinite(maxResultsParam) && maxResultsParam > 0 ? maxResultsParam : 5;
 
   const { playlists, error } = await searchYouTubePlaylists(q, maxResults, {
-    referer: req.nextUrl.origin,
+    referer: resolvePublicOrigin(req),
     fallback: req.nextUrl.searchParams.get("fallback") !== "0",
   });
   if (error && playlists.length === 0) {

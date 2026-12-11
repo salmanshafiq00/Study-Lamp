@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { externalPlaylistErrorStatus, fetchExternalPlaylistPreview } from "@/lib/video-platforms/playlist";
 import { withAuthedRoute } from "@/lib/server/routeHelpers";
 import { logServerError } from "@/lib/server/logError";
+import { resolvePublicOrigin } from "@/lib/server/publicOrigin";
 
 // Platform-agnostic sibling of /api/youtube-playlist (left untouched for
 // backward compatibility). fetchExternalPlaylistPreview already dispatches
@@ -19,7 +20,7 @@ export const GET = withAuthedRoute(async ({ req }) => {
   }
 
   try {
-    const preview = await fetchExternalPlaylistPreview(rawUrl, { referer: req.nextUrl.origin });
+    const preview = await fetchExternalPlaylistPreview(rawUrl, { referer: resolvePublicOrigin(req) });
     return NextResponse.json({
       provider: preview.provider,
       title: preview.title,

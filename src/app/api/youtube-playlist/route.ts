@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { externalPlaylistErrorStatus, fetchExternalPlaylistPreview } from "@/lib/video-platforms/playlist";
 import { withAuthedRoute } from "@/lib/server/routeHelpers";
 import { logServerError } from "@/lib/server/logError";
+import { resolvePublicOrigin } from "@/lib/server/publicOrigin";
 
 // Runs server-side only so the YouTube Data API key is never exposed to the
 // browser. Any signed-in user may call this — both the admin shared-library
@@ -19,7 +20,7 @@ export const GET = withAuthedRoute(async ({ req }) => {
   }
 
   try {
-    const preview = await fetchExternalPlaylistPreview(sourceUrl, { referer: req.nextUrl.origin });
+    const preview = await fetchExternalPlaylistPreview(sourceUrl, { referer: resolvePublicOrigin(req) });
     return NextResponse.json({
       title: preview.title,
       description: preview.description || "",

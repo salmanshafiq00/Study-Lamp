@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { buildWorkspaceAuthUrl, isWorkspaceConfigured, signWorkspaceState, WORKSPACE_NONCE_COOKIE } from "@/lib/server/googleWorkspaceAuth";
 import { isGoogleFeature } from "@/lib/server/googleScopes";
+import { OAUTH_ORIGIN_COOKIE, resolvePublicOrigin } from "@/lib/server/publicOrigin";
 import { readJsonObject, withAuthedRoute } from "@/lib/server/routeHelpers";
 
 export const runtime = "nodejs";
@@ -27,7 +28,16 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
 
   const nonce = crypto.randomBytes(32).toString("base64url");
   const state = signWorkspaceState(uid, nonce, features);
-  const response = NextResponse.json({ url: buildWorkspaceAuthUrl(req.nextUrl.origin, state, features) });
+  // Remember the exact origin used for Google's redirect_uri so the callback sends the identical value.
+  const origin = resolvePublicOrigin(req);
+  const response = NextResponse.json({ url: buildWorkspaceAuthUrl(origin, state, features) });
+  response.cookies.set(OAUTH_ORIGIN_COOKIE, origin, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/api/google/auth",
+    maxAge: 600,
+  });
   response.cookies.set(WORKSPACE_NONCE_COOKIE, nonce, {
     httpOnly: true,
     secure: true,

@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   verifyWorkspaceState,
   isWorkspaceConfigured,
@@ -7,6 +7,7 @@ import {
   getWorkspaceAccountEmail,
 } from "@/lib/server/googleWorkspaceAuth";
 import { upsertGoogleConnection } from "@/lib/server/googleConnections";
+import { OAUTH_ORIGIN_COOKIE, resolvePublicOrigin } from "@/lib/server/publicOrigin";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 
 export const runtime = "nodejs";
@@ -14,13 +15,15 @@ export const dynamic = "force-dynamic";
 
 function redirectAndClearNonce(settingsUrl: URL): NextResponse {
   const response = NextResponse.redirect(settingsUrl);
-  response.cookies.set(WORKSPACE_NONCE_COOKIE, "", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/api/google/auth",
-    maxAge: 0,
-  });
+  for (const name of [WORKSPACE_NONCE_COOKIE, OAUTH_ORIGIN_COOKIE]) {
+    response.cookies.set(name, "", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/api/google/auth",
+      maxAge: 0,
+    });
+  }
   return response;
 }
 
@@ -29,7 +32,9 @@ function redirectAndClearNonce(settingsUrl: URL): NextResponse {
 // plus the sl_google_nonce cookie tie it back to a Study Lamp user.
 export async function GET(request: NextRequest) {
   // Settings → Google is the single page for Drive, Calendar and Tasks.
-  const settingsUrl = new URL("/settings/google", request.url);
+  // Never build redirects from request.url: behind a proxy it can be the bind address (0.0.0.0:3000).
+  const origin = resolvePublicOrigin(request, { hint: request.cookies.get(OAUTH_ORIGIN_COOKIE)?.value });
+  const settingsUrl = new URL("/settings/google", origin);
 
   if (!isWorkspaceConfigured()) {
     settingsUrl.searchParams.set("error", "Google Workspace isn't configured on this deployment yet.");
@@ -69,7 +74,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const tokens = await exchangeWorkspaceCode(code, request.nextUrl.origin);
+    const tokens = await exchangeWorkspaceCode(code, origin);
     if (!tokens.refreshToken) {
       settingsUrl.searchParams.set("error", "Google didn't grant offline access. Try disconnecting any prior Study Lamp access in your Google Account settings, then reconnect.");
       return redirectAndClearNonce(settingsUrl);

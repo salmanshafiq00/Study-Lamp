@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchYouTubeDurations } from "@/lib/video-platforms/youtubeDuration";
 import { withAuthedRoute } from "@/lib/server/routeHelpers";
 import { logServerError } from "@/lib/server/logError";
+import { resolvePublicOrigin } from "@/lib/server/publicOrigin";
 
 // Runs server-side only so the YouTube Data API key is never exposed to the
 // browser. Used two ways: (1) backfilling duration right after a single
@@ -18,7 +19,7 @@ export const GET = withAuthedRoute(async ({ req }) => {
   try {
     // Pass the caller's origin as Referer: API keys restricted by HTTP
     // referrer reject server-to-server requests that have no Referer header.
-    const { durations, error } = await fetchYouTubeDurations(ids, { referer: req.nextUrl.origin });
+    const { durations, error } = await fetchYouTubeDurations(ids, { referer: resolvePublicOrigin(req) });
     return NextResponse.json({ durations, error });
   } catch (err) {
     logServerError("YouTube duration lookup failed", err);
