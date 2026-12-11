@@ -1,4 +1,5 @@
 import { isBengaliText } from "@/lib/bengali";
+import { buildQueryFallbacks } from "./youtubeQueryFallbacks";
 
 /**
  * YouTube Data API v3 search.list (type=playlist), used to suggest
@@ -15,6 +16,8 @@ export interface YouTubePlaylistSearchResult {
   channelTitle: string;
   thumbnailUrl: string;
   playlistUrl: string;
+  /** Short text from the search result, used to judge relevance. */
+  description: string;
 }
 
 export interface YouTubePlaylistSearchResponse {
@@ -57,23 +60,51 @@ export function friendlySearchError(status: number, message?: string | null): st
 export async function searchYouTubePlaylists(
   query: string,
   maxResults = 5,
-  options: { referer?: string | null } = {}
+  options: { referer?: string | null; fallback?: boolean } = {}
 ): Promise<YouTubePlaylistSearchResponse> {
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) return { playlists: [], error: "YOUTUBE_API_KEY is not set on the server." };
 
-  const trimmedQuery = (query || "").trim();
-  if (!trimmedQuery) return { playlists: [], error: null };
+  // `fallback: false` is used by callers that already send several focused
+  // queries themselves; shortened fallbacks would only add loosely related noise.
+  const queries = options.fallback === false ? [(query || "").trim()].filter(Boolean) : buildQueryFallbacks(query);
+  if (queries.length === 0) return { playlists: [], error: null };
 
+  // Try the full phrase first, then simpler forms, stopping at the first one
+  // that finds playlists (each search.list call costs 100 quota units, so the
+  // fallbacks only run when the longer phrase found nothing). A hard error
+  // (bad key, quota) is returned immediately: simpler queries cannot fix it.
+  let lastError: string | null = null;
+  for (const candidate of queries) {
+    const attempt = await runSearch(candidate, maxResults, apiKey, options);
+    if (attempt.error) {
+      lastError = attempt.error;
+      break;
+    }
+    if (attempt.playlists.length > 0) return { playlists: attempt.playlists, error: null };
+  }
+  return { playlists: [], error: lastError };
+}
+
+async function runSearch(
+  query: string,
+  maxResults: number,
+  apiKey: string,
+  options: { referer?: string | null }
+): Promise<YouTubePlaylistSearchResponse> {
   const clampedMax = Math.min(10, Math.max(1, Math.round(maxResults) || 5));
 
   const url = new URL("https://www.googleapis.com/youtube/v3/search");
   url.searchParams.set("part", "snippet");
   url.searchParams.set("type", "playlist");
-  url.searchParams.set("q", trimmedQuery);
+  url.searchParams.set("q", query);
   url.searchParams.set("maxResults", String(clampedMax));
-  url.searchParams.set("safeSearch", "strict");
-  if (isBengaliText(trimmedQuery)) url.searchParams.set("relevanceLanguage", "bn");
+  // "moderate" is YouTube's default for a logged-out browser. "strict" hides
+  // many ordinary health, nutrition and psychology playlists (the same reason
+  // a signed-out browser asks for an age check on such topics), which made
+  // suggestions come back empty for topics like diet and mental wellbeing.
+  url.searchParams.set("safeSearch", "moderate");
+  if (isBengaliText(query)) url.searchParams.set("relevanceLanguage", "bn");
   url.searchParams.set("key", apiKey);
 
   try {
@@ -100,6 +131,7 @@ export async function searchYouTubePlaylists(
           channelTitle: item?.snippet?.channelTitle || "",
           thumbnailUrl: item?.snippet?.thumbnails?.medium?.url || item?.snippet?.thumbnails?.default?.url || "",
           playlistUrl: `https://www.youtube.com/playlist?list=${playlistId}`,
+          description: item?.snippet?.description || "",
         };
       })
       .filter((item: YouTubePlaylistSearchResult | null): item is YouTubePlaylistSearchResult => !!item);

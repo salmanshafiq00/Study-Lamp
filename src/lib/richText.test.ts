@@ -103,7 +103,7 @@ describe("normalizeSummaryContent (the storage-format contract)", () => {
 
   it("preserves secure image URLs for display in the editor and preview", () => {
     const result = normalizeSummaryContent('<p><img src="https://images.example.com/photo.jpg" alt="Photo"></p>');
-    assert.match(result, /<img src="https:\/\/images\.example\.com\/photo\.jpg" alt="Photo">/);
+    assert.match(result, /<img src="https:\/\/images\.example\.com\/photo\.jpg" alt="Photo" referrerpolicy="no-referrer">/);
   });
 });
 

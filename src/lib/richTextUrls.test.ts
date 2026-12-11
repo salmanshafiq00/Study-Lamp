@@ -45,7 +45,7 @@ describe("sanitizer with links and images", () => {
 
   it("keeps https images with a size and removes everything else", () => {
     const html = toSummaryHtml('<p><img src="https://i.example.com/a.png" width="320" height="200" alt="a" onerror="x()"></p>');
-    assert.match(html, /<img src="https:\/\/i\.example\.com\/a\.png" alt="a" width="320" height="200">/);
+    assert.match(html, /<img src="https:\/\/i\.example\.com\/a\.png" alt="a" width="320" height="200" referrerpolicy="no-referrer">/);
     assert.doesNotMatch(html, /onerror/);
     assert.equal(toSummaryHtml('<p><img src="http://x.com/a.png"></p>'), "<p></p>");
     assert.equal(toSummaryHtml('<p><img src="data:image/png;base64,AAAA"></p>'), "<p></p>");

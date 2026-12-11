@@ -343,6 +343,72 @@ body {
   border-radius: 0.375rem;
 }
 
+/* Editable image: resize handle, size buttons and move grip (ResizableImage.ts) */
+.rich-text-content .sl-image {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  cursor: grab;
+}
+.rich-text-content .sl-image img { max-width: 100%; height: auto; }
+.rich-text-content .sl-image.is-selected img,
+.rich-text-content .sl-image:hover img {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 1px;
+}
+.rich-text-content .sl-image-bar {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 0.375rem;
+  background: hsl(var(--background) / 0.92);
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  line-height: 1;
+}
+.rich-text-content .sl-image:hover .sl-image-bar,
+.rich-text-content .sl-image.is-selected .sl-image-bar { display: flex; }
+.rich-text-content .sl-image-bar button,
+.rich-text-content .sl-image-grip {
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  text-align: center;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+.rich-text-content .sl-image-grip { cursor: grab; font-size: 0.9rem; }
+.rich-text-content .sl-image-bar button:hover { background: hsl(var(--secondary)); }
+.rich-text-content .sl-image-remove { color: hsl(var(--destructive)) !important; }
+.rich-text-content .sl-image-handle {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: hsl(var(--primary));
+  border: 2px solid hsl(var(--background));
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.rich-text-content .sl-image:hover .sl-image-handle,
+.rich-text-content .sl-image.is-selected .sl-image-handle { display: block; }
+@media (pointer: coarse) {
+  .rich-text-content .sl-image-bar { display: flex; }
+  .rich-text-content .sl-image-handle { display: block; width: 22px; height: 22px; right: -8px; bottom: -8px; }
+}
+
 .rich-text-content img.ProseMirror-selectednode {
   outline: 2px solid hsl(var(--primary));
 }

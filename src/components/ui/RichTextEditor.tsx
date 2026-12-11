@@ -4,13 +4,15 @@ import * as React from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
-import Image from "@tiptap/extension-image";
+import { ResizableImage } from "@/components/ui/ResizableImage";
+import { toast } from "sonner";
 import {
   Bold, Italic, Strikethrough,
   Heading1, Heading2, Heading3, List, ListOrdered, Quote, Minus, Code2,
   Undo2, Redo2, Eraser, Link2, ImageIcon, ExternalLink, Unlink, X,
 } from "lucide-react";
 import { normalizeImageUrl, normalizeLinkUrl } from "@/lib/richTextUrls";
+import { toImageSrc } from "@/lib/imageUrl";
 import { cn } from "@/lib/utils";
 import { normalizeEditorOutput, normalizeSummaryContent } from "@/lib/richText";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -132,10 +134,12 @@ export function RichTextEditor({
         },
       }),
       // https-only images; no base64 (it would bloat the stored note).
-      Image.configure({
+      ResizableImage.configure({
         inline: false,
         allowBase64: false,
-        HTMLAttributes: { loading: "eager" },
+        // no-referrer: many image hosts block requests that carry another
+        // site's Referer (hotlink protection), which shows as a broken image.
+        HTMLAttributes: { loading: "eager", referrerpolicy: "no-referrer" },
       }),
       Placeholder.configure({
         placeholder: placeholder || "Write something…",
@@ -146,6 +150,34 @@ export function RichTextEditor({
     content: normalizeSummaryContent(value),
     editable: !disabled,
     editorProps: {
+      // Pasting a bare image address inserts the picture instead of a link.
+      // Selected text is left alone so "select text, paste URL" still makes a
+      // link, and any other pasted text keeps the default behaviour.
+      // Dropping an image from another web page inserts it where it was dropped.
+      // Dragging a picture already in the note is a normal move (`moved`).
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved || !imagePasteEnabled.current) return false;
+        const data = event.dataTransfer;
+        if (!data) return false;
+        if (Array.from(data.files ?? []).some((file) => file.type.startsWith("image/"))) {
+          toast.info("Image files can't be saved in notes. Paste or drop an image link instead.");
+          return true;
+        }
+        const src = toImageSrc(data.getData("text/uri-list").split("\n")[0] || data.getData("text/plain"));
+        const instance = editorRef.current;
+        const where = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        if (!src || !instance || !where) return false;
+        instance.chain().focus().insertContentAt(where.pos, { type: "image", attrs: { src } }).run();
+        return true;
+      },
+      handlePaste: (view, event) => {
+        if (!imagePasteEnabled.current || !view.state.selection.empty) return false;
+        const src = toImageSrc(event.clipboardData?.getData("text/plain"));
+        const instance = editorRef.current;
+        if (!src || !instance) return false;
+        instance.chain().focus().setImage({ src }).run();
+        return true;
+      },
       // Ctrl/Cmd+click opens a link in a new tab while editing; the link
       // panel's "Open" button does the same for keyboard and touch users.
       handleClick: (_view, _pos, event) => {
@@ -173,6 +205,16 @@ export function RichTextEditor({
       onChange(html);
     },
   });
+
+  // The paste handler above is created once with the editor, so it reads the
+  // live editor and feature flag through refs instead of stale closures.
+  const editorRef = React.useRef<Editor | null>(null);
+  const imagePasteEnabled = React.useRef(features.includes("image"));
+  const hasImageFeature = features.includes("image");
+  React.useEffect(() => {
+    editorRef.current = editor;
+    imagePasteEnabled.current = hasImageFeature;
+  }, [editor, hasImageFeature]);
 
   // Tracks the last value this component emitted, so the sync effect below can
   // tell "the parent echoed my own change back" apart from "the parent loaded
@@ -381,14 +423,18 @@ function UrlPanel({
       const href = normalizeLinkUrl(url);
       if (!href) { setError("Enter a valid web address (http, https) or email."); return; }
       const { empty } = editor.state.selection;
-      if (empty && !editor.isActive("link")) {
+      const imageSrc = empty && !editor.isActive("link") ? toImageSrc(url) : null;
+      if (imageSrc) {
+        // An image address is shown as the picture, not as a link.
+        editor.chain().focus().setImage({ src: imageSrc }).run();
+      } else if (empty && !editor.isActive("link")) {
         editor.chain().focus().insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
       } else {
         editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
       }
     } else {
-      const src = normalizeImageUrl(url);
-      if (!src) { setError("Enter a secure image address that starts with https://"); return; }
+      const src = normalizeImageUrl(url.trim().replace(/^http:\/\//i, "https://"));
+      if (!src) { setError("Enter a valid image address, e.g. https://example.com/photo.jpg"); return; }
       editor.chain().focus().setImage({ src }).run();
     }
     onClose();

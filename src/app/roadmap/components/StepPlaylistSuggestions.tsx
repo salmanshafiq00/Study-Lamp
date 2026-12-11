@@ -5,8 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { buildPlaylistSearchQuery } from "@/lib/roadmapUtils";
-import { searchPlaylistsForStep, type YouTubePlaylistSearchResult } from "@/lib/roadmapPlaylistClient";
+import { suggestPlaylistsForStep, type YouTubePlaylistSearchResult } from "@/lib/roadmapPlaylistClient";
 import type { RoadmapStep } from "@/types";
 import { Youtube } from "lucide-react";
 import { toast } from "sonner";
@@ -40,10 +39,13 @@ export function StepPlaylistSuggestions({
     setLoading(true);
     try {
       const idToken = await user.getIdToken();
-      const query = buildPlaylistSearchQuery(step.title, categoryName, step.description);
-      setSearchQuery(query);
-      const next = await searchPlaylistsForStep(idToken, query, 5);
-      setResults(next);
+      const { playlists, queries } = await suggestPlaylistsForStep(
+        idToken,
+        { title: step.title, description: step.description, details: step.details, category: categoryName },
+        5
+      );
+      setSearchQuery(queries[0] ?? step.title);
+      setResults(playlists);
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "Unable to search for playlists right now.");
       setOpen(false);

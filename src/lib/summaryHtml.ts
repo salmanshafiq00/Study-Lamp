@@ -1,11 +1,12 @@
 import { normalizeImageUrl, normalizeLinkUrl, parseImageDimension } from "@/lib/richTextUrls";
+import { toImageSrc } from "@/lib/imageUrl";
 
 export function toSummaryHtml(value: string): string {
   const raw = (value ?? "").trim();
   if (!raw) return "";
 
   if (looksLikeHtml(raw)) {
-    return sanitizeSummaryHtml(raw);
+    return imageLinksToImages(sanitizeSummaryHtml(raw));
   }
 
   const blocks = raw
@@ -75,7 +76,8 @@ function sanitizeSummaryHtml(value: string): string {
       const alt = (readAttr(attrs, "alt") ?? "").slice(0, 200);
       const width = parseImageDimension(readAttr(attrs, "width"));
       const height = parseImageDimension(readAttr(attrs, "height"));
-      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${width ? ` width="${width}"` : ""}${height ? ` height="${height}"` : ""}>`;
+      // no-referrer: many image hosts refuse requests that carry another site's Referer (hotlink protection).
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${width ? ` width="${width}"` : ""}${height ? ` height="${height}"` : ""} referrerpolicy="no-referrer">`;
     }
 
     return "";
@@ -85,6 +87,12 @@ function sanitizeSummaryHtml(value: string): string {
 function renderBlock(block: string): string {
   const lines = block.split(/\n+/).map((line) => line.trim()).filter(Boolean);
   if (!lines.length) return "";
+
+  // A line that is only an image address is shown as the picture.
+  if (lines.length === 1) {
+    const src = toImageSrc(lines[0]);
+    if (src) return imageHtml(src);
+  }
 
   const heading = isMarkdownHeading(lines[0]) ? stripMarkdownHeading(lines[0]) : null;
   const contentLines = heading ? lines.slice(1) : lines;
@@ -173,4 +181,24 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/\"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function imageHtml(src: string): string {
+  return `<img src="${escapeHtml(src)}" alt="" referrerpolicy="no-referrer">`;
+}
+
+/**
+ * Notes saved before the editor learned to turn pasted image addresses into
+ * pictures contain `<a href="U">U</a>` where U is an image. Show those as
+ * images too. Only anchors whose visible text IS the address are touched, so a
+ * deliberate link such as "see the diagram" stays a link.
+ */
+function imageLinksToImages(html: string): string {
+  return html.replace(/<a href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, (whole: string, hrefAttr: string, text: string) => {
+    const href = decodeAttr(hrefAttr);
+    const label = decodeAttr(text).trim();
+    if (!label || (label !== href && label !== href.replace(/^https:\/\//i, ""))) return whole;
+    const src = toImageSrc(href);
+    return src ? imageHtml(src) : whole;
+  });
 }

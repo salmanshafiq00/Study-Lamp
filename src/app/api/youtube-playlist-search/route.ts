@@ -16,7 +16,10 @@ export const GET = withAuthedRoute(async ({ req }) => {
   const maxResultsParam = Number(req.nextUrl.searchParams.get("maxResults"));
   const maxResults = Number.isFinite(maxResultsParam) && maxResultsParam > 0 ? maxResultsParam : 5;
 
-  const { playlists, error } = await searchYouTubePlaylists(q, maxResults, { referer: req.nextUrl.origin });
+  const { playlists, error } = await searchYouTubePlaylists(q, maxResults, {
+    referer: req.nextUrl.origin,
+    fallback: req.nextUrl.searchParams.get("fallback") !== "0",
+  });
   if (error && playlists.length === 0) {
     return NextResponse.json({ error }, { status: 502 });
   }

@@ -43,7 +43,7 @@ import { toSummaryHtml } from "@/lib/summaryHtml";
 
 /** True when the value is already HTML produced by the editor. */
 export function isHtmlContent(value: string): boolean {
-  return /^<\/?(p|h[1-6]|ul|ol|li|blockquote|pre|div|strong|em)\b/i.test((value ?? "").trim());
+  return /^<\/?(p|h[1-6]|ul|ol|li|blockquote|pre|div|strong|em|img)\b/i.test((value ?? "").trim());
 }
 
 /**

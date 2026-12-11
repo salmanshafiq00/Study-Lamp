@@ -57,6 +57,7 @@ describe("searchYouTubePlaylists", () => {
         channelTitle: "Frontend Masters",
         thumbnailUrl: "https://img.example/1.jpg",
         playlistUrl: "https://www.youtube.com/playlist?list=PL123",
+        description: "",
       },
     ]);
   });
@@ -100,6 +101,38 @@ describe("searchYouTubePlaylists", () => {
     await searchYouTubePlaylists("জাভাস্ক্রিপ্ট", 5);
 
     assert.equal(new URL(lastUrl!).searchParams.get("relevanceLanguage"), "bn");
+  });
+
+  it("retries a shorter query when the long phrase finds nothing, using moderate safe search", async () => {
+    const seen: string[] = [];
+    mockImpl = async (url) => {
+      const params = new URL(url).searchParams;
+      seen.push(params.get("q") ?? "");
+      assert.equal(params.get("safeSearch"), "moderate");
+      return params.get("q") === "সুষম খাদ্যাভ্যাস"
+        ? jsonResponse({ items: [{ id: { playlistId: "PLbn" }, snippet: { title: "খাদ্যাভ্যাস" } }] })
+        : jsonResponse({ items: [] });
+    };
+
+    const result = await searchYouTubePlaylists("সুষম খাদ্যাভ্যাস এবং মানসিক সুস্থতার", 5);
+    assert.deepEqual(seen, [
+      "সুষম খাদ্যাভ্যাস এবং মানসিক সুস্থতার",
+      "সুষম খাদ্যাভ্যাস মানসিক সুস্থতার",
+      "সুষম খাদ্যাভ্যাস",
+    ]);
+    assert.equal(result.playlists[0]?.playlistId, "PLbn");
+  });
+
+  it("does not retry after a hard API error", async () => {
+    let calls = 0;
+    mockImpl = async () => {
+      calls += 1;
+      return jsonResponse({ error: { message: "quota" } }, false);
+    };
+    const result = await searchYouTubePlaylists("one two three four", 5);
+    assert.equal(calls, 1);
+    assert.equal(result.playlists.length, 0);
+    assert.ok(result.error);
   });
 
   it("returns an empty result without calling fetch when the query is blank", async () => {
