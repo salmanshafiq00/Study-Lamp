@@ -7,6 +7,7 @@ import { AiLanguageProvider } from "@/components/ai/AiLanguageProvider";
 import { GeneralPrefsProvider } from "@/components/settings/GeneralPrefsProvider";
 import { AllVideosProvider } from "@/components/video/AllVideosProvider";
 import { TourProvider } from "@/components/tour/TourProvider";
+import { ShortcutsProvider } from "@/components/shortcuts/ShortcutsProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "sonner";
 
@@ -40,7 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <GeneralPrefsProvider>
                   <AllVideosProvider>
                     <TourProvider>
-                      {children}
+                      <ShortcutsProvider>
+                        {children}
+                      </ShortcutsProvider>
                       <Toaster richColors position="top-right" />
                     </TourProvider>
                   </AllVideosProvider>

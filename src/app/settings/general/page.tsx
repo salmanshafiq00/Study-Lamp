@@ -10,6 +10,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useAiLanguageContext } from "@/components/ai/AiLanguageProvider";
 import { useGeneralPrefs } from "@/components/settings/GeneralPrefsProvider";
 import { useTour } from "@/components/tour/TourProvider";
+import { useShortcuts } from "@/components/shortcuts/ShortcutsProvider";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -114,6 +116,7 @@ function GeneralSettingsContent() {
   const { saveState } = useGeneralPrefs();
   const { defaultLanguage, setDefaultLanguage } = useAiLanguageContext();
   const { startTour, resetAll } = useTour();
+  const { enabled: shortcutsEnabled, setEnabled: setShortcutsEnabled, openHelp } = useShortcuts();
   const [mounted, setMounted] = React.useState(false);
   const [languageSaving, setLanguageSaving] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
@@ -163,6 +166,15 @@ function GeneralSettingsContent() {
               </SelectContent>
             </Select>
           ) : <div className="h-10 w-40" />}
+        </Row>
+      </Section>
+
+      <Section title="Keyboard shortcuts" description="YouTube-style keys for the video player (Space, J, L, arrows, F, M ...), plus quick actions such as A to save a video. Shortcuts pause while you type. This choice is kept in this browser.">
+        <Row label="Use keyboard shortcuts">
+          <Switch checked={shortcutsEnabled} onCheckedChange={setShortcutsEnabled} aria-label="Use keyboard shortcuts" />
+        </Row>
+        <Row label="See every shortcut" hint="You can also press ? on any page.">
+          <Button variant="outline" size="sm" onClick={openHelp}>Show shortcuts</Button>
         </Row>
       </Section>
 

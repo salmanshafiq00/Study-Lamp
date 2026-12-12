@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Compass, Download, FileVideo, KeyRound, ListVideo, Menu, RotateCcw, Search, LogOut, Settings, ShieldCheck, User as UserIcon } from "lucide-react";
+import { Bell, Compass, Download, FileVideo, Keyboard, KeyRound, ListVideo, Menu, RotateCcw, Search, LogOut, Settings, ShieldCheck, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -25,6 +25,7 @@ import { formatUnreadBadge, recentNotifications, relativeTimeLabel } from "@/lib
 import { cn } from "@/lib/utils";
 import { useTour } from "@/components/tour/TourProvider";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
+import { useShortcutHandler, useShortcuts } from "@/components/shortcuts/ShortcutsProvider";
 import { tourForPath } from "@/lib/tour/tours";
 import type { AppNotification, PersonalPlaylist } from "@/types";
 
@@ -36,6 +37,8 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
   const { startTour, resetAll } = useTour();
   const pageTour = tourForPath(pathname);
   const [query, setQuery] = React.useState("");
+  const searchRef = React.useRef<HTMLInputElement | null>(null);
+  const { openHelp } = useShortcuts();
   const [saveVideoOpen, setSaveVideoOpen] = React.useState(false);
   const [addPlaylistOpen, setAddPlaylistOpen] = React.useState(false);
   const [playlists, setPlaylists] = React.useState<PersonalPlaylist[]>([]);
@@ -125,6 +128,11 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
     setPlaylists(await listPersonalPlaylists(user.uid).catch(() => [] as PersonalPlaylist[]));
   }
 
+  // Keyboard shortcuts: A = save video, C = create playlist, / = search.
+  useShortcutHandler("app.addVideo", user?.uid ? () => { void handleOpenSaveVideo(); } : null);
+  useShortcutHandler("app.addPlaylist", user?.uid ? () => setAddPlaylistOpen(true) : null);
+  useShortcutHandler("app.focusSearch", () => { searchRef.current?.focus(); searchRef.current?.select(); });
+
   const initials = (profile?.displayName || profile?.email || "?").slice(0, 2).toUpperCase();
 
   return (
@@ -143,6 +151,8 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
       >
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
+          ref={searchRef}
+          aria-keyshortcuts="/"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -162,21 +172,21 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-1.5 px-2 sm:px-2.5" onClick={handleOpenSaveVideo} aria-label="Save video" data-tour="header-save-video">
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2 sm:px-2.5" onClick={handleOpenSaveVideo} aria-label="Save video" aria-keyshortcuts="a" data-tour="header-save-video">
                 <FileVideo className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">Save video</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Save video</TooltipContent>
+            <TooltipContent>Save video (A)</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-1.5 px-2 sm:px-2.5" onClick={() => setAddPlaylistOpen(true)} aria-label="Add playlist" data-tour="header-add-playlist">
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2 sm:px-2.5" onClick={() => setAddPlaylistOpen(true)} aria-label="Add playlist" aria-keyshortcuts="c" data-tour="header-add-playlist">
                 <ListVideo className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">Add playlist</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Add playlist</TooltipContent>
+            <TooltipContent>Add playlist (C)</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -300,6 +310,9 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
               <Settings className="h-4 w-4" /> Settings
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => { setTimeout(openHelp, 0); }}>
+              <Keyboard className="h-4 w-4" /> Keyboard shortcuts
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => startTour("welcome", { force: true })}>
               <Compass className="h-4 w-4" /> Take the welcome tour
             </DropdownMenuItem>

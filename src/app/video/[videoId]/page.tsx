@@ -5,6 +5,7 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useShortcutHandler } from "@/components/shortcuts/ShortcutsProvider";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { VideoActionsBar } from "@/components/video/VideoActionsBar";
 import { PlaylistSidebar } from "@/components/video/PlaylistSidebar";
@@ -272,6 +273,9 @@ function VideoPageContent() {
   const index = playlistVideos.findIndex((v) => v.id === videoId);
   const prev = index > 0 ? playlistVideos[index - 1] : null;
   const next = index >= 0 && index < playlistVideos.length - 1 ? playlistVideos[index + 1] : null;
+  // Keyboard: Shift+N / Shift+P go to the next / previous video of the playlist.
+  useShortcutHandler("video.next", next ? () => router.push(`/video/${next.id}?playlist=${playlistId}`) : null);
+  useShortcutHandler("video.prev", prev ? () => router.push(`/video/${prev.id}?playlist=${playlistId}`) : null);
   const backToPlaylistHref = getBackToPlaylistHref(playlistId, null);
   const showPlaylistSidebar = playlistVisible;
   const sidebarOnRight = shouldShowPlaylistSidebarOnRight(viewportWidth || 1440);

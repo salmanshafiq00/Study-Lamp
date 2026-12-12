@@ -6,6 +6,34 @@ import { detectVideoPlatform, generateCanonicalUrl, generateEmbedUrl } from "@/l
 import { FacebookEmbed } from "./FacebookEmbed";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { getSignedDriveUrls } from "@/lib/driveClient";
+import { registerPlayer } from "@/lib/playerControl";
+import { clampSeek, clampVolume, formatSeekFlash, formatSpeedFlash, seekToFraction, stepSpeed } from "@/lib/shortcuts";
+
+/** Short on-screen hint ("+10s", "1.5x", "Muted") shown for a moment after a keyboard shortcut. */
+function useFlash() {
+  const [text, setText] = React.useState<string | null>(null);
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flash = React.useCallback((next: string) => {
+    setText(next);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setText(null), 800);
+  }, []);
+  React.useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
+  return { text, flash };
+}
+
+function PlayerFlash({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/70 px-4 py-2 text-sm font-medium text-white"
+    >
+      {text}
+    </div>
+  );
+}
 
 interface Props {
   youtubeVideoId?: string | null;
@@ -102,6 +130,57 @@ function DriveVideoPlayer({
   /** Where to continue after the signed link had to be renewed mid-playback. */
   const resumeAtRef = React.useRef<number | null>(null);
   const renewedRef = React.useRef(false);
+  const { text: flashText, flash } = useFlash();
+
+  // Keyboard shortcuts (Space, J, L, arrows, M, F, 0-9 ...) drive this <video> through the registry.
+  React.useEffect(() => {
+    if (!authedSrc) return;
+    return registerPlayer({
+      togglePlay() {
+        const el = videoRef.current;
+        if (!el) return;
+        if (el.paused) { el.play().catch(() => {}); flash("Play"); } else { el.pause(); flash("Pause"); }
+      },
+      seekBy(delta) {
+        const el = videoRef.current;
+        if (!el) return;
+        el.currentTime = clampSeek(el.currentTime, delta, el.duration);
+        flash(formatSeekFlash(delta));
+      },
+      seekToFraction(fraction) {
+        const el = videoRef.current;
+        if (!el) return;
+        el.currentTime = seekToFraction(fraction, el.duration);
+        flash(`${Math.round(fraction * 100)}%`);
+      },
+      changeVolume(delta) {
+        const el = videoRef.current;
+        if (!el) return;
+        const next = clampVolume(el.volume * 100, delta);
+        el.volume = next / 100;
+        if (el.muted && delta > 0) el.muted = false;
+        flash(`Volume ${next}%`);
+      },
+      toggleMute() {
+        const el = videoRef.current;
+        if (!el) return;
+        el.muted = !el.muted;
+        flash(el.muted ? "Muted" : "Unmuted");
+      },
+      toggleFullscreen() {
+        const el = videoRef.current;
+        if (!el) return;
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        else void el.requestFullscreen?.().catch(() => {});
+      },
+      changeSpeed(direction) {
+        const el = videoRef.current;
+        if (!el) return;
+        el.playbackRate = stepSpeed(el.playbackRate, direction);
+        flash(formatSpeedFlash(el.playbackRate));
+      },
+    });
+  }, [authedSrc, flash]);
 
   const signStreamUrl = React.useCallback(async (): Promise<string> => {
     const currentUser = userRef.current;
@@ -230,6 +309,7 @@ function DriveVideoPlayer({
         onPause={handlePause}
         onEnded={handleEnded}
       />
+      <PlayerFlash text={flashText} />
     </div>
   );
 }
@@ -269,6 +349,68 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
   // into the player, turns that into "skip this one save" instead of an
   // uncaught console error.
   const isMountedRef = React.useRef(true);
+  const { text: flashText, flash } = useFlash();
+
+  // Keyboard shortcuts for the YouTube iframe (only when the page itself has focus: once the user clicks
+  // inside the iframe, YouTube's own identical keys take over). Every call is guarded like safeReadTime.
+  React.useEffect(() => {
+    if (!youtubeVideoId) return;
+    async function withPlayer(action: (player: YouTubePlayer) => Promise<void>) {
+      const player = playerRef.current;
+      if (!player || !isMountedRef.current) return;
+      try { await action(player); } catch { /* Player is mid-teardown or not ready: skip this key press. */ }
+    }
+    return registerPlayer({
+      togglePlay() {
+        void withPlayer(async (player) => {
+          const state = Number(await player.getPlayerState());
+          if (state === 1) { await player.pauseVideo(); flash("Pause"); } else { await player.playVideo(); flash("Play"); }
+        });
+      },
+      seekBy(delta) {
+        void withPlayer(async (player) => {
+          const [current, duration] = await Promise.all([player.getCurrentTime(), player.getDuration()]);
+          await player.seekTo(clampSeek(Number(current), delta, Number(duration)), true);
+          flash(formatSeekFlash(delta));
+        });
+      },
+      seekToFraction(fraction) {
+        void withPlayer(async (player) => {
+          const duration = Number(await player.getDuration());
+          await player.seekTo(seekToFraction(fraction, duration), true);
+          flash(`${Math.round(fraction * 100)}%`);
+        });
+      },
+      changeVolume(delta) {
+        void withPlayer(async (player) => {
+          const next = clampVolume(Number(await player.getVolume()), delta);
+          await player.setVolume(next);
+          if (delta > 0 && (await player.isMuted())) await player.unMute();
+          flash(`Volume ${next}%`);
+        });
+      },
+      toggleMute() {
+        void withPlayer(async (player) => {
+          if (await player.isMuted()) { await player.unMute(); flash("Unmuted"); } else { await player.mute(); flash("Muted"); }
+        });
+      },
+      toggleFullscreen() {
+        void withPlayer(async (player) => {
+          if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+          const frame = await player.getIframe();
+          await frame.requestFullscreen();
+        });
+      },
+      changeSpeed(direction) {
+        void withPlayer(async (player) => {
+          const [rates, current] = await Promise.all([player.getAvailablePlaybackRates(), player.getPlaybackRate()]);
+          const next = stepSpeed(Number(current), direction, rates.map(Number));
+          await player.setPlaybackRate(next);
+          flash(formatSpeedFlash(next));
+        });
+      },
+    });
+  }, [youtubeVideoId, flash]);
 
   const clearPoll = () => intervalRef.current && clearInterval(intervalRef.current);
 
@@ -441,6 +583,7 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
         className="h-full w-full"
         iframeClassName="h-full w-full"
       />
+      <PlayerFlash text={flashText} />
     </div>
   );
 }
