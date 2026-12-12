@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, ListVideo, Clock, Star, Flag, PlayCircle, BookOpenCheck, Share2,
   ShieldCheck, Users, FolderKanban, Tags, Target, Compass, X, Settings, ChevronDown, Sparkles,
-  FileText, DatabaseBackup, CalendarRange, Database, SlidersHorizontal,
+  FileText, DatabaseBackup, CalendarRange, Database, SlidersHorizontal, NotebookPen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -23,6 +23,7 @@ const studentNav = [
   { href: "/favorites", label: "Favorites", icon: Star },
   { href: "/goals", label: "Goals", icon: Target, tour: "nav-goals" },
   { href: "/roadmap", label: "Roadmap", icon: BookOpenCheck, tour: "nav-roadmap" },
+  { href: "/notes", label: "Note", icon: NotebookPen, tour: "nav-notes" },
 ];
 
 const adminNav = [
@@ -53,9 +54,6 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen?: boolean; onClose
   const { isAdmin } = useAuth();
   const settingsActive = pathname === "/settings" || pathname.startsWith("/settings/");
   const [settingsOpen, setSettingsOpen] = React.useState(settingsActive);
-  React.useEffect(() => {
-    if (settingsActive) setSettingsOpen(true);
-  }, [settingsActive]);
 
   const content = (
     <div className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-5">
@@ -69,7 +67,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen?: boolean; onClose
           <SidebarLink
             key={item.href}
             {...item}
-            active={pathname === item.href || (item.href === "/study-materials" && pathname.startsWith("/study-materials/"))}
+            active={pathname === item.href || ((item.href === "/study-materials" || item.href === "/notes") && pathname.startsWith(item.href + "/"))}
             onClick={onClose}
           />
         ))}

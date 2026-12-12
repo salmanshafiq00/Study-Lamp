@@ -7,7 +7,7 @@
  */
 import { createPersister, type Persister } from "@/lib/persistThrottle";
 
-export type BlobKind = "annotations" | "doctext" | "transcript" | "backup" | "summary" | "note";
+export type BlobKind = "annotations" | "doctext" | "transcript" | "backup" | "summary" | "note" | "page";
 export type SaveState = "saved" | "saving" | "offline";
 export interface SaveStatus { state: SaveState; code?: string }
 
@@ -145,6 +145,21 @@ export function createBlobClient(deps: BlobClientDeps) {
 
     flush: (kind: BlobKind, key: string) => persisterFor(kind, key).flush(),
     async flushAll(): Promise<void> { await Promise.all([...persisters.values()].map((persister) => persister.flush())); },
+
+    /** Trashes the remote blob and clears the local copy (used when a page is permanently deleted). */
+    async deleteRemote(kind: BlobKind, key: string): Promise<void> {
+      const id = idOf(kind, key);
+      persisters.get(id)?.dispose();
+      persisters.delete(id);
+      statuses.delete(id);
+      fallbacks.delete(id);
+      await saveLocal(kind, key, null, null, false);
+      try {
+        await deps.request("DELETE", kind, key);
+      } catch {
+        // Offline: the remote file is cleaned up by the next delete attempt / Drive cleanup.
+      }
+    },
     getStatus: (kind: BlobKind, key: string): SaveStatus => statuses.get(idOf(kind, key)) ?? { state: "saved" },
     subscribe(listener: (id: string, status: SaveStatus) => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
     idOf,

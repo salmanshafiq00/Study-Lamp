@@ -22,6 +22,7 @@ import { ensureUserHasDefaultCategories } from "@/lib/firestore/categoriesTags";
 import { hasCompletedOnboarding, normalizeUserInterests } from "@/lib/userInterests";
 import { shouldBlockUnverified } from "@/lib/emailVerification";
 import { clearLocalBlobs } from "@/lib/blobClientBrowser";
+import { clearNoteKey } from "@/lib/notes/keyCache";
 import type { UserProfile } from "@/types";
 
 interface AuthContextValue {
@@ -222,6 +223,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = React.useCallback(async () => {
     await fbSignOut(auth);
+    clearNoteKey();
     await clearLocalBlobs().catch(() => {}); // P4: no document data stays in this browser after sign-out
   }, []);
 

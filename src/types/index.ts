@@ -868,3 +868,52 @@ export const PRIORITY_ORDER: Record<Exclude<PriorityLevel, null>, number> = {
   medium: 1,
   low: 2,
 };
+
+/* ==========================================================================
+ * NOTE LIGHT — types for the new Notes feature (sidebar entry "Note")
+ * Collections:
+ *   users/{uid}/notePages           page metadata (tree, tags, etc.)
+ *   users/{uid}/notePageBodies      encrypted Tiptap JSON (or Drive pointer)
+ *   users/{uid}/noteTemplates       user templates
+ *   users/{uid}/noteKeys            wrapped data key
+ * ========================================================================== */
+
+export type NotePageStatus = "active" | "archived" | "trashed";
+
+export interface NotePageMeta {
+  id: string;
+  parentId: string | null;
+  order: number;
+  depth: number;
+  titleCiphertext: string;   // encrypted "m"
+  tagsCiphertext: string;    // encrypted "m" (private tags only, e.g. "#project-x")
+  excerptCiphertext: string; // encrypted "m" (first ~120 chars of body for list)
+  status: NotePageStatus;
+  isFavorite: boolean;
+  isTemplate: boolean;
+  templateId?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  deletedAt?: Timestamp;
+  bodyRef?: { kind: "inline" | "drive"; key: string; bytes: number; version?: string };
+}
+
+export type NotePageBody =
+  | { kind: "inline"; content: unknown; comp: "gz" | "none"; bytes: number; rev: number }
+  | { kind: "drive"; key: string; version: string; bytes: number; rev: number };
+
+export interface NoteTemplate {
+  id: string;
+  name: string;
+  content: unknown; // Tiptap JSON
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface NoteSearchHit {
+  pageId: string;
+  title: string;      // decrypted
+  excerpt: string;    // decrypted
+  tags: string[];     // decrypted
+  updatedAt: number;  // ms epoch
+}
