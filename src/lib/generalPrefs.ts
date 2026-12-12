@@ -17,6 +17,8 @@ export interface GeneralPrefs {
   viewerGoogleSheet: "reader" | "google-preview";
   /** Word and Excel files. */
   viewerOffice: "reader" | "drive-preview";
+  /** Whether to allow large note bodies (>20 KB) to be stored in Google Drive. */
+  notesLargeBodies: boolean;
 }
 
 export const DEFAULT_GENERAL_PREFS: GeneralPrefs = {
@@ -28,6 +30,7 @@ export const DEFAULT_GENERAL_PREFS: GeneralPrefs = {
   viewerGoogleDoc: "reader",
   viewerGoogleSheet: "reader",
   viewerOffice: "reader",
+  notesLargeBodies: false,
 };
 
 export const GENERAL_PREF_KEYS = Object.keys(DEFAULT_GENERAL_PREFS) as Array<keyof GeneralPrefs>;
@@ -43,6 +46,7 @@ const ALLOWED: { [K in keyof GeneralPrefs]: ReadonlyArray<GeneralPrefs[K]> } = {
   viewerGoogleDoc: ["reader", "google-preview"],
   viewerGoogleSheet: ["reader", "google-preview"],
   viewerOffice: ["reader", "drive-preview"],
+  notesLargeBodies: [true, false],
 };
 
 export function isValidGeneralPref<K extends keyof GeneralPrefs>(key: K, value: unknown): value is GeneralPrefs[K] {
