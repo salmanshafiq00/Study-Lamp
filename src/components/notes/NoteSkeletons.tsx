@@ -24,9 +24,11 @@ export function EditorSkeleton() {
       aria-label="Loading note"
       aria-busy="true"
     >
-      <div className="note-column-header w-full border-b border-border py-2">
-        <Skeleton className="mb-2 h-3 w-24" />
-        <Skeleton className="h-7 w-2/3" />
+      <div className="border-b border-border">
+        <div className="note-column-header w-full py-2">
+          <Skeleton className="mb-2 h-3 w-24" />
+          <Skeleton className="h-7 w-2/3" />
+        </div>
       </div>
       <div className="sticky top-0 flex gap-2 border-b border-border p-2">
         <Skeleton className="h-8 w-8" />

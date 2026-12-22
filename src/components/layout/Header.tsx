@@ -133,7 +133,7 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
     setPlaylists(await listPersonalPlaylists(user.uid).catch(() => [] as PersonalPlaylist[]));
   }
 
-  // Keyboard shortcuts: A = save video, C = create playlist, / = search.
+  // Keyboard shortcuts: A = add video, C = create playlist, / = search.
   useShortcutHandler("app.addVideo", user?.uid ? () => { void handleOpenSaveVideo(); } : null);
   useShortcutHandler("app.addPlaylist", user?.uid ? () => setAddPlaylistOpen(true) : null);
   useShortcutHandler("app.focusSearch", () => { searchRef.current?.focus(); searchRef.current?.select(); });
@@ -177,12 +177,12 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-1.5 px-2 sm:px-2.5" onClick={handleOpenSaveVideo} aria-label="Save video" aria-keyshortcuts="a" data-tour="header-save-video">
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2 sm:px-2.5" onClick={handleOpenSaveVideo} aria-label="Add video" aria-keyshortcuts="a" data-tour="header-save-video">
                 <FileVideo className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Save video</span>
+                <span className="hidden sm:inline">Add video</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Save video (A)</TooltipContent>
+            <TooltipContent>Add video (A)</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>

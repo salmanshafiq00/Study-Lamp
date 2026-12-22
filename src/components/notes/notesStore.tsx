@@ -540,11 +540,14 @@ export function NotesProvider({
   const deletePageAction = React.useCallback(
     async (userId: string, pageId: string, hard = false) => {
       if (hard) {
-        await hardDeletePages(userId, getSubtreeIds(pagesRef.current, pageId));
+        const ids = getSubtreeIds(pagesRef.current, pageId);
+        await hardDeletePages(userId, ids);
+        toast.success(`Deleted ${ids.length} page${ids.length === 1 ? "" : "s"} permanently`);
         return;
       }
       const page = pagesRef.current.find((item) => item.id === pageId);
       if (!page) return;
+      const pageTitle = metaRef.current.get(pageId)?.title?.trim();
       const deletedAt = Timestamp.now();
       try {
         await optimistic(
@@ -553,6 +556,7 @@ export function NotesProvider({
           () => deletePage(userId, pageId)
         );
         if (selectedPageId === pageId) setSelectedPageIdState(null);
+        toast.success(pageTitle ? `Deleted “${pageTitle}” (moved to Trash)` : "Page deleted (moved to Trash)");
       } catch {
         // optimistic already showed the error
       }

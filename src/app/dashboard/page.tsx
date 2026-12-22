@@ -497,6 +497,7 @@ function DashboardContent() {
                   <p className="text-sm font-medium">Progress by topic</p>
                   <BarChart
                     data={focusRows.map((row) => ({
+                      id: row.id,
                       label: row.categoryName,
                       value: row.completedSteps,
                       total: row.stepCount,
@@ -514,6 +515,7 @@ function DashboardContent() {
                   <p className="text-sm font-medium">Quiz mastery by topic</p>
                   <BarChart
                     data={quizMastery.map((row) => ({
+                      id: row.categoryId,
                       label: row.categoryName,
                       value: Math.round(row.mastery * 100),
                     }))}

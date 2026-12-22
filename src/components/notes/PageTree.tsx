@@ -45,20 +45,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Archive,
-  CheckCircle2,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronRight,
+  CloudDownload,
   CloudOff,
+  Copy,
+  CopyPlus,
+  ExternalLink,
   FileText,
+  FolderInput,
   FolderOpen,
   GripVertical,
+  HardDriveDownload,
+  IndentDecrease,
+  IndentIncrease,
   Loader2,
   MoreHorizontal,
-  Pin,
-  PinOff,
+  Pencil,
   Plus,
   Search,
   Star,
+  Trash2,
 } from "lucide-react";
 import type { NotePageMeta } from "@/types";
 
@@ -343,10 +353,10 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
     if (subtree.length > 1) {
       const count = subtree.length - 1;
       const include = await confirm({
-        title: currentlyPinned ? "Remove offline pin" : "Keep on this device",
+        title: currentlyPinned ? "Remove from offline" : "Make available offline",
         description: currentlyPinned
-          ? `This note has ${count} subpage${count === 1 ? "" : "s"}. Remove the offline pin from them too?`
-          : `This note has ${count} subpage${count === 1 ? "" : "s"}. Keep subpages on this device too?`,
+          ? `This note has ${count} subpage${count === 1 ? "" : "s"}. Remove offline access from them too?`
+          : `This note has ${count} subpage${count === 1 ? "" : "s"}. Make subpages available offline too?`,
         confirmLabel: "Include subpages",
         cancelLabel: "This note only",
       });
@@ -456,29 +466,32 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
               </span>
             )}
             <SyncDot kind="note" id={page.id} />
-            {pinnedNoteIds.has(page.id) && (
-              <AppTooltip label="On this device (pinned)" side="top" disabled={dragging}>
-                <span aria-label="On this device (pinned)">
-                  <Pin className="h-3 w-3 shrink-0 text-accent" aria-hidden />
-                </span>
-              </AppTooltip>
-            )}
             {downloadingNoteIds.has(page.id) ? (
               <AppTooltip label="Downloading for offline" side="top" disabled={dragging}>
                 <span aria-label="Downloading for offline">
-                  <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary" aria-hidden />
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-primary" aria-hidden />
                 </span>
               </AppTooltip>
             ) : cachedNoteIds.has(page.id) ? (
-              <AppTooltip label="Available offline" side="top" disabled={dragging}>
+              <AppTooltip
+                label={pinnedNoteIds.has(page.id) ? "Available offline (kept on this device)" : "Available offline"}
+                side="top"
+                disabled={dragging}
+              >
                 <span aria-label="Available offline">
-                  <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden />
+                  <HardDriveDownload className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />
+                </span>
+              </AppTooltip>
+            ) : pinnedNoteIds.has(page.id) ? (
+              <AppTooltip label="Will download when online" side="top" disabled={dragging}>
+                <span aria-label="Will download when online">
+                  <CloudDownload className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden />
                 </span>
               </AppTooltip>
             ) : (
               <AppTooltip label={isOffline ? "Not available offline" : "Not downloaded"} side="top" disabled={dragging}>
                 <span aria-label={isOffline ? "Not available offline" : "Not downloaded"}>
-                  <CloudOff className="h-3 w-3 shrink-0 text-muted-foreground/50" aria-hidden />
+                  <CloudOff className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" aria-hidden />
                 </span>
               </AppTooltip>
             )}
@@ -501,41 +514,61 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
                   <DropdownMenuItem onSelect={() => void createNewPage(uid, page.id)}>
                     <Plus className="mr-2 h-4 w-4" /> New subpage
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => startRename(page)}>Rename</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => startRename(page)}>
+                    <Pencil className="mr-2 h-4 w-4" aria-hidden /> Rename
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void toggleFavorite(uid, page.id)}>
                     <Star className="mr-2 h-4 w-4" /> {page.isFavorite ? "Remove from favorites" : "Favorite"}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void togglePin(page)}>
                     {pinnedNoteIds.has(page.id) ? (
-                      <><PinOff className="mr-2 h-4 w-4" /> Remove offline pin</>
+                      <><CloudOff className="mr-2 h-4 w-4" /> Remove from offline</>
                     ) : (
-                      <><Pin className="mr-2 h-4 w-4" /> Keep on this device</>
+                      <><CloudDownload className="mr-2 h-4 w-4" /> Make available offline</>
                     )}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => { window.setTimeout(() => setMovingId(page.id), 0); }}>Move to…</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void moveUpDown(page, -1)}>Move up</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void moveUpDown(page, 1)}>Move down</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void indent(page)}>Indent</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void outdent(page)}>Outdent</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => void duplicatePage(uid, page.id)}>Duplicate</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void duplicatePage(uid, page.id, { withSubpages: true })}>
-                    Duplicate with subpages
+                  <DropdownMenuItem onSelect={() => { window.setTimeout(() => setMovingId(page.id), 0); }}>
+                    <FolderInput className="mr-2 h-4 w-4" aria-hidden /> Move to…
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void toggleArchive(uid, page.id)}>Archive</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void moveUpDown(page, -1)}>
+                    <ArrowUp className="mr-2 h-4 w-4" aria-hidden /> Move up
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void moveUpDown(page, 1)}>
+                    <ArrowDown className="mr-2 h-4 w-4" aria-hidden /> Move down
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void indent(page)}>
+                    <IndentIncrease className="mr-2 h-4 w-4" aria-hidden /> Indent
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void outdent(page)}>
+                    <IndentDecrease className="mr-2 h-4 w-4" aria-hidden /> Outdent
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => void duplicatePage(uid, page.id)}>
+                    <Copy className="mr-2 h-4 w-4" aria-hidden /> Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void duplicatePage(uid, page.id, { withSubpages: true })}>
+                    <CopyPlus className="mr-2 h-4 w-4" aria-hidden /> Duplicate with subpages
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void toggleArchive(uid, page.id)}>
+                    <Archive className="mr-2 h-4 w-4" aria-hidden /> Archive
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => void deletePage(uid, page.id)} className="text-destructive">
-                    Move to Trash
+                    <Trash2 className="mr-2 h-4 w-4" aria-hidden /> Move to Trash
                   </DropdownMenuItem>
                 </>
               )}
               {mode === "archive" && (
                 <>
-                  <DropdownMenuItem onSelect={() => setSelectedPageId(page.id)}>Open</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void toggleArchive(uid, page.id)}>Restore from archive</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setSelectedPageId(page.id)}>
+                    <ExternalLink className="mr-2 h-4 w-4" aria-hidden /> Open
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void toggleArchive(uid, page.id)}>
+                    <ArchiveRestore className="mr-2 h-4 w-4" aria-hidden /> Restore from archive
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void deletePage(uid, page.id)} className="text-destructive">
-                    Move to Trash
+                    <Trash2 className="mr-2 h-4 w-4" aria-hidden /> Move to Trash
                   </DropdownMenuItem>
                 </>
               )}

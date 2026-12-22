@@ -209,7 +209,7 @@ function MyPlaylistsContent() {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            {!isViewingOther && <Button variant="outline" size="sm" onClick={() => setSaveVideoOpen(true)}><Plus className="h-4 w-4" /> Save Video</Button>}
+            {!isViewingOther && <Button variant="outline" size="sm" onClick={() => setSaveVideoOpen(true)}><Plus className="h-4 w-4" /> Add Video</Button>}
             <OfflineGuard reason="Importing playlists needs an internet connection">
               <Button asChild variant="outline" size="sm" data-tour="pl-import"><Link href="/playlists/import"><Youtube className="h-4 w-4" /> Import Playlist</Link></Button>
             </OfflineGuard>

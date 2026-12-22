@@ -211,7 +211,7 @@ export function QuickAddVideoDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
       <DialogContent className="max-w-xl">
-        <DialogHeader><DialogTitle>Save Video</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Add Video</DialogTitle></DialogHeader>
         <div className="space-y-1.5">
           <Label id="save-video-playlist-label">Playlist (optional)</Label>
           <div
@@ -358,7 +358,7 @@ export function QuickAddVideoDialog({
             )}
           </TabsContent>
         </Tabs>
-        <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={handleSave} disabled={saving || urlStatus === "checking" || !newUrl.trim()}>{saving ? "Saving..." : "Save video"}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={handleSave} disabled={saving || urlStatus === "checking" || !newUrl.trim()}>{saving ? "Adding..." : "Add video"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -78,6 +78,7 @@ export function Sparkline({
 // ── Bar chart: comparison across categories ─────────────────
 
 export interface BarDatum {
+  id?: string;
   label: string;
   value: number;
   /** Optional secondary value rendered as the lighter track behind the bar —
@@ -103,11 +104,11 @@ export function BarChart({
 
   return (
     <div className={cn("space-y-2", className)} role="img" aria-label={ariaLabel ?? "Comparison by category"}>
-      {data.map((datum) => {
+      {data.map((datum, index) => {
         const percent = Math.min(100, Math.round((datum.value / ceiling) * 100));
         const totalPercent = datum.total ? Math.min(100, Math.round((datum.total / ceiling) * 100)) : null;
         return (
-          <div key={datum.label} className="space-y-1">
+          <div key={datum.id ?? `${datum.label}-${index}`} className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="truncate">{datum.label}</span>
               <span className="shrink-0 tabular-nums text-muted-foreground">

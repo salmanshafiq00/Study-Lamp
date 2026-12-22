@@ -256,24 +256,27 @@ export function SyncStatusChip() {
     icon = <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />;
   }
 
-  const pillLabel =
-    totalAttention > 0 || display.mode === "failed"
-      ? "Needs attention"
-      : display.mode === "idle"
-        ? "Saved"
-        : "Saved on this device";
-  const pillTitle =
-    totalAttention > 0 || display.mode === "failed"
-      ? `Needs attention (${totalAttention})`
-      : display.mode === "idle"
-        ? "Saved"
-        : `${pillLabel} (${display.label})`;
   const hasAnythingPending =
     failedItems.length > 0 ||
     outboxItems.length > 0 ||
     draftItems.length > 0 ||
     firestorePending > 0 ||
     firestoreBooleanPending;
+
+  const pillLabel =
+    totalAttention > 0 || display.mode === "failed"
+      ? "Needs attention"
+      : display.mode === "idle"
+        ? "Synced"
+        : display.label;
+  const pillTitle =
+    totalAttention > 0 || display.mode === "failed"
+      ? `Needs attention (${totalAttention})`
+      : display.mode === "idle"
+        ? "All changes synced"
+        : display.mode === "offline" && hasAnythingPending
+          ? `${display.label} — unsynced changes saved on this device`
+          : display.label;
 
   return (
     <>
@@ -304,15 +307,21 @@ export function SyncStatusChip() {
               {totalAttention > 0 || display.mode === "failed"
                 ? "Needs attention"
                 : display.mode === "idle"
-                  ? "Saved"
-                  : "Saved on this device"}
+                  ? "All synced"
+                  : display.mode === "syncing"
+                    ? "Syncing changes"
+                    : display.label}
             </DialogTitle>
             <DialogDescription>
               {totalAttention > 0 || display.mode === "failed"
                 ? "Some changes could not sync automatically. Review each item below to retry, save a copy, export, or discard."
                 : display.mode === "idle"
                   ? "All local changes have reached your account."
-                  : "Changes are encrypted on this device and will sync automatically when connected."}
+                  : display.mode === "syncing"
+                    ? "Sending your local changes to your account."
+                    : hasAnythingPending
+                      ? "Changes are saved on this device and will sync automatically when connected."
+                      : "You're offline. Any edits you make will be saved on this device until you reconnect."}
             </DialogDescription>
           </DialogHeader>
 

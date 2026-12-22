@@ -1223,7 +1223,7 @@ function PersonalPlaylistEditorContent() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
             <Button onClick={handleAddVideo} disabled={saveLoading || urlStatus === "checking" || !newUrl.trim()}>
-              {saveLoading ? "Saving…" : "Save video"}
+              {saveLoading ? "Adding…" : "Add video"}
             </Button>
           </DialogFooter>
         </DialogContent>

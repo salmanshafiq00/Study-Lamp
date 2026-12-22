@@ -7,7 +7,12 @@ import { toast } from "sonner";
 import {
   Archive,
   BookOpen,
+  CloudDownload,
+  CloudOff,
+  CopyPlus,
+  Database,
   Heart,
+  LayoutTemplate,
   Loader2,
   Maximize2,
   Minimize2,
@@ -17,8 +22,6 @@ import {
   AlertTriangle,
   Paintbrush,
   Palette,
-  Pin,
-  PinOff,
   Save,
   WifiOff,
   Share2,
@@ -923,7 +926,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
           <WifiOff className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
           <p className="text-lg font-medium">This note is not available offline yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Connect to the internet to open it, or pin it with &ldquo;Keep on this device&rdquo; while connected.
+            Connect to the internet to open it, or choose &ldquo;Make available offline&rdquo; from the page menu while connected.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button variant="outline" onClick={() => setSelectedPageId(null)}>
@@ -1032,7 +1035,8 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
           className="min-w-0 flex-1 overflow-auto [overflow-anchor:none] scroll-pt-14 print:overflow-visible"
         >
       {!reading && (
-      <div className="note-column-header border-b border-border py-2 print:hidden">
+      <div className="border-b border-border print:hidden">
+      <div className="note-column-header py-2">
         <div className="flex items-center gap-1.5">
           <div className="min-w-0 flex-1">
             {breadcrumb && (
@@ -1199,9 +1203,9 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void togglePinOffline(uid, pageId)}>
                 {pinnedNoteIds.has(pageId) ? (
-                  <><PinOff className="h-4 w-4" /> Remove offline pin</>
+                  <><CloudOff className="h-4 w-4" /> Remove from offline</>
                 ) : (
-                  <><Pin className="h-4 w-4" /> Keep on this device</>
+                  <><CloudDownload className="h-4 w-4" /> Make available offline</>
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void toggleArchive(uid, pageId)}>
@@ -1229,22 +1233,23 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
                   window.setTimeout(() => setTemplateOpen(true), 0);
                 }}
               >
-                Save as template
+                <LayoutTemplate className="h-4 w-4" aria-hidden /> Save as template
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void duplicatePage(uid, pageId, { withSubpages: true })}>
-                Duplicate with subpages
+                <CopyPlus className="h-4 w-4" aria-hidden /> Duplicate with subpages
               </DropdownMenuItem>
               {storedInDrive && canMoveBack && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem disabled={restoring} onSelect={() => void moveBackToFirebase()}>
-                    Move back to Firebase
+                    <Database className="h-4 w-4" aria-hidden /> Move back to Firebase
                   </DropdownMenuItem>
                 </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
       </div>
       )}
 
