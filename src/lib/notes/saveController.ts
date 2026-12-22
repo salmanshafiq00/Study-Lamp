@@ -36,7 +36,7 @@ export interface SaveDeps<T> {
   write(value: T, expectedRev: number): Promise<WriteResult>;
   /** `baseRev` is the last server-confirmed revision the draft is based on. */
   saveDraft(value: T, baseRev: number): Promise<void>;
-  clearDraft(): Promise<void>;
+  clearDraft(confirmedValue?: T): Promise<void>;
   /** Records that `value` was sent as revision `rev` but is not confirmed yet. */
   recordSent?(value: T, rev: number): Promise<void>;
   isOnline(): boolean;
@@ -89,6 +89,7 @@ export function createSaveController<T>(
   let localOnly = false;
   /** A write that passed the time limit but has not settled yet. */
   let hanging: { since: number } | null = null;
+  let lastDrafted: { value: T; baseRev: number } | null = null;
   const abandonAfter = deps.abandonMs ?? 60_000;
 
   const same = (a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
@@ -96,6 +97,11 @@ export function createSaveController<T>(
   const stop = (handle: unknown) => {
     if (handle !== undefined) deps.clearTimer(handle);
   };
+
+  async function persistDraft(value: T, baseRev: number): Promise<void> {
+    await deps.saveDraft(value, baseRev);
+    lastDrafted = { value, baseRev };
+  }
 
   function schedule(ms: number) {
     stop(saveTimer);
@@ -108,11 +114,14 @@ export function createSaveController<T>(
   function change(value: T) {
     if (disposed) return;
     latest = value;
-    stop(draftTimer);
-    draftTimer = deps.setTimer(() => {
-      draftTimer = undefined;
-      void deps.saveDraft(latest, confirmedRev).catch(() => deps.onStatus("error"));
-    }, draftGap);
+    // Throttle drafts so continuous typing persists at least every `draftGap` ms (D1).
+    if (draftTimer === undefined && dirty()) {
+      draftTimer = deps.setTimer(() => {
+        draftTimer = undefined;
+        if (!dirty()) return;
+        void persistDraft(latest, confirmedRev).catch(() => deps.onStatus("error"));
+      }, draftGap);
+    }
     if (conflict || localOnly) return;
     if (!dirty()) {
       deps.onStatus("saved");
@@ -128,7 +137,8 @@ export function createSaveController<T>(
       deps.onStatus("dirty");
       if (!disposed) schedule(gap);
     } else {
-      await deps.clearDraft();
+      lastDrafted = null;
+      await deps.clearDraft(saved);
       deps.onStatus("saved");
     }
   }
@@ -162,7 +172,7 @@ export function createSaveController<T>(
       return;
     }
     // Queued locally: keep the draft until the server confirms it.
-    await deps.saveDraft(latest, baseRevForDraft).catch(() => {});
+    await persistDraft(latest, baseRevForDraft).catch(() => {});
     await deps.recordSent?.(value, result.rev).catch(() => {});
     if (dirty()) {
       deps.onStatus("dirty");
@@ -176,6 +186,12 @@ export function createSaveController<T>(
   async function flush(): Promise<void> {
     stop(saveTimer);
     saveTimer = undefined;
+    // Persist the latest draft first, before waiting on an in-flight write or checking online state (D2).
+    if (dirty() && (!lastDrafted || !same(lastDrafted.value, latest) || lastDrafted.baseRev !== confirmedRev)) {
+      stop(draftTimer);
+      draftTimer = undefined;
+      await persistDraft(latest, confirmedRev).catch(() => {});
+    }
     if (busy) await busy;
     if (conflict || localOnly || !dirty()) return;
     if (!deps.isOnline()) {
@@ -184,7 +200,9 @@ export function createSaveController<T>(
       return;
     }
     if (hanging && deps.now() - hanging.since < abandonAfter) {
-      await deps.saveDraft(latest, confirmedRev).catch(() => {});
+      if (!lastDrafted || !same(lastDrafted.value, latest) || lastDrafted.baseRev !== confirmedRev) {
+        await persistDraft(latest, confirmedRev).catch(() => {});
+      }
       deps.onStatus("device");
       if (!disposed) schedule(5000);
       return;
@@ -218,7 +236,7 @@ export function createSaveController<T>(
           failures += 1;
           const marker = { since: deps.now() };
           hanging = marker;
-          await deps.saveDraft(latest, baseRevForDraft).catch(() => {});
+          await persistDraft(latest, baseRevForDraft).catch(() => {});
           await deps.recordSent?.(value, writeRev + 1).catch(() => {});
           deps.onStatus("device");
           void writePromise.then(
@@ -268,8 +286,13 @@ export function createSaveController<T>(
       if (!next && dirty()) schedule(0);
     },
     reset(next) {
+      stop(draftTimer);
+      draftTimer = undefined;
+      stop(saveTimer);
+      saveTimer = undefined;
       conflict = false;
       hanging = null;
+      lastDrafted = null;
       rev = next.rev;
       confirmedRev = next.rev;
       saved = next.value;
@@ -279,7 +302,7 @@ export function createSaveController<T>(
     async dispose() {
       disposed = true;
       stop(draftTimer);
-      if (dirty()) await deps.saveDraft(latest, confirmedRev).catch(() => {});
+      draftTimer = undefined;
       await flush();
       stop(saveTimer);
     },

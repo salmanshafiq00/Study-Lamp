@@ -239,3 +239,60 @@ In `firestore.rules`, `/shares` uses `allow read`, which covers both opening one
 2. Shared note: update by button (default), or automatically after each save.
 3. Phone toolbar: docked (default), or draggable there too.
 4. Shared page with subpages: later (default).
+
+---
+
+## 5. Implemented (v17)
+
+Implemented from [Study-Lamp-v17-Notes-Offline-Audit-and-Plan.md](./Study-Lamp-v17-Notes-Offline-Audit-and-Plan.md).
+
+### Retained
+- Device-encrypted drafts and offline bodies (`AES-GCM` with non-extractable WebCrypto keys in `study-lamp-note-drafts`), revision-based conflict decisions (`decideDraft`), background sender (`DraftSyncManager` / `draftSync`), conflict copies (`"(offline copy)"`), and `"Remove offline copies"` preserving drafts.
+- Service worker share exclusion (`/share/note/` is never cached in `public/sw-routing.js`).
+
+### Fixed
+- **Draft durability & two-tab safety (D1, D2, D3, D8, X3):** `createSaveController` now throttles draft writes (max 600 ms gap during continuous typing) and `flush()` persists the latest draft before awaiting an in-flight write or checking online state. `loadDraft` returns `none` / `ok` / `unreadable`; unreadable drafts are stashed untouched and surfaced as `"Needs attention"`. `acquireEditorLock` enforces an exclusive per-note editor lock with `"Edit here"` handoff over `BroadcastChannel` + Web Locks, and `clearDraft` checks `contentDigest` before deleting. Persistent storage (`navigator.storage.persist()`) is requested on first draft write.
+- **Drive-backed notes (D4, D5):** `saveDriveBodyWithDeps` + `saveBody` upload each Drive save to a fresh `{pageId}_{12chars}` blob key, write Firestore with `rev + 1`, and delete the previous blob only after server confirmation (or delete the new blob on rejection without comparing against self-written text). `readThrough` checks `expectedVersion` so legacy `key = pageId` blobs re-fetch from Drive when the server version changed, and `readThrough` no longer auto-pushes dirty `"page"` blobs. Permanent delete and `bodyRef` updates use `saved.blobKey` / `body.key`.
+- **Sign-out & account switch (D6, D7):** Sign-out flushes open editors (`flushActiveEditors`) and runs `syncPendingDrafts` inside `waitForPendingBeforeWipe` before counting pending items. Account switching keeps the previous user's encrypted drafts and device keys while clearing cached bodies, secrets, blobs, outbox, and SW caches (in shared-device mode, warns when drafts exist and wipes if confirmed).
+- **Selective offline availability (C1–C7):** Added pure `isOfflineAllowed(pinned || makeAllEnabled)` enforced in `saveOfflineBody` and `loadBody`; removed `AUTO_CACHE_NOTES_LIMIT` eviction; unpinning and turning off `"Make all notes available offline"` prune unpinned copies and clean `"page"` blobs while preserving drafts and dirty blobs; 100 MB cap refuses new downloads with `OfflineStorageLimitError` without evicting pinned notes; new subpages inherit parent pins; one-time migration prunes existing unpinned copies; full wipe clears `sl.pinnedNotes.*`, `sl.makeAllNotes.*`, `sl.notesRefreshedAt.*`, and `sl.offlineNotesV17Migrated.*`. Offline Drive notes with local drafts still open to show the draft (C5), and duplicate/template/export guard against unavailable offline sources.
+- **Sync loop, backoff & conflict copies (S1–S5):** `waitForFirestorePendingWrites` suppresses `FIRESTORE_SETTLED_EVENT` during draft sync (`notifySettled: false`) and when nothing was pending; `draftSync` tracks per-draft backoff (`5 s, 15 s, 60 s, 5 min`), skips `"needs-attention"` drafts while idle (`0` server reads), runs `planPageStorage` before uploading, derives deterministic conflict-copy page IDs from `(draftKey, digest)` with a 5 s confirmation limit on both `createPageConfirmed` and `saveBody`, and `connectivity.ts` probes `"unreachable"` state with backoff.
+- **Status UI & security (X1, X2):** Unified status labels across `NoteStatusBar`, `SyncStatusChip`, and `OfflineCenterCard` (`Saved`, `Saved on this device`, `Needs attention`); added 3-state per-note offline icons in `PageTree` (available offline, downloading, not downloaded); added blocked-draft inspection with Retry / Save as new note / Export / Discard (with confirm) at desktop and 360 px widths; re-encrypts legacy plaintext `json` drafts on read; reads shares and share keys via `getDocFromServer` / `getDocsFromServer`.
+
+### New
+- `src/lib/notes/driveSave.ts` and `src/lib/notes/driveSave.test.ts`
+- `src/lib/notes/draftSync.test.ts`
+- `fake-indexeddb` dev dependency for real IndexedDB + WebCrypto unit tests
+
+### Files changed
+- `package.json`, `package-lock.json`
+- `src/lib/notes/saveController.ts`, `src/lib/notes/saveController.test.ts`
+- `src/lib/notes/drafts.ts`, `src/lib/notes/drafts.test.ts`
+- `src/lib/notes/data.ts`, `src/lib/notes/driveSave.ts`, `src/lib/notes/driveSave.test.ts`
+- `src/lib/notes/draftDecision.ts`, `src/lib/notes/draftDecision.test.ts`
+- `src/lib/notes/draftSync.ts`, `src/lib/notes/draftSync.test.ts`
+- `src/lib/notes/offlineNotes.ts`, `src/lib/notes/offlineNotes.test.ts`, `src/lib/notes/offlineNotesSync.ts`
+- `src/lib/notes/noteShares.ts`
+- `src/lib/blobClient.ts`, `src/lib/blobClient.test.ts`, `src/lib/blobClientBrowser.ts`
+- `src/lib/firestore/offlineWrite.ts`, `src/lib/offline/connectivity.ts`, `src/lib/offline/connectivity.test.ts`, `src/lib/offline/wipe.ts`, `src/lib/offline/wipe.test.ts`
+- `src/components/auth/AuthProvider.tsx`, `src/components/notes/DraftSyncManager.tsx`, `src/components/notes/NoteExportMenu.tsx`, `src/components/notes/NoteStatusBar.tsx`, `src/components/notes/PageEditor.tsx`, `src/components/notes/PageTree.tsx`, `src/components/notes/notesStore.tsx`, `src/components/pwa/SyncStatusChip.tsx`, `src/components/settings/OfflineCenterCard.tsx`
+- `src/hooks/useDraftCount.ts`, `src/hooks/usePendingWrites.ts`
+
+### Decisions applied (Q1–Q6)
+- Q1: App-level `isOfflineAllowed` check in `loadBody` and `saveOfflineBody` (kept Firestore single-instance cache; note titles/tags/excerpts stay cached for the list and Settings states this).
+- Q2: Exclusive per-note editor lock; secondary tabs are read-only with `"Edit here"` handoff.
+- Q3: Fresh `{pageId}_{12chars}` Drive blob key per save; old blob deleted only after Firestore confirms.
+- Q4: Account switch keeps the previous user's encrypted drafts and device keys while wiping caches; shared-device mode warns when drafts exist and wipes if confirmed.
+- Q5: Kept unpinned note excerpts for list/search and noted this in Settings.
+- Q6: Added `fake-indexeddb` as a dev-only test dependency.
+
+### Verification results
+- `npm run typecheck` (`tsc --noEmit`): passed (0 errors).
+- `npm test` (`node scripts/runTests.mjs`): 1762 / 1762 tests passed across 453 suites (`Icon verification passed`).
+- `npx eslint` on all 25 modified source files: 0 errors, 1 pre-existing warning (`AuthProvider.tsx` `window.location.assign`). Full-repo `npm run lint`: 111 pre-existing problems (103 errors, 8 warnings) outside touched notes/offline files.
+- `npm run build` (`next build`, run outside the Windows sandbox due to Turbopack junction creation restriction in the sandbox): succeeded, compiled and generated 65/65 static pages.
+
+### Remaining limitations & manual checks needed
+- Drafts sync only while the app is open; the service worker still has no access to auth or note encryption keys.
+- Browser/OS storage eviction remains possible if persistent storage is denied, and keystrokes within the final <600 ms before an OS tab kill can still be lost if `pagehide` does not complete async IDB writes.
+- `getDocFromServer` / `getDocsFromServer` enforce live server checks for shares when online, while Firestore persistence may still hold session cache; manual emulator rules tests for shares and real-device PWA/Drive checks (two-device Drive conflict, Android/iPhone cold start, shared-device reload) remain `[Verify]`.
+

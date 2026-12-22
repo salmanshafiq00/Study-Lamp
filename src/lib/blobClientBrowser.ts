@@ -53,6 +53,11 @@ export async function countDirtyBlobs(): Promise<number> {
   }
 }
 
+/** Deletes clean cached `"page"` blobs for unpinned notes; never touches dirty blobs. */
+export async function clearUnpinnedPageBlobs(uid: string, keepPageIds: ReadonlySet<string>): Promise<number> {
+  return getBlobClient(uid).clearCleanPageBlobsExcept(keepPageIds);
+}
+
 /** Call on sign-out: drops every local blob copy. */
 export async function clearLocalBlobs(): Promise<void> {
   const active = client;

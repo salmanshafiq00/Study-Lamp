@@ -22,10 +22,18 @@ import {
   type SaveResult,
 } from "@/lib/notes/data";
 import {
+  getDownloadingNoteIds,
   getPinnedNoteIds,
+  hasMigratedSelectiveOffline,
+  isMakeAllNotesOfflineEnabled,
   listOfflineBodyIds,
+  markMigratedSelectiveOffline,
   OFFLINE_NOTES_CHANGED_EVENT,
+  OfflineStorageLimitError,
+  pruneUnpinnedOfflineData,
+  setNoteDownloading,
   setNotesPinnedOffline,
+  subscribeDownloadingNotes,
 } from "@/lib/notes/drafts";
 import { dedupeSyncedNoteIds } from "@/lib/notes/offlineNotes";
 import { DRAFT_NOTE_CREATED_EVENT } from "@/lib/notes/draftSync";
@@ -73,6 +81,7 @@ interface NotesState {
   expandedPageIds: Set<string>;
   cachedNoteIds: Set<string>;
   pinnedNoteIds: Set<string>;
+  downloadingNoteIds: Set<string>;
   pagesFromCache: boolean;
   loading: boolean;
   loadError: string | null;
@@ -120,7 +129,7 @@ interface NotesState {
   loadPageBody: (
     uid: string,
     pageId: string,
-    options?: { onFresh?: (fresh: LoadedBody) => void },
+    options?: { onFresh?: (fresh: LoadedBody) => void; throwOnOfflineLimit?: boolean },
   ) => Promise<LoadedBody>;
   savePageBody: (
     uid: string,
@@ -208,6 +217,7 @@ export function NotesProvider({
   const [expandedPageIds, setExpandedPageIds] = React.useState<Set<string>>(new Set());
   const [cachedNoteIds, setCachedNoteIds] = React.useState<Set<string>>(new Set());
   const [pinnedNoteIds, setPinnedNoteIds] = React.useState<Set<string>>(() => getPinnedNoteIds(uid));
+  const [downloadingNoteIds, setDownloadingNoteIds] = React.useState<Set<string>>(() => getDownloadingNoteIds());
   const [pagesFromCache, setPagesFromCache] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -276,6 +286,15 @@ export function NotesProvider({
       markNotePerf(NOTE_PERF_MARKS.listReceived, { fromCache: res.fromCache });
       setPagesFromCache(res.fromCache);
       dispatch({ type: "set", pages: mergeWithLocalPages(res.items) });
+      if (!hasMigratedSelectiveOffline(userId)) {
+        const removed = await pruneUnpinnedOfflineData(userId).catch(() => 0);
+        markMigratedSelectiveOffline(userId);
+        if (removed > 0) {
+          toast.info(
+            `Updated offline notes: kept pinned notes and removed ${removed} unpinned copy${removed === 1 ? "" : "ies"}.`,
+          );
+        }
+      }
       void refreshOfflineNoteState(userId);
     } catch (err) {
       setLoadError(messageOf(err, "Couldn't load your pages."));
@@ -415,7 +434,11 @@ export function NotesProvider({
           tags: [],
           excerpt: "",
         });
-        setCachedNoteIds((prev) => new Set(prev).add(page.id));
+        const nextPinned = getPinnedNoteIds(userId);
+        setPinnedNoteIds(nextPinned);
+        if (nextPinned.has(page.id) || isMakeAllNotesOfflineEnabled(userId)) {
+          setCachedNoteIds((prev) => new Set(prev).add(page.id));
+        }
         return page.id;
       } catch (err) {
         toast.error(messageOf(err, "Couldn't create the page"));
@@ -643,6 +666,17 @@ export function NotesProvider({
           toast.error(`Stopped after ${created} pages (limit reached)`);
           return null;
         }
+        let body: LoadedBody;
+        try {
+          body = await loadBody(userId, original.id);
+        } catch (err) {
+          toast.error(messageOf(err, "Couldn't read this note to duplicate it."));
+          return null;
+        }
+        if (body.offlineUnavailable) {
+          toast.error("This note isn't available offline. Connect to the internet or pin it first to duplicate.");
+          return null;
+        }
         const sourceInfo = metaRef.current.get(original.id);
         const sourceTitle = sourceInfo?.title ?? "Untitled";
         const sourceTags = sourceInfo?.tags ?? [];
@@ -663,15 +697,15 @@ export function NotesProvider({
           tags: sourceTags,
           excerpt: sourceInfo?.excerpt ?? "",
         });
+        setPinnedNoteIds(getPinnedNoteIds(userId));
         try {
-          const body = await loadBody(userId, original.id);
           if (body.content !== null) {
             const store = body.store ?? (original.bodyRef?.kind === "drive" ? "drive" : "inline");
             const saved = await saveBody(userId, page.id, body.content, { expectedRev: 0, store, queueOffline: true });
             dispatch({
               type: "patch",
               id: page.id,
-              patch: { bodyRef: { kind: saved.store, key: page.id, bytes: saved.storedBytes, version: String(saved.rev) } },
+              patch: { bodyRef: { kind: saved.store, key: saved.blobKey, bytes: saved.storedBytes, version: String(saved.rev) } },
             });
           }
         } catch (err) {
@@ -761,6 +795,9 @@ export function NotesProvider({
     async (userId: string, pageId: string, name: string) => {
       try {
         const body = await loadBody(userId, pageId);
+        if (body.offlineUnavailable) {
+          throw new Error("This note isn't available offline. Connect or pin it first.");
+        }
         if (body.content === null) throw new Error("This page has no content yet");
         await createTemplate(userId, name, body.content);
         await loadTemplates(userId);
@@ -786,7 +823,11 @@ export function NotesProvider({
   );
 
   const loadPageBody = React.useCallback(
-    async (userId: string, pageId: string, options?: { onFresh?: (fresh: LoadedBody) => void }) => {
+    async (
+      userId: string,
+      pageId: string,
+      options?: { onFresh?: (fresh: LoadedBody) => void; throwOnOfflineLimit?: boolean },
+    ) => {
       const loaded = await loadBody(userId, pageId, options);
       if (loaded.content !== null) {
         void refreshOfflineNoteState(userId);
@@ -808,7 +849,7 @@ export function NotesProvider({
         type: "patch",
         id: pageId,
         patch: {
-          bodyRef: { kind: saved.store, key: pageId, bytes: saved.storedBytes, version: String(saved.rev) },
+          bodyRef: { kind: saved.store, key: saved.blobKey, bytes: saved.storedBytes, version: String(saved.rev) },
         },
       });
       void refreshOfflineNoteState(userId);
@@ -827,11 +868,37 @@ export function NotesProvider({
       window.dispatchEvent(new Event(OFFLINE_NOTES_CHANGED_EVENT));
       if (nextPinned) {
         if (getConnectivityState() === "online") {
-          await Promise.all(pageIds.map((id) => loadBody(userId, id).catch(() => {})));
+          const failedLimitIds: string[] = [];
+          let limitMessage: string | null = null;
+          for (const id of pageIds) {
+            if (limitMessage) {
+              failedLimitIds.push(id);
+              continue;
+            }
+            setNoteDownloading(id, true);
+            try {
+              await loadBody(userId, id, { throwOnOfflineLimit: true });
+            } catch (error) {
+              if (error instanceof OfflineStorageLimitError) {
+                limitMessage = error.message;
+                failedLimitIds.push(id);
+              }
+            } finally {
+              setNoteDownloading(id, false);
+            }
+          }
+          if (failedLimitIds.length > 0 && limitMessage) {
+            const rolledBack = setNotesPinnedOffline(userId, failedLimitIds, false);
+            setPinnedNoteIds(new Set(rolledBack));
+            toast.error(limitMessage);
+          }
           await refreshOfflineNoteState(userId);
         } else {
           toast.info("Will download when online");
         }
+      } else {
+        await pruneUnpinnedOfflineData(userId);
+        await refreshOfflineNoteState(userId);
       }
     },
     [pinnedNoteIds, refreshOfflineNoteState],
@@ -884,10 +951,11 @@ export function NotesProvider({
         dispatch({ type: "add", page });
         putMeta(page.id, { cipher: cipherKeyOf(page), title, tags: [], excerpt: "" });
         const saved = await saveBody(userId, page.id, content, { expectedRev: 0, store: "inline", queueOffline: true });
+        setPinnedNoteIds(getPinnedNoteIds(userId));
         dispatch({
           type: "patch",
           id: page.id,
-          patch: { bodyRef: { kind: saved.store, key: page.id, bytes: saved.storedBytes, version: String(saved.rev) } },
+          patch: { bodyRef: { kind: saved.store, key: saved.blobKey, bytes: saved.storedBytes, version: String(saved.rev) } },
         });
         return page.id;
       } catch (err) {
@@ -920,7 +988,13 @@ export function NotesProvider({
       void refreshOfflineNoteState(uid);
     };
     window.addEventListener(OFFLINE_NOTES_CHANGED_EVENT, onOfflineNotesChanged);
-    return () => window.removeEventListener(OFFLINE_NOTES_CHANGED_EVENT, onOfflineNotesChanged);
+    const unsubDownloading = subscribeDownloadingNotes(() => {
+      setDownloadingNoteIds(getDownloadingNoteIds());
+    });
+    return () => {
+      window.removeEventListener(OFFLINE_NOTES_CHANGED_EVENT, onOfflineNotesChanged);
+      unsubDownloading();
+    };
   }, [uid, refreshOfflineNoteState]);
 
   // Retention purge once per session after the first load (D53).
@@ -944,6 +1018,7 @@ export function NotesProvider({
       expandedPageIds,
       cachedNoteIds,
       pinnedNoteIds,
+      downloadingNoteIds,
       pagesFromCache,
       loading,
       loadError,
@@ -994,6 +1069,7 @@ export function NotesProvider({
       expandedPageIds,
       cachedNoteIds,
       pinnedNoteIds,
+      downloadingNoteIds,
       pagesFromCache,
       loading,
       loadError,

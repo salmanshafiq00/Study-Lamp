@@ -45,13 +45,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Archive,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   CloudOff,
-  Download,
   FileText,
   FolderOpen,
   GripVertical,
+  Loader2,
   MoreHorizontal,
   Pin,
   PinOff,
@@ -97,6 +98,7 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
     savePageText,
     cachedNoteIds,
     pinnedNoteIds,
+    downloadingNoteIds,
     togglePinOffline,
     loading,
     loadPageBody,
@@ -461,15 +463,21 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
                 </span>
               </AppTooltip>
             )}
-            {cachedNoteIds.has(page.id) ? (
-              <AppTooltip label="On this device" side="top" disabled={dragging}>
-                <span aria-label="On this device">
-                  <Download className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden />
+            {downloadingNoteIds.has(page.id) ? (
+              <AppTooltip label="Downloading for offline" side="top" disabled={dragging}>
+                <span aria-label="Downloading for offline">
+                  <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary" aria-hidden />
+                </span>
+              </AppTooltip>
+            ) : cachedNoteIds.has(page.id) ? (
+              <AppTooltip label="Available offline" side="top" disabled={dragging}>
+                <span aria-label="Available offline">
+                  <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden />
                 </span>
               </AppTooltip>
             ) : (
-              <AppTooltip label={isOffline ? "Needs a connection" : "Not on this device yet"} side="top" disabled={dragging}>
-                <span aria-label={isOffline ? "Needs a connection" : "Not on this device yet"}>
+              <AppTooltip label={isOffline ? "Not available offline" : "Not downloaded"} side="top" disabled={dragging}>
+                <span aria-label={isOffline ? "Not available offline" : "Not downloaded"}>
                   <CloudOff className="h-3 w-3 shrink-0 text-muted-foreground/50" aria-hidden />
                 </span>
               </AppTooltip>

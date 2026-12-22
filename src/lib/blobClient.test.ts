@@ -105,4 +105,79 @@ describe("blob client", () => {
     await client.flush("annotations", "doc1");
     assert.equal(calls.filter((call) => call.method === "PUT").length, 1);
   });
+
+  it("re-reads a Drive page blob when expectedVersion differs from the cached bodyVersion (D5)", async () => {
+    let serverVersion = "1";
+    let serverText = "v1";
+    const { client, local, calls } = setup(() => ({
+      status: 200,
+      body: { json: { v: serverText }, version: `drive-${serverVersion}` },
+    }));
+    // Simulate a pre-v17 cached blob under key = pageId without bodyVersion:
+    await local.put({
+      id: client.idOf("page", "p1"),
+      kind: "page",
+      key: "p1",
+      json: { v: "old-local" },
+      version: "drive-1",
+      savedAt: Date.now(),
+      dirty: false,
+    });
+    serverVersion = "2";
+    serverText = "fresh-from-drive";
+
+    const res = await client.readThrough("page", "p1", { expectedVersion: "2" });
+    assert.equal(res.source, "remote");
+    assert.deepEqual(res.json, { v: "fresh-from-drive" });
+    assert.equal(calls.length, 1);
+
+    // Subsequent read at version "2" uses the updated local copy.
+    const cached = await client.readThrough("page", "p1", { expectedVersion: "2" });
+    assert.equal(cached.source, "local");
+    assert.equal(calls.length, 1);
+  });
+
+  it("never auto-uploads a dirty page blob from a previous session (D4)", async () => {
+    const { client, local, calls } = setup(() => ({ status: 200, body: { version: "9" } }));
+    await local.put({
+      id: client.idOf("page", "p1"),
+      kind: "page",
+      key: "p1",
+      json: { v: "stale-dirty" },
+      version: null,
+      savedAt: 1,
+      dirty: true,
+    });
+    await client.readThrough("page", "p1");
+    await client.flushAll();
+    assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
+  });
+
+  it("putRemote writes directly without marking dirty, and deleteRemote removes the local record", async () => {
+    const { client, local } = setup(() => ({ status: 200, body: { ok: true, version: "drive-v1" } }));
+    const res = await client.putRemote("page", "p1_abc", { v: "hello" }, "3");
+    assert.deepEqual(res, { ok: true, version: "drive-v1" });
+    const stored = await local.get(client.idOf("page", "p1_abc"));
+    assert.equal(stored?.dirty, false);
+    assert.equal(stored?.bodyVersion, "3");
+    await client.deleteRemote("page", "p1_abc");
+    assert.equal(await local.get(client.idOf("page", "p1_abc")), undefined);
+  });
+
+  it("skipLocalSave reads from remote without persisting, and clearCleanPageBlobsExcept preserves pinned & dirty blobs (Stage 2)", async () => {
+    const { client, local } = setup(() => ({ status: 200, body: { json: { v: "remote" }, version: "v1" } }));
+    const res = await client.readThrough("page", "unpinned-1", { skipLocalSave: true });
+    assert.equal(res.source, "remote");
+    assert.equal(await local.get(client.idOf("page", "unpinned-1")), undefined);
+
+    await local.put({ id: client.idOf("page", "pin-1_abc"), kind: "page", key: "pin-1_abc", json: { v: 1 }, version: "1", savedAt: 1, dirty: false });
+    await local.put({ id: client.idOf("page", "unpin-1_xyz"), kind: "page", key: "unpin-1_xyz", json: { v: 2 }, version: "1", savedAt: 1, dirty: false });
+    await local.put({ id: client.idOf("page", "dirty-1"), kind: "page", key: "dirty-1", json: { v: 3 }, version: null, savedAt: 1, dirty: true });
+
+    const removed = await client.clearCleanPageBlobsExcept(new Set(["pin-1"]));
+    assert.equal(removed, 1);
+    assert.ok(await local.get(client.idOf("page", "pin-1_abc")));
+    assert.equal(await local.get(client.idOf("page", "unpin-1_xyz")), undefined);
+    assert.ok(await local.get(client.idOf("page", "dirty-1")));
+  });
 });

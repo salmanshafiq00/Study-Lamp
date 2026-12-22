@@ -25,11 +25,21 @@ import { FirebaseError } from "firebase/app";
 import { db } from "@/lib/firebase";
 import { awaitFirestoreWrite } from "@/lib/firestore/offlineWrite";
 import { clearItemUnsynced, markItemUnsynced } from "@/lib/offline/syncIds";
-import { clearDraftsForPage, clearOfflineBody, loadOfflineBody, saveOfflineBody } from "./drafts";
+import {
+  clearDraftsForPage,
+  clearOfflineBody,
+  isNoteOfflineAllowed,
+  isNotePinnedOffline,
+  loadOfflineBody,
+  OfflineStorageLimitError,
+  saveOfflineBody,
+  setNotePinnedOffline,
+} from "./drafts";
 import { getNoteCryptoKey, getNoteKeyId, refreshNoteKey } from "./keyCache";
 import { encryptString, decryptString, encodeBody, decodeBody, buildAAD, NoteCryptoError } from "./crypto";
 import type { NotePageMeta, NotePageBody, NoteTemplate, NoteSearchHit } from "@/types";
 import { getBlobClient } from "@/lib/blobClientBrowser";
+import { saveDriveBodyWithDeps } from "./driveSave";
 import { cachedReadWithMeta, invalidate, setCachedReadValue } from "@/lib/readCache";
 import { MAX_PAGES } from "./tree";
 
@@ -58,6 +68,8 @@ export interface SaveResult {
   rev: number;
   store: "inline" | "drive";
   storedBytes: number;
+  /** The blob key in Drive (unique per revision) or `pageId` for inline bodies. */
+  blobKey: string;
   /** False when the write was queued locally and the server has not confirmed it yet. */
   confirmed: boolean;
   /** Set when the write was queued: settles when the server accepts or rejects it. */
@@ -68,6 +80,8 @@ export interface LoadedBody {
   content: unknown | null;
   rev: number;
   store: "inline" | "drive";
+  /** True when offline and this note is not pinned / covered by "Make all offline". */
+  offlineUnavailable?: boolean;
 }
 
 const isPermissionDenied = (e: unknown) => e instanceof FirebaseError && e.code === "permission-denied";
@@ -257,7 +271,7 @@ export async function refreshOfflineBody(
   uid: string,
   pageId: string,
   cachedRev: number,
-): Promise<"unchanged" | "updated" | "error"> {
+): Promise<"unchanged" | "updated" | "limit" | "error"> {
   try {
     const snap = await getDocFromServer(doc(db, "users", uid, BODIES_COLLECTION, pageId));
     if (!snap.exists()) return "unchanged";
@@ -283,7 +297,8 @@ export async function refreshOfflineBody(
     const content = await decodeBody({ b: plain, comp: blob.c ?? "gz" });
     await saveOfflineBody(uid, pageId, content, body.rev, "drive");
     return "updated";
-  } catch {
+  } catch (error) {
+    if (error instanceof OfflineStorageLimitError) return "limit";
     return "error";
   }
 }
@@ -298,7 +313,7 @@ export async function getPage(uid: string, pageId: string): Promise<NotePageMeta
   }
 }
 
-export async function createPage(
+export async function createPageConfirmed(
   uid: string,
   parentId: string | null,
   order: number,
@@ -306,8 +321,8 @@ export async function createPage(
   title: string = "Untitled",
   tags: string[] = [],
   excerpt: string = "",
-  options?: { pageId?: string }
-): Promise<NotePageMeta> {
+  options?: { pageId?: string; writeWaitMs?: number }
+): Promise<{ page: NotePageMeta; confirmed: boolean }> {
   const pageId = options?.pageId ?? crypto.randomUUID();
   const encrypted = await encryptMetaFields(uid, pageId, title, tags, excerpt);
   const now = Timestamp.now();
@@ -328,12 +343,30 @@ export async function createPage(
   const writeResult = await awaitFirestoreWrite(
     setDoc(doc(db, "users", uid, PAGES_COLLECTION, pageId), docData),
     "Couldn't sync the new note. Reconnect and try again.",
+    options?.writeWaitMs,
   );
   if (writeResult.queued) markItemUnsynced("note", pageId);
+  // New subpages of a pinned note inherit the pin (C6).
+  if (parentId && isNotePinnedOffline(uid, parentId)) {
+    setNotePinnedOffline(uid, pageId, true);
+  }
   await saveOfflineBody(uid, pageId, { type: "doc", content: [{ type: "paragraph" }] }, 0, "inline")
     .catch(() => {});
   invalidatePages(uid);
-  return meta;
+  return { page: meta, confirmed: !writeResult.queued };
+}
+
+export async function createPage(
+  uid: string,
+  parentId: string | null,
+  order: number,
+  depth: number,
+  title: string = "Untitled",
+  tags: string[] = [],
+  excerpt: string = "",
+  options?: { pageId?: string; writeWaitMs?: number }
+): Promise<NotePageMeta> {
+  return (await createPageConfirmed(uid, parentId, order, depth, title, tags, excerpt, options)).page;
 }
 
 type PageMetaUpdates = Partial<
@@ -476,8 +509,27 @@ export async function deletePagesPermanently(uid: string, pageIds: string[]): Pr
     throw new Error("Permanent delete requires an internet connection.");
   }
   const client = getBlobClient(uid);
+  const driveKeys = new Set<string>();
   for (const pageId of pageIds) {
-    await client.deleteRemote("page", pageId);
+    const [bodySnap, pageSnap] = await Promise.all([
+      getDocFromServer(doc(db, "users", uid, BODIES_COLLECTION, pageId))
+        .catch(() => getDocFromCache(doc(db, "users", uid, BODIES_COLLECTION, pageId)).catch(() => null)),
+      getDocFromServer(doc(db, "users", uid, PAGES_COLLECTION, pageId))
+        .catch(() => getDocFromCache(doc(db, "users", uid, PAGES_COLLECTION, pageId)).catch(() => null)),
+    ]);
+    if (bodySnap?.exists()) {
+      const body = bodySnap.data() as NotePageBody;
+      if (body.kind === "drive" && typeof body.key === "string" && body.key) driveKeys.add(body.key);
+    }
+    if (pageSnap?.exists()) {
+      const page = pageSnap.data() as NotePageMeta;
+      if (page.bodyRef?.kind === "drive" && typeof page.bodyRef.key === "string" && page.bodyRef.key) {
+        driveKeys.add(page.bodyRef.key);
+      }
+    }
+  }
+  for (const key of driveKeys) {
+    await client.deleteRemote("page", key);
   }
   for (const pageId of pageIds) {
     await clearOfflineBody(uid, pageId);
@@ -527,27 +579,61 @@ export async function saveBody(
   const envelope = await encryptString(key, b, buildAAD(uid, pageId, "b"), keyId);
   const storedBytes = utf8Bytes(envelope);
   const bodyRef = doc(db, "users", uid, BODIES_COLLECTION, pageId);
+  if (opts.store === "drive") {
+    const client = getBlobClient(uid);
+    const mapSnap = (snap: { exists: () => boolean; data: () => unknown } | null) => {
+      if (!snap?.exists()) return null;
+      const data = snap.data() as NotePageBody;
+      return { rev: data.rev, kind: data.kind, key: data.kind === "drive" ? data.key : undefined };
+    };
+    const res = await saveDriveBodyWithDeps({
+      pageId,
+      expectedRev: opts.expectedRev,
+      strictRev: Boolean(opts.strictRev),
+      isOnline: () => getConnectivityState() === "online",
+      isPermissionDenied,
+      createConflictError: () => new NoteConflictError(),
+      getServerSnapshot: async () => mapSnap(await getDocFromServer(bodyRef)),
+      getCachedSnapshot: async () => mapSnap(await getDocFromCache(bodyRef)),
+      putBlob: (blobKey, rev) => client.putRemote("page", blobKey, { v: envelope, c: comp, s: 1, rev }, String(rev)),
+      deleteBlob: (blobKey) => client.deleteRemote("page", blobKey),
+      setBodyDoc: async (blobKey, rev) => {
+        const body = { kind: "drive" as const, key: blobKey, version: String(rev), bytes: storedBytes, rev };
+        const write = setDoc(bodyRef, body);
+        if (opts.queueOffline || (typeof navigator !== "undefined" && !navigator.onLine)) {
+          const outcome = await awaitFirestoreWrite(
+            write,
+            "Couldn't sync this note. Reconnect and try again.",
+            opts.writeWaitMs ?? (opts.queueOffline ? 4_000 : undefined),
+          );
+          if (outcome.queued) {
+            const ack = write.then(() => undefined);
+            ack.catch(() => {});
+            markItemUnsynced("note", pageId);
+            return { confirmed: false, ack };
+          }
+        } else {
+          await write;
+        }
+        return { confirmed: true };
+      },
+      saveOffline: async (rev) => {
+        try {
+          await saveOfflineBody(uid, pageId, content, rev, "drive");
+        } catch (error: unknown) {
+          console.error("Could not cache the encrypted note for offline use", error);
+        }
+      },
+    });
+    return { rev: res.rev, store: "drive", storedBytes, blobKey: res.blobKey, confirmed: res.confirmed, ack: res.ack };
+  }
+
   let expectedRev = opts.expectedRev;
 
   for (let attempt = 0; attempt < 4; attempt++) {
     const rev = expectedRev + 1;
     try {
-      if (opts.store === "drive") {
-        // Check before touching the Drive copy: it has no revision rule of its own.
-        if (opts.strictRev && getConnectivityState() === "online") {
-          const current = await getDocFromServer(bodyRef).catch(() => null);
-          const currentRev = current?.exists() ? ((current.data().rev as number | undefined) ?? 0) : 0;
-          if (currentRev > expectedRev) throw new NoteConflictError();
-        }
-        const client = getBlobClient(uid);
-        await client.write("page", pageId, { v: envelope, c: comp, s: 1 });
-        const flushed = await client.flush("page", pageId);
-        if (!flushed) throw new Error("Google Drive did not accept the page");
-      }
-
-      const body = opts.store === "drive"
-        ? { kind: "drive" as const, key: pageId, version: String(rev), bytes: storedBytes, rev }
-        : { kind: "inline" as const, content: envelope, comp, bytes: storedBytes, rev };
+      const body = { kind: "inline" as const, content: envelope, comp, bytes: storedBytes, rev };
       const write = setDoc(bodyRef, body);
       let confirmed = true;
       let ack: Promise<void> | undefined;
@@ -566,9 +652,9 @@ export async function saveBody(
       } else {
         await write;
       }
-      await saveOfflineBody(uid, pageId, content, rev, opts.store)
+      await saveOfflineBody(uid, pageId, content, rev, "inline")
         .catch((error: unknown) => console.error("Could not cache the encrypted note for offline use", error));
-      return { rev, store: opts.store, storedBytes, confirmed, ack };
+      return { rev, store: "inline", storedBytes, blobKey: pageId, confirmed, ack };
     } catch (err) {
       if (!isPermissionDenied(err)) throw err;
       if (opts.strictRev) {
@@ -577,7 +663,7 @@ export async function saveBody(
         const server = await loadBodyFromServer(uid, pageId);
         if (server.status !== "ok" || server.rev <= expectedRev) throw err;
         if (JSON.stringify(server.content) === JSON.stringify(content)) {
-          return { rev: server.rev, store: server.store, storedBytes, confirmed: true };
+          return { rev: server.rev, store: server.store, storedBytes, blobKey: pageId, confirmed: true };
         }
         throw new NoteConflictError();
       }
@@ -595,83 +681,110 @@ async function decodeNoteBodySnapshot(
   pageId: string,
   body: NotePageBody,
   cached: LoadedBody | null,
+  options?: { throwOnOfflineLimit?: boolean },
 ): Promise<LoadedBody> {
   const aad = buildAAD(uid, pageId, "b");
+  const allowed = isNoteOfflineAllowed(uid, pageId);
 
   if (body.kind === "inline") {
     if (typeof body.content !== "string") {
       throw new NoteLoadError("decrypt", "This page has an unsupported body format.");
     }
+    let content: unknown;
     try {
       const plain = await withFreshKeyRetry(uid, (key, keyId) =>
         decryptString(key, body.content as string, aad, keyId),
       );
-      const content = await decodeBody({ b: plain, comp: body.comp });
-      await saveOfflineBody(uid, pageId, content, body.rev, "inline")
-        .catch((error: unknown) => console.error("Could not cache the encrypted note for offline use", error));
-      return { content, rev: body.rev, store: "inline" };
+      content = await decodeBody({ b: plain, comp: body.comp });
     } catch {
       throw new NoteLoadError("decrypt", "This page could not be decrypted.");
     }
+    try {
+      await saveOfflineBody(uid, pageId, content, body.rev, "inline");
+    } catch (error) {
+      if (options?.throwOnOfflineLimit && error instanceof OfflineStorageLimitError) throw error;
+      console.error("Could not cache the encrypted note for offline use", error);
+    }
+    return { content, rev: body.rev, store: "inline" };
   }
 
+  let decodedDriveContent: unknown;
   try {
-    const result = await getBlobClient(uid).readThrough("page", body.key);
+    const expectedVersion = body.version ?? String(body.rev);
+    const result = await getBlobClient(uid).readThrough("page", body.key, {
+      expectedVersion,
+      skipLocalSave: !allowed,
+    });
     if (result.source === "none" || result.source === "error" || !result.json) {
       if (cached) return cached;
       throw new NoteLoadError("drive", "Couldn't load this page from Google Drive.");
     }
-    const blob = result.json as { v?: unknown; c?: "gz" | "none" };
+    const blob = result.json as { v?: unknown; c?: "gz" | "none"; rev?: unknown };
+    if (typeof blob.rev === "number" && blob.rev < body.rev) {
+      if (cached) return cached;
+      throw new NoteLoadError("drive", "Drive copy is out of date.");
+    }
     if (typeof blob.v !== "string") throw new NoteLoadError("drive", "Drive copy is not a valid page.");
     const plain = await withFreshKeyRetry(uid, (key, keyId) =>
       decryptString(key, blob.v as string, aad, keyId),
     );
-    const content = await decodeBody({ b: plain, comp: blob.c ?? "gz" });
-    await saveOfflineBody(uid, pageId, content, body.rev, "drive")
-      .catch((error: unknown) => console.error("Could not cache the encrypted note for offline use", error));
-    return { content, rev: body.rev, store: "drive" };
+    decodedDriveContent = await decodeBody({ b: plain, comp: blob.c ?? "gz" });
   } catch (error) {
     if (cached && error instanceof NoteLoadError && error.reason === "drive") return cached;
     if (cached && (error instanceof TypeError || (typeof navigator !== "undefined" && !navigator.onLine))) return cached;
     if (error instanceof NoteCryptoError) throw new NoteLoadError("decrypt", "This page could not be decrypted.");
     throw error;
   }
+  try {
+    await saveOfflineBody(uid, pageId, decodedDriveContent, body.rev, "drive");
+  } catch (error) {
+    if (options?.throwOnOfflineLimit && error instanceof OfflineStorageLimitError) throw error;
+    console.error("Could not cache the encrypted note for offline use", error);
+  }
+  return { content: decodedDriveContent, rev: body.rev, store: "drive" };
 }
 
 export async function loadBody(
   uid: string,
   pageId: string,
-  options?: { onFresh?: (fresh: LoadedBody) => void },
+  options?: { onFresh?: (fresh: LoadedBody) => void; throwOnOfflineLimit?: boolean },
 ): Promise<LoadedBody> {
+  const offline = typeof window !== "undefined" && getConnectivityState() !== "online";
+  const allowed = isNoteOfflineAllowed(uid, pageId);
+  // Selective offline policy (Q1): unpinned notes do not serve cached bodies offline.
+  if (offline && !allowed) {
+    return { content: null, rev: 0, store: "inline", offlineUnavailable: true };
+  }
+
   const cached = await loadOfflineBody(uid, pageId);
   const bodyRef = doc(db, "users", uid, BODIES_COLLECTION, pageId);
-  const offline = typeof window !== "undefined" && getConnectivityState() !== "online";
 
   // 1. Try Firestore local cache first for instant paint.
   try {
     const cacheSnap = await getDocFromCache(bodyRef);
     if (cacheSnap.exists()) {
       const body = cacheSnap.data() as NotePageBody;
-      const decoded = await decodeNoteBodySnapshot(uid, pageId, body, cached);
+      const decoded = await decodeNoteBodySnapshot(uid, pageId, body, cached, options);
       const best = cached && cached.rev > decoded.rev ? cached : decoded;
       if (!offline && options?.onFresh) {
         void readDoc(bodyRef)
           .then(async ({ data: serverSnap }) => {
             if (!serverSnap.exists()) return;
             const serverBody = serverSnap.data() as NotePageBody;
-            const freshDecoded = await decodeNoteBodySnapshot(uid, pageId, serverBody, cached);
+            const freshDecoded = await decodeNoteBodySnapshot(uid, pageId, serverBody, cached, options);
             options.onFresh?.(freshDecoded);
           })
           .catch(() => {});
       }
       return best;
     }
-  } catch {
+  } catch (error) {
+    if (options?.throwOnOfflineLimit && error instanceof OfflineStorageLimitError) throw error;
     // Cache miss — fall through to server (or encrypted offline body when offline).
   }
 
   if (offline) {
-    return cached ?? { content: null, rev: 0, store: "inline" };
+    return cached ?? { content: null, rev: 0, store: "inline", offlineUnavailable: true };
   }
 
   let snap;
@@ -684,7 +797,7 @@ export async function loadBody(
   if (!snap.exists()) return cached ?? { content: null, rev: 0, store: "inline" };
 
   const body = snap.data() as NotePageBody;
-  const decoded = await decodeNoteBodySnapshot(uid, pageId, body, cached);
+  const decoded = await decodeNoteBodySnapshot(uid, pageId, body, cached, options);
   if (cached && cached.rev > decoded.rev) return cached;
   return decoded;
 }

@@ -40,6 +40,7 @@ function harness(options: { online?: boolean } = {}) {
   const clock = fakeClock();
   const writes: Array<{ value: string; rev: number }> = [];
   const drafts: Array<{ value: string; baseRev: number }> = [];
+  const cleared: Array<string | undefined> = [];
   const statuses: SaveStatus[] = [];
   let online = options.online ?? true;
   let fail: Error | null = null;
@@ -60,8 +61,9 @@ function harness(options: { online?: boolean } = {}) {
       saveDraft: async (value, baseRev) => {
         drafts.push({ value, baseRev });
       },
-      clearDraft: async () => {
+      clearDraft: async (confirmedValue) => {
         clearCount += 1;
+        cleared.push(confirmedValue);
       },
       isOnline: () => online,
       onStatus: (status) => statuses.push(status),
@@ -76,6 +78,7 @@ function harness(options: { online?: boolean } = {}) {
     clock,
     writes,
     drafts,
+    cleared,
     statuses,
     controller,
     clears: () => clearCount,
@@ -242,5 +245,66 @@ describe("note save controller", () => {
     assert.equal(statuses.at(-1), "device");
     assert.equal(clears, 0);
     assert.ok(drafts.some((draft) => draft.value === "queued" && draft.baseRev === 3));
+  });
+
+  it("throttles drafts during continuous typing every 300 ms for 30 s (D1)", async () => {
+    const h = harness({ online: false });
+    for (let i = 1; i <= 100; i += 1) {
+      h.controller.change(`text-${i}`);
+      await h.clock.advance(300);
+    }
+    assert.ok(h.drafts.length >= 45, `expected ~50 throttled drafts, got ${h.drafts.length}`);
+    assert.equal(h.drafts.at(-1)?.value, "text-100");
+  });
+
+  it("flush persists the latest draft immediately while offline or while a write is busy (D2)", async () => {
+    const h = harness({ online: false });
+    h.controller.change("offline edit");
+    await h.controller.flush();
+    assert.deepEqual(h.drafts, [{ value: "offline edit", baseRev: 0 }]);
+    assert.equal(h.statuses.at(-1), "offline");
+
+    // Subsequent offline retry ticks do not duplicate identical draft writes.
+    await h.clock.advance(5_000);
+    assert.equal(h.drafts.length, 1);
+
+    // While a write is hanging/busy, a subsequent change + flush persists the newer draft immediately.
+    const h2 = harness({ online: true });
+    h2.setHangingWrite();
+    h2.controller.change("first");
+    await h2.clock.advance(2_000);
+    h2.controller.change("second");
+    const flushPromise = h2.controller.flush();
+    await Promise.resolve();
+    assert.ok(h2.drafts.some((d) => d.value === "second"));
+    void flushPromise;
+  });
+
+  it("passes the confirmed value to clearDraft so mismatched drafts are protected", async () => {
+    const h = harness();
+    h.controller.change("confirmed text");
+    await h.clock.advance(2_000);
+    assert.deepEqual(h.cleared, ["confirmed text"]);
+  });
+
+  it("keeps editing and persists drafts when the network drops mid-session, then syncs on reconnect", async () => {
+    const h = harness({ online: true });
+    h.controller.change("online start");
+    await h.clock.advance(2_000);
+    assert.equal(h.writes.length, 1);
+
+    h.setOnline(false);
+    h.controller.change("edited offline after drop");
+    await h.clock.advance(600);
+    assert.ok(h.drafts.some((d) => d.value === "edited offline after drop" && d.baseRev === 1));
+    await h.clock.advance(9_400);
+    assert.equal(h.statuses.at(-1), "offline");
+    assert.equal(h.writes.length, 1);
+
+    h.setOnline(true);
+    await h.clock.advance(5_000);
+    assert.equal(h.writes.length, 2);
+    assert.deepEqual(h.writes[1], { value: "edited offline after drop", rev: 1 });
+    assert.equal(h.statuses.at(-1), "saved");
   });
 });

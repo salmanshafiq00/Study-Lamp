@@ -46,7 +46,12 @@ export function useNoteExportActions({
   const runExport = React.useCallback(
     (format: NoteExportFormat) => {
       try {
-        const payload = downloadNoteExport(format, getContentJson(), {
+        const json = getContentJson();
+        if (!json) {
+          toast.error("This note isn't available offline yet.");
+          return;
+        }
+        const payload = downloadNoteExport(format, json, {
           pageId,
           title: getTitle(),
           tags: getTags(),
@@ -61,7 +66,12 @@ export function useNoteExportActions({
 
   const copyMarkdown = React.useCallback(async () => {
     try {
-      const md = noteToMarkdown(getContentJson(), {
+      const json = getContentJson();
+      if (!json) {
+        toast.error("This note isn't available offline yet.");
+        return;
+      }
+      const md = noteToMarkdown(json, {
         pageId,
         title: getTitle(),
         tags: getTags(),

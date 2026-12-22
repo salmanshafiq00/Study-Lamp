@@ -1,27 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  AUTO_CACHE_NOTES_LIMIT,
   conflictCopyTitle,
   dedupeSyncedNoteIds,
   filterActiveNotesForSearch,
+  isOfflineAllowed,
   resolveNoteConflict,
-  selectNotesToEvict,
   shouldCreateNewNoteFromQuery,
 } from "./offlineNotes";
 
 describe("offlineNotes helpers", () => {
-  it("evicts oldest unpinned notes beyond the last 30 limit while preserving pinned notes", () => {
-    const entries = Array.from({ length: 35 }, (_, i) => ({
-      pageId: `p${i}`,
-      savedAt: i,
-      pinned: i === 0 || i === 1,
-    }));
-    const evicted = selectNotesToEvict(entries, AUTO_CACHE_NOTES_LIMIT);
-    assert.equal(evicted.length, 5);
-    assert.ok(!evicted.includes("p0"));
-    assert.ok(!evicted.includes("p1"));
-    assert.deepEqual(evicted.sort(), ["p2", "p3", "p4", "p5", "p6"]);
+  it("allows offline storage only when pinned or make-all is enabled", () => {
+    assert.equal(isOfflineAllowed({ pinned: false, makeAllEnabled: false }), false);
+    assert.equal(isOfflineAllowed({ pinned: true, makeAllEnabled: false }), true);
+    assert.equal(isOfflineAllowed({ pinned: false, makeAllEnabled: true }), true);
+    assert.equal(isOfflineAllowed({ pinned: true, makeAllEnabled: true }), true);
   });
 
   it("detects revision conflicts only when both server rev changed and local edits exist", () => {

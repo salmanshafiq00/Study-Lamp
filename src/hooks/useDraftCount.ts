@@ -1,29 +1,25 @@
 "use client";
 
 import * as React from "react";
-import { countDrafts, subscribeDrafts } from "@/lib/notes/drafts";
+import { getDraftSummary, subscribeDrafts } from "@/lib/notes/drafts";
 
-const SERVER_SNAPSHOT = 0;
+const SERVER_SUMMARY = { total: 0, attention: 0 };
 
-/** Number of unsent encrypted note drafts for this user, kept live across saves and sync. */
-export function useDraftCount(uid: string | null | undefined): number {
-  const [count, setCount] = React.useState(0);
-  const snapshotRef = React.useRef(count);
+/** Live count of total and blocked ("Needs attention") encrypted note drafts for this user. */
+export function useDraftSummary(uid: string | null | undefined): { total: number; attention: number } {
+  const [summary, setSummary] = React.useState(SERVER_SUMMARY);
 
   React.useEffect(() => {
     if (!uid) {
-      snapshotRef.current = 0;
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCount(0);
+      setSummary(SERVER_SUMMARY);
       return;
     }
     let active = true;
     const refresh = () => {
-      void countDrafts(uid)
+      void getDraftSummary(uid)
         .then((next) => {
-          if (!active) return;
-          snapshotRef.current = next;
-          setCount(next);
+          if (active) setSummary(next);
         })
         .catch(() => {});
     };
@@ -35,7 +31,10 @@ export function useDraftCount(uid: string | null | undefined): number {
     };
   }, [uid]);
 
-  const subscribe = React.useCallback((onChange: () => void) => subscribeDrafts(onChange), []);
-  const getSnapshot = React.useCallback(() => count, [count]);
-  return React.useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT);
+  return summary;
+}
+
+/** Number of unsent encrypted note drafts for this user, kept live across saves and sync. */
+export function useDraftCount(uid: string | null | undefined): number {
+  return useDraftSummary(uid).total;
 }

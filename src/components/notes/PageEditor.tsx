@@ -47,18 +47,20 @@ import { createNoteExtensions } from "@/lib/notes/editorExtensions";
 import { describeStyle, getPainterStorage } from "@/lib/notes/formatPainter";
 import { buildOutline, type OutlineHeading } from "@/lib/notes/outline";
 import {
+  acquireEditorLock,
   clearDraft,
   clearDraftIfUnchanged,
   contentDigest,
-  holdOpenNote,
   loadDraft,
   markDraftSent,
+  registerActiveEditorFlush,
   saveDraft,
   stashDraft,
+  type EditorLockHandle,
 } from "@/lib/notes/drafts";
 import { decideDraft, effectiveBaseRev, type DraftPageStatus } from "@/lib/notes/draftDecision";
 import { syncPendingDrafts } from "@/lib/notes/draftSync";
-import { loadBodyFromServer } from "@/lib/notes/data";
+import { loadBodyFromServer, type LoadedBody } from "@/lib/notes/data";
 import { FLUSH_DRAFTS_EVENT } from "@/components/pwa/PwaManager";
 import { encodeBody } from "@/lib/notes/crypto";
 import {
@@ -159,6 +161,9 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
   const [templateName, setTemplateName] = React.useState("");
   const [templateSaving, setTemplateSaving] = React.useState(false);
   const [restoring, setRestoring] = React.useState(false);
+  const [readOnlyReason, setReadOnlyReason] = React.useState<"other-tab" | null>(null);
+  const [takingOver, setTakingOver] = React.useState(false);
+  const [unreadableDraftWarning, setUnreadableDraftWarning] = React.useState(false);
   const [conflictModal, setConflictModal] = React.useState<{
     serverContent: unknown;
     serverRev: number;
@@ -179,6 +184,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
   const progressFrameRef = React.useRef<number | null>(null);
 
   const controllerRef = React.useRef<SaveController<unknown> | null>(null);
+  const lockHandleRef = React.useRef<EditorLockHandle | null>(null);
   const disposedRef = React.useRef<Promise<void>>(Promise.resolve());
   const cloudBodyRef = React.useRef<unknown>(EMPTY_DOC);
   const recoveredDraftRef = React.useRef<unknown>(null);
@@ -227,6 +233,138 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
     },
   });
 
+  const applyLoadedIntoEditor = React.useCallback(
+    async (
+      isActive: () => boolean,
+      options?: { resetController?: boolean; editable?: boolean },
+    ) => {
+      const [bodyResult, draftResult] = await Promise.all([
+        loadPageBody(uid, pageId, {
+          onFresh: (fresh) => {
+            if (!isActive() || fresh.content === null) return;
+            const ctrl = controllerRef.current;
+            if (!ctrl) return;
+            const outcome = resolveNoteConflict({
+              localRev: ctrl.rev(),
+              serverRev: fresh.rev,
+              hasLocalEdits: ctrl.hasUnsaved(),
+            });
+            if (outcome === "use-server") {
+              cloudBodyRef.current = fresh.content;
+              editor?.commands.setContent(asContent(fresh.content), { emitUpdate: false });
+              ctrl.reset({ value: fresh.content, rev: fresh.rev });
+              excerptRef.current = plainTextOf(fresh.content);
+            } else if (outcome === "conflict") {
+              setConflictModal({
+                serverContent: fresh.content,
+                serverRev: fresh.rev,
+                sideBySide: false,
+              });
+            }
+          },
+        }).then(
+          (body) => ({ ok: true as const, body }),
+          (error: unknown) => ({ ok: false as const, error }),
+        ),
+        loadDraft(uid, pageId),
+      ]);
+      if (!isActive()) return null;
+
+      let draft = draftResult.status === "ok" ? draftResult.draft : null;
+      if (draftResult.status === "unreadable") {
+        // Keep the unreadable encrypted record untouched under a stash key (D8).
+        await stashDraft(uid, pageId).catch(() => false);
+        setUnreadableDraftWarning(true);
+        toast.warning("Needs your attention: an unreadable draft was set aside.", {
+          id: `unreadable-draft-${pageId}`,
+        });
+        draft = null;
+      }
+
+      const isOfflineNow = typeof window !== "undefined" && getConnectivityState() !== "online";
+      let body: LoadedBody;
+      if (bodyResult.ok) {
+        body = bodyResult.body;
+      } else if (draft) {
+        // C5: even if an uncached Drive/remote body fails offline, still open and show the local draft.
+        body = {
+          content: null,
+          rev: draft.baseRev ?? 0,
+          store: page?.bodyRef?.kind ?? "inline",
+          offlineUnavailable: true,
+        };
+      } else if (isOfflineNow) {
+        editor?.setEditable(false);
+        setLoadState({ kind: "offline-missing" });
+        return null;
+      } else {
+        throw bodyResult.error;
+      }
+
+      if ((body.offlineUnavailable || body.content === null) && !draft && isOfflineNow) {
+        editor?.setEditable(false);
+        setLoadState({ kind: "offline-missing" });
+        return null;
+      }
+      const cloud = body.content ?? EMPTY_DOC;
+      const cloudJson = JSON.stringify(cloud);
+      cloudBodyRef.current = cloud;
+      pageBodyKindRef.current = body.store;
+      bodyRefRef.current = page?.bodyRef;
+      excerptRef.current = plainTextOf(cloud);
+      lastTouchRef.current = Date.now();
+      // Decide by server revision and content, never by timestamps such as
+      // `updatedAt`, which also moves on rename/tag/favourite/move.
+      let rev = body.rev;
+      let decision: ReturnType<typeof decideDraft> | null = null;
+      if (draft) {
+        const baseRev = effectiveBaseRev(draft.baseRev, draft.sent, body.rev, await contentDigest(cloud));
+        // A draft newer than the body we could read means that body is a stale local copy.
+        const staleBody = baseRev !== null && baseRev > body.rev;
+        if (staleBody) rev = baseRev;
+        decision = decideDraft(baseRev, rev, JSON.stringify(draft.json) === cloudJson, pageStatusRef.current);
+        // Set the older text aside before typing can overwrite its draft.
+        if (decision === "copy") {
+          await stashDraft(uid, pageId);
+          void syncPendingDrafts(uid);
+        }
+        if (!isActive()) return null;
+      }
+
+      if (options?.resetController && controllerRef.current) {
+        controllerRef.current.reset({ value: cloud, rev });
+      }
+      if (draft && (decision === "save" || decision === "keep")) {
+        // "keep" is a trashed page: show the newest text; it can be restored or copied.
+        recoveredDraftRef.current = draft.json;
+        editor?.commands.setContent(asContent(draft.json), { emitUpdate: false });
+        if (options?.resetController && controllerRef.current) {
+          controllerRef.current.change(draft.json);
+          recoveredDraftRef.current = null;
+        }
+      } else {
+        editor?.commands.setContent(asContent(cloud), { emitUpdate: false });
+        if (draft && decision === "discard" && !isOfflineNow) {
+          const draftDigest = await contentDigest(draft.json);
+          // Delete only after the server (not a local copy) is seen to hold the same text.
+          void loadBodyFromServer(uid, pageId).then((server) => {
+            if (server.status === "ok" && JSON.stringify(server.content) === JSON.stringify(draft.json)) {
+              return clearDraft(uid, pageId, draftDigest);
+            }
+          });
+        }
+      }
+
+      const canEdit = options?.editable ?? true;
+      editor?.setEditable(canEdit);
+      setLoadState({ kind: "ready", rev, store: body.store });
+      markNotePerf(NOTE_PERF_MARKS.bodyShown, { fromDraft: Boolean(draft && decision === "save") });
+      return { rev, store: body.store };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uid, pageId, editor, loadPageBody],
+  );
+
   // Load the cloud body and apply a newer encrypted local draft so it can sync again.
   React.useEffect(() => {
     let active = true;
@@ -234,94 +372,42 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoadState({ kind: "loading" });
     setStatus("saved");
+    setReadOnlyReason(null);
+    setUnreadableDraftWarning(false);
     recoveredDraftRef.current = null;
     setAskOpen(false);
     setAskInfo(null);
     askDismissedRef.current = false;
     chosenStoreRef.current = null;
 
-    // While the note is open here, the background sender leaves its live draft alone.
-    const openNote = holdOpenNote(uid, pageId);
+    // Exclusive per-note editor lock: only one tab writes at a time (D3 / Q2).
+    const lockPromise = acquireEditorLock(uid, pageId, {
+      onTakeoverRequested: async () => {
+        await controllerRef.current?.flush();
+        if (active) setReadOnlyReason("other-tab");
+      },
+    });
+    let unsubRelease: (() => void) | null = null;
 
     void (async () => {
       try {
-        await openNote;
-        const [body, draft] = await Promise.all([
-          loadPageBody(uid, pageId, {
-            onFresh: (fresh) => {
-              if (!active || fresh.content === null) return;
-              const ctrl = controllerRef.current;
-              if (!ctrl) return;
-              const outcome = resolveNoteConflict({
-                localRev: ctrl.rev(),
-                serverRev: fresh.rev,
-                hasLocalEdits: ctrl.hasUnsaved(),
-              });
-              if (outcome === "use-server") {
-                cloudBodyRef.current = fresh.content;
-                editor?.commands.setContent(asContent(fresh.content), { emitUpdate: false });
-                ctrl.reset({ value: fresh.content, rev: fresh.rev });
-                excerptRef.current = plainTextOf(fresh.content);
-              } else if (outcome === "conflict") {
-                setConflictModal({
-                  serverContent: fresh.content,
-                  serverRev: fresh.rev,
-                  sideBySide: false,
-                });
-              }
-            },
-          }),
-          loadDraft(uid, pageId),
-        ]);
-        if (!active) return;
-        const isOfflineNow = typeof window !== "undefined" && getConnectivityState() !== "online";
-        if (body.content === null && !draft && isOfflineNow && !cachedNoteIds.has(pageId)) {
-          editor?.setEditable(false);
-          setLoadState({ kind: "offline-missing" });
+        const lockHandle = await lockPromise;
+        if (!active) {
+          lockHandle.release();
           return;
         }
-        const cloud = body.content ?? EMPTY_DOC;
-        const cloudJson = JSON.stringify(cloud);
-        cloudBodyRef.current = cloud;
-        pageBodyKindRef.current = body.store;
-        bodyRefRef.current = page?.bodyRef;
-        excerptRef.current = plainTextOf(cloud);
-        lastTouchRef.current = Date.now();
-        // Decide by server revision and content, never by timestamps such as
-        // `updatedAt`, which also moves on rename/tag/favourite/move.
-        let rev = body.rev;
-        let decision: ReturnType<typeof decideDraft> | null = null;
-        if (draft) {
-          const baseRev = effectiveBaseRev(draft.baseRev, draft.sent, body.rev, await contentDigest(cloud));
-          // A draft newer than the body we could read means that body is a stale local copy.
-          const staleBody = baseRev !== null && baseRev > body.rev;
-          if (staleBody) rev = baseRev;
-          decision = decideDraft(baseRev, rev, JSON.stringify(draft.json) === cloudJson, pageStatusRef.current);
-          // Set the older text aside before typing can overwrite its draft.
-          if (decision === "copy") {
-            await stashDraft(uid, pageId);
-            void syncPendingDrafts(uid);
-          }
-          if (!active) return;
-        }
-        if (draft && (decision === "save" || decision === "keep")) {
-          // "keep" is a trashed page: show the newest text; it can be restored or copied.
-          recoveredDraftRef.current = draft.json;
-          editor?.commands.setContent(asContent(draft.json), { emitUpdate: false });
-        } else {
-          editor?.commands.setContent(asContent(cloud), { emitUpdate: false });
-          if (draft && decision === "discard" && !isOfflineNow) {
-            // Delete only after the server (not a local copy) is seen to hold the same text.
-            void loadBodyFromServer(uid, pageId).then((server) => {
-              if (server.status === "ok" && JSON.stringify(server.content) === JSON.stringify(draft.json)) {
-                return clearDraftIfUnchanged(uid, pageId, draft.savedAt);
-              }
-            });
-          }
-        }
-        editor?.setEditable(true);
-        setLoadState({ kind: "ready", rev, store: body.store });
-        markNotePerf(NOTE_PERF_MARKS.bodyShown, { fromDraft: Boolean(draft && decision === "save") });
+        lockHandleRef.current = lockHandle;
+        setReadOnlyReason(lockHandle.acquired ? null : "other-tab");
+        unsubRelease = lockHandle.onReleased((reason) => {
+          if (!active || reason !== "closed" || lockHandle.acquired) return;
+          void lockHandle.tryAcquireIfFree().then(async (won) => {
+            if (!active || !won) return;
+            await applyLoadedIntoEditor(() => active, { resetController: true, editable: !reading });
+            if (active) setReadOnlyReason(null);
+          });
+        });
+
+        await applyLoadedIntoEditor(() => active, { editable: lockHandle.acquired });
       } catch (error) {
         if (!active) return;
         editor?.setEditable(false);
@@ -331,11 +417,14 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
 
     return () => {
       active = false;
+      unsubRelease?.();
+      const currentHandle = lockHandleRef.current;
+      lockHandleRef.current = null;
       // Release after the controller (cleaned up right after this) has stored its last text.
       window.setTimeout(() => {
-        void openNote.then(async (release) => {
+        void lockPromise.then(async (resolved) => {
           await disposedRef.current.catch(() => {});
-          release();
+          (currentHandle ?? resolved).release();
           void syncPendingDrafts(uid);
         });
       }, 0);
@@ -343,7 +432,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
     // `editor` mounts once; page metadata is intentionally read from refs so a
     // metadata touch does not reload the document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, pageId, editor, loadPageBody]);
+  }, [uid, pageId, editor, loadPageBody, applyLoadedIntoEditor]);
 
   // Keep the header in sync with decrypted metadata without clobbering active typing.
   React.useEffect(() => {
@@ -430,7 +519,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
           const excerpt = plainTextOf(value);
           const bodyRef = {
             kind: saved.store,
-            key: pageId,
+            key: saved.blobKey,
             bytes: saved.storedBytes,
             version: String(saved.rev),
           } satisfies NonNullable<NotePageMeta["bodyRef"]>;
@@ -447,7 +536,10 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
           return { rev: saved.rev, confirmed: saved.confirmed, ack: saved.ack };
         },
         saveDraft: (value, baseRev) => saveDraft(uid, pageId, value, baseRev),
-        clearDraft: () => clearDraft(uid, pageId),
+        clearDraft: async (confirmedValue) => {
+          const digest = confirmedValue !== undefined ? await contentDigest(confirmedValue) : undefined;
+          await clearDraft(uid, pageId, digest);
+        },
         recordSent: (value, rev) => markDraftSent(uid, pageId, value, rev),
         isOnline: () => getConnectivityState() === "online",
         onStatus: setStatus,
@@ -478,8 +570,10 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
     window.addEventListener("pagehide", flush);
     window.addEventListener("blur", flush);
     window.addEventListener(FLUSH_DRAFTS_EVENT, flush);
+    const unregisterFlush = registerActiveEditorFlush(() => controller.flush());
 
     return () => {
+      unregisterFlush();
       document.removeEventListener("visibilitychange", flushOnHidden);
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("blur", flush);
@@ -514,12 +608,45 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
     [setFocusMode, setReading]
   );
 
-  // The editor is only editable when the page is ready and we are not reading.
+  // The editor is only editable when the page is ready, we are not reading, and this tab owns the lock.
   React.useEffect(() => {
     if (!editor || loadState.kind !== "ready") return;
-    editor.setEditable(!reading);
-    if (reading) editor.commands.cancelPainter();
-  }, [editor, reading, loadState.kind]);
+    editor.setEditable(!reading && readOnlyReason === null);
+    if (reading || readOnlyReason !== null) editor.commands.cancelPainter();
+  }, [editor, reading, readOnlyReason, loadState.kind]);
+
+  // Recover automatically if the other tab closed/crashed without delivering a broadcast.
+  React.useEffect(() => {
+    if (readOnlyReason !== "other-tab") return;
+    const tryRecover = () => {
+      const handle = lockHandleRef.current;
+      if (!handle || handle.acquired) return;
+      void handle.tryAcquireIfFree().then(async (won) => {
+        if (!won) return;
+        await applyLoadedIntoEditor(() => true, { resetController: true, editable: !reading });
+        setReadOnlyReason(null);
+      });
+    };
+    window.addEventListener("focus", tryRecover);
+    return () => window.removeEventListener("focus", tryRecover);
+  }, [readOnlyReason, applyLoadedIntoEditor, reading]);
+
+  const handleTakeOver = async () => {
+    const handle = lockHandleRef.current;
+    if (!handle || takingOver) return;
+    setTakingOver(true);
+    try {
+      const ok = await handle.takeOver();
+      if (!ok) {
+        toast.error("The other tab didn't release editing yet. Try again.");
+        return;
+      }
+      await applyLoadedIntoEditor(() => true, { resetController: true, editable: !reading });
+      setReadOnlyReason(null);
+    } finally {
+      setTakingOver(false);
+    }
+  };
 
   // Keep the format painter status chip and cursor state in sync.
   React.useEffect(() => {
@@ -710,6 +837,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
     setRestoring(true);
     try {
       await saveDraft(uid, pageId, editor.getJSON(), controllerRef.current.baseRev());
+      const discardedDigest = await contentDigest(editor.getJSON());
       // Read past the local copies: an older copy would only raise the same conflict again.
       const server = getConnectivityState() === "online" ? await loadBodyFromServer(uid, pageId) : null;
       const body = server?.status === "ok" ? server : await loadPageBody(uid, pageId);
@@ -717,7 +845,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
       editor.commands.setContent(asContent(cloud), { emitUpdate: false });
       controllerRef.current.reset({ value: cloud, rev: body.rev });
       excerptRef.current = plainTextOf(cloud);
-      await clearDraft(uid, pageId);
+      await clearDraft(uid, pageId, discardedDigest);
       toast.success("Loaded the newer version");
     } catch (error) {
       toast.error(messageOf(error, "Couldn't load the newer version"));
@@ -795,11 +923,24 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
           <WifiOff className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
           <p className="text-lg font-medium">This note is not available offline yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Open it while connected, pin it with &ldquo;Keep on this device&rdquo;, or cache all notes in Settings.
+            Connect to the internet to open it, or pin it with &ldquo;Keep on this device&rdquo; while connected.
           </p>
-          <Button className="mt-4" variant="outline" onClick={() => setSelectedPageId(null)}>
-            Back to notes
-          </Button>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Button variant="outline" onClick={() => setSelectedPageId(null)}>
+              Back to notes
+            </Button>
+            <Button
+              onClick={() => {
+                setLoadState({ kind: "loading" });
+                void applyLoadedIntoEditor(() => true, { editable: lockHandleRef.current?.acquired ?? true }).catch(
+                  (error: unknown) =>
+                    setLoadState({ kind: "error", message: messageOf(error, "Couldn't load this page.") }),
+                );
+              }}
+            >
+              Retry
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -847,7 +988,8 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
   const canMoveBack =
     storedInDrive && ((page?.bodyRef?.bytes ?? 0) === 0 || (page?.bodyRef?.bytes ?? 0) <= LIMITS.firebaseStored);
   const canSave =
-    status === "dirty" || status === "offline" || status === "error" || status === "device";
+    readOnlyReason === null &&
+    (status === "dirty" || status === "offline" || status === "error" || status === "device");
   const breadcrumb = breadcrumbOf(page, pages, meta);
 
   return (
@@ -903,6 +1045,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
             <div className="flex min-w-0 items-center gap-2">
               <input
                 value={title}
+                disabled={readOnlyReason !== null}
                 onChange={(event) => setTitle(event.target.value)}
                 onBlur={(event) => {
                   void commitTitle(event.target.value);
@@ -1105,6 +1248,34 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
       </div>
       )}
 
+      {readOnlyReason === "other-tab" && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <span className="flex-1">
+            Editing is open in another tab. This tab is read-only so edits cannot overwrite each other.
+          </span>
+          <Button size="sm" variant="outline" disabled={takingOver} onClick={() => void handleTakeOver()}>
+            {takingOver ? "Switching…" : "Edit here"}
+          </Button>
+        </div>
+      )}
+
+      {unreadableDraftWarning && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-xs text-destructive"
+        >
+          <span className="flex-1">
+            Needs your attention: an earlier encrypted draft on this device could not be read and was set aside so nothing overwrites it.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => setUnreadableDraftWarning(false)}>
+            Dismiss
+          </Button>
+        </div>
+      )}
+
       {status === "conflict" && (
         <div className="flex flex-wrap items-center gap-2 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-xs">
           <span className="flex-1 text-destructive">
@@ -1152,7 +1323,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
         </div>
       )}
 
-      <EditorToolbar editor={editor} />
+      {readOnlyReason === null && <EditorToolbar editor={editor} />}
 
       {!reading && painterInfo.armed && (
         <div
@@ -1184,21 +1355,22 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
         )}
       </div>
 
-      {!reading && <div className="print:hidden"><BlockToolbar editor={editor} /></div>}
-      {!reading && <div className="print:hidden"><InsertPlusButton editor={editor} /></div>}
-      {!reading && <div className="print:hidden"><TableAddHandles editor={editor} /></div>}
-      {!reading && <div className="print:hidden"><TableRowResizeHandle editor={editor} /></div>}
+      {!reading && readOnlyReason === null && <div className="print:hidden"><BlockToolbar editor={editor} /></div>}
+      {!reading && readOnlyReason === null && <div className="print:hidden"><InsertPlusButton editor={editor} /></div>}
+      {!reading && readOnlyReason === null && <div className="print:hidden"><TableAddHandles editor={editor} /></div>}
+      {!reading && readOnlyReason === null && <div className="print:hidden"><TableRowResizeHandle editor={editor} /></div>}
       {!reading && (
         <div className="print:hidden">
           <NoteStatusBar
             editor={editor}
             status={status}
+            hasAttention={unreadableDraftWarning}
             storageInDrive={storedInDrive}
             lastEditedAt={page?.updatedAt?.toMillis?.() ?? null}
           />
         </div>
       )}
-      {!reading && <div className="print:hidden"><SelectionToolbar editor={editor} /></div>}
+      {!reading && readOnlyReason === null && <div className="print:hidden"><SelectionToolbar editor={editor} /></div>}
 
       <LargePageDialog
         open={askOpen}

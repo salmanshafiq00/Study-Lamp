@@ -4,14 +4,20 @@
 
 import { clearLocalBlobs, countDirtyBlobs, flushLocalBlobs } from "@/lib/blobClientBrowser";
 import { clearNoteKey } from "@/lib/notes/keyCache";
-import { countDrafts, deleteNoteDraftsDb } from "@/lib/notes/drafts";
+import {
+  clearAllNoteOfflinePrefs,
+  clearOfflineBodiesAndSecrets,
+  countDrafts,
+  deleteNoteDraftsDb,
+} from "@/lib/notes/drafts";
+import { syncPendingDrafts } from "@/lib/notes/draftSync";
 import {
   getPendingWriteCount,
   hasFirestorePendingWritesNow,
   waitForFirestorePendingWrites,
 } from "@/lib/firestore/offlineWrite";
 import { clearAllPins } from "@/lib/offline/pins";
-import { clearOutbox, deleteOutboxDb, flushOutbox, listOutbox, SHARED_DEVICE_KEY } from "@/lib/offline/outbox";
+import { clearOutbox, deleteOutboxDb, flushOutbox, isSharedDeviceMode, listOutbox, SHARED_DEVICE_KEY } from "@/lib/offline/outbox";
 import { clearCachedUserProfile, getLastSignedInUid, setLastSignedInUid } from "@/lib/offline/profileCache";
 import { clearAllUnsyncedIds } from "@/lib/offline/syncIds";
 import { clearWarmMetadata } from "@/lib/offline/warmRoutes";
@@ -136,6 +142,7 @@ export async function waitForPendingBeforeWipe(uid: string | undefined, maxWaitM
       currentUid: uid,
       force: true,
     }).catch(() => {}),
+    ...(uid ? [syncPendingDrafts(uid).catch(() => {})] : []),
   ];
   let timer: number | undefined;
   try {
@@ -164,6 +171,7 @@ export interface WipeSteps {
   clearNoteKey: () => void;
   clearLocalBlobs: () => Promise<void>;
   deleteNoteDrafts: () => Promise<void>;
+  clearNoteCaches?: () => Promise<void>;
   deletePins: () => Promise<void>;
   clearServiceWorkerUserCaches: () => Promise<void>;
   clearProfilesAndMeta: () => void;
@@ -175,7 +183,7 @@ export interface WipeSteps {
  * so a single failure never blocks clearing the remaining stores.
  */
 export async function runWipeSequence(
-  options: { keepPins?: boolean; keepDrafts?: boolean; clearFirestore?: boolean },
+  options: { keepPins?: boolean; keepDrafts?: boolean; clearNoteCaches?: boolean; clearFirestore?: boolean },
   steps: WipeSteps,
 ): Promise<string[]> {
   const errors: string[] = [];
@@ -193,6 +201,8 @@ export async function runWipeSequence(
   await run("blobs", () => steps.clearLocalBlobs());
   if (!options.keepDrafts) {
     await run("drafts", () => steps.deleteNoteDrafts());
+  } else if (options.clearNoteCaches && steps.clearNoteCaches) {
+    await run("noteCaches", () => steps.clearNoteCaches!());
   }
   if (!options.keepPins) {
     await run("pins", () => steps.deletePins());
@@ -246,13 +256,17 @@ async function postSwClear(): Promise<void> {
 export async function wipeDeviceData(options?: {
   keepPins?: boolean;
   keepDrafts?: boolean;
+  clearNoteCaches?: boolean;
   clearFirestore?: boolean;
   reloadAfter?: boolean;
 }): Promise<string[]> {
+  const keepDrafts = options?.keepDrafts ?? false;
+  const keepPins = options?.keepPins ?? false;
   const errors = await runWipeSequence(
     {
-      keepPins: options?.keepPins ?? false,
-      keepDrafts: options?.keepDrafts ?? false,
+      keepPins,
+      keepDrafts,
+      clearNoteCaches: options?.clearNoteCaches ?? (keepDrafts && !keepPins),
       clearFirestore: options?.clearFirestore ?? true,
     },
     {
@@ -263,7 +277,11 @@ export async function wipeDeviceData(options?: {
       clearNoteKey: () => clearNoteKey(),
       clearLocalBlobs: () => clearLocalBlobs(),
       deleteNoteDrafts: () => deleteNoteDraftsDb(),
-      deletePins: () => clearAllPins(),
+      clearNoteCaches: () => clearOfflineBodiesAndSecrets(),
+      deletePins: async () => {
+        clearAllNoteOfflinePrefs();
+        await clearAllPins();
+      },
       clearServiceWorkerUserCaches: () => postSwClear(),
       clearProfilesAndMeta: () => {
         clearAllUnsyncedIds();
@@ -284,13 +302,31 @@ export async function wipeDeviceData(options?: {
   return errors;
 }
 
+export async function getAccountSwitchWarning(
+  nextUid: string,
+): Promise<{ previousUid: string; draftCount: number } | null> {
+  if (!isSharedDeviceMode()) return null;
+  const previousUid = getLastSignedInUid();
+  if (!previousUid || !shouldWipeOnAccountSwitch(previousUid, nextUid)) return null;
+  const draftCount = await countDrafts(previousUid).catch(() => 0);
+  return draftCount > 0 ? { previousUid, draftCount } : null;
+}
+
 export async function wipeIfAccountChanged(nextUid: string): Promise<boolean> {
   const previousUid = getLastSignedInUid();
   if (!shouldWipeOnAccountSwitch(previousUid, nextUid)) {
     setLastSignedInUid(nextUid);
     return false;
   }
-  await wipeDeviceData({ keepPins: false, keepDrafts: false, clearFirestore: false });
+  // In normal mode keep the previous account's encrypted drafts & device key (D6 / Q4).
+  // In shared-device mode, wipe everything after the caller warns the user.
+  const keepDrafts = !isSharedDeviceMode();
+  await wipeDeviceData({
+    keepPins: false,
+    keepDrafts,
+    clearNoteCaches: keepDrafts,
+    clearFirestore: false,
+  });
   setLastSignedInUid(nextUid);
   return true;
 }

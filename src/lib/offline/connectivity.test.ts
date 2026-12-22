@@ -5,6 +5,7 @@ import {
   initialConnectivity,
   reduceConnectivity,
   shouldProbeHealth,
+  unreachableProbeDelayMs,
 } from "./connectivity";
 
 describe("connectivity state machine", () => {
@@ -57,5 +58,13 @@ describe("connectivity state machine", () => {
       shouldProbeHealth({ snapshot: { state: "online", lastCheckedAt: 0, lastProbeAt: null }, navigatorOnline: true, visible: true, now: 5_000, triggeredByError: false }),
       false,
     );
+  });
+
+  it("backs off unreachable health probes 5s -> 15s -> 60s -> 5min (S5)", () => {
+    assert.equal(unreachableProbeDelayMs(0), 5_000);
+    assert.equal(unreachableProbeDelayMs(1), 15_000);
+    assert.equal(unreachableProbeDelayMs(2), 60_000);
+    assert.equal(unreachableProbeDelayMs(3), 300_000);
+    assert.equal(unreachableProbeDelayMs(10), 300_000);
   });
 });

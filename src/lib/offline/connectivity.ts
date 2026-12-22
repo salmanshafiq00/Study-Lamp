@@ -16,6 +16,12 @@ export type ConnectivityEvent =
   | { type: "PROBE_FAIL"; now: number };
 
 export const PROBE_MIN_INTERVAL_MS = 30_000;
+export const UNREACHABLE_PROBE_BACKOFF_MS = [5_000, 15_000, 60_000, 300_000] as const;
+
+export function unreachableProbeDelayMs(failures: number): number {
+  const index = Math.max(0, Math.min(UNREACHABLE_PROBE_BACKOFF_MS.length - 1, Math.floor(failures)));
+  return UNREACHABLE_PROBE_BACKOFF_MS[index];
+}
 
 export function shouldShowOfflineCopyBadge(fromCache: boolean, connectivity: ConnectivityState): boolean {
   return Boolean(fromCache) && connectivity !== "online";
@@ -91,25 +97,54 @@ export function shouldProbeHealth(params: {
 let snapshot: ConnectivitySnapshot = initialConnectivity(true);
 let initialized = false;
 let probeInFlight: Promise<boolean> | null = null;
+let unreachableTimer: number | undefined;
+let unreachableFailures = 0;
 const listeners = new Set<() => void>();
+
+function clearUnreachableTimer(): void {
+  if (unreachableTimer !== undefined && typeof window !== "undefined") {
+    window.clearTimeout(unreachableTimer);
+    unreachableTimer = undefined;
+  }
+}
+
+function scheduleUnreachableProbe(): void {
+  if (typeof window === "undefined" || snapshot.state !== "unreachable") return;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  if (unreachableTimer !== undefined) return;
+  const delay = unreachableProbeDelayMs(unreachableFailures);
+  unreachableTimer = window.setTimeout(() => {
+    unreachableTimer = undefined;
+    if (snapshot.state !== "unreachable") return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    void probeConnectivity(true);
+  }, delay);
+}
 
 function emit(): void {
   for (const listener of listeners) listener();
 }
 
 function setSnapshot(next: ConnectivitySnapshot, broadcast = true): void {
-  if (
-    next.state === snapshot.state &&
-    next.lastCheckedAt === snapshot.lastCheckedAt &&
-    next.lastProbeAt === snapshot.lastProbeAt
-  ) {
-    return;
+  const changed =
+    next.state !== snapshot.state ||
+    next.lastCheckedAt !== snapshot.lastCheckedAt ||
+    next.lastProbeAt !== snapshot.lastProbeAt;
+  if (changed) {
+    snapshot = next;
+    if (next.state === "online" || next.state === "offline") {
+      unreachableFailures = 0;
+      clearUnreachableTimer();
+    }
+    if (broadcast) {
+      broadcastStateMessage({ type: "CONNECTIVITY", state: next.state, ts: Date.now() });
+    }
+    emit();
   }
-  snapshot = next;
-  if (broadcast) {
-    broadcastStateMessage({ type: "CONNECTIVITY", state: next.state, ts: Date.now() });
+  if (snapshot.state === "unreachable") {
+    scheduleUnreachableProbe();
   }
-  emit();
 }
 
 function ensureInitialized(): void {
@@ -213,12 +248,15 @@ export async function probeConnectivity(force = false): Promise<boolean> {
           signal: controller.signal,
         });
         const ok = res.ok || res.status === 204;
+        if (!ok) unreachableFailures += 1;
+        else unreachableFailures = 0;
         setSnapshot(reduceConnectivity(snapshot, { type: ok ? "PROBE_OK" : "PROBE_FAIL", now: Date.now() }));
         return ok;
       } finally {
         window.clearTimeout(timer);
       }
     } catch {
+      unreachableFailures += 1;
       setSnapshot(reduceConnectivity(snapshot, { type: "PROBE_FAIL", now: Date.now() }));
       return false;
     } finally {

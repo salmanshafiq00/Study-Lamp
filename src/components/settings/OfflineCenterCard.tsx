@@ -42,6 +42,7 @@ import {
   getOfflineNoteStorageBytes,
   isMakeAllNotesOfflineEnabled,
   OFFLINE_NOTES_CHANGED_EVENT,
+  pruneUnpinnedOfflineData,
   removeAllOfflineNoteCopies,
   setMakeAllNotesOfflineEnabled,
 } from "@/lib/notes/drafts";
@@ -74,7 +75,7 @@ export function OfflineCenterCard() {
   const { user } = useAuth();
   const { state: connectivityState, isOnline } = useConnectivity();
   const pwa = usePwaInstall();
-  const { totalPending, hasPending, failedCount } = usePendingWrites();
+  const { totalPending, hasPending, attentionDraftCount, failedCount } = usePendingWrites();
   const { prefs, setPref } = useGeneralPrefs();
   const confirm = useConfirm();
 
@@ -199,7 +200,9 @@ export function OfflineCenterCard() {
     if (!checked) {
       setMakeAllNotesOfflineEnabled(uid, false);
       setMakeAllOn(false);
-      toast.info("Automatic note refresh turned off. Copies already on this device stay.");
+      await pruneUnpinnedOfflineData(uid);
+      await refresh();
+      toast.info("Turned off “Make all notes available offline”. Unpinned copies were removed; pinned notes and drafts remain.");
       return;
     }
     await handleMakeAllNotes();
@@ -389,11 +392,11 @@ export function OfflineCenterCard() {
           <div className="space-y-0.5">
             <p className="text-sm font-medium">Sync &amp; queued writes</p>
             <p className="text-muted-foreground">
-              {failedCount > 0
-                ? `${failedCount} failed · ${totalPending} pending`
+              {failedCount > 0 || attentionDraftCount > 0
+                ? `Needs attention (${failedCount + attentionDraftCount}) · ${totalPending} saved on this device`
                 : hasPending
-                  ? `${totalPending > 0 ? totalPending : "Some"} change(s) waiting to sync`
-                  : "All changes synced"}
+                  ? `Saved on this device (${totalPending > 0 ? totalPending : "pending sync"})`
+                  : "Saved"}
             </p>
           </div>
           {failedCount > 0 && (
@@ -441,7 +444,7 @@ export function OfflineCenterCard() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
             <p className="text-xs text-muted-foreground">
               {noteCount} note cop{noteCount === 1 ? "y" : "ies"} on this device · {formatMb(noteBytes)} used by offline notes.
-              Unsent drafts are never removed.
+              Unsent drafts are never removed. Note titles, tags, and short excerpts stay cached for the page list.
             </p>
             <Button
               type="button"

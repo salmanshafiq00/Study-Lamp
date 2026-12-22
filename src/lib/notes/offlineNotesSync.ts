@@ -2,7 +2,9 @@ import {
   getPinnedNoteIds,
   isMakeAllNotesOfflineEnabled,
   listOfflineBodyRevs,
+  OfflineStorageLimitError,
   setMakeAllNotesOfflineEnabled,
+  setNoteDownloading,
 } from "@/lib/notes/drafts";
 import { listPages, listPagesLocalFirst, loadBody, refreshOfflineBody } from "@/lib/notes/data";
 import { getConnectivityState } from "@/lib/offline/connectivity";
@@ -32,6 +34,7 @@ function yieldIdle(): Promise<void> {
 }
 
 function isQuotaError(err: unknown): boolean {
+  if (err instanceof OfflineStorageLimitError) return true;
   if (err instanceof DOMException && err.name === "QuotaExceededError") return true;
   return err instanceof Error && /quota/i.test(err.message);
 }
@@ -115,7 +118,10 @@ export async function runMakeAllNotesOffline(
       if (!refresh || !changedSince(page.updatedAt, refresh.since)) continue;
       // Refresh changed notes in the background instead of skipping them.
       try {
-        await refreshOfflineBody(uid, page.id, cachedRevs[page.id] ?? 0);
+        const status = await refreshOfflineBody(uid, page.id, cachedRevs[page.id] ?? 0);
+        if (status === "limit") {
+          return report(false, false, new OfflineStorageLimitError().message);
+        }
       } catch {
         // Skip individual refresh errors.
       }
@@ -128,11 +134,19 @@ export async function runMakeAllNotesOffline(
         return report(false, false, "Browser storage limit reached.");
       }
 
-      await loadBody(uid, page.id);
-      cachedSet.add(page.id);
-      ready++;
-      report(true);
+      setNoteDownloading(page.id, true);
+      try {
+        await loadBody(uid, page.id, { throwOnOfflineLimit: true });
+        cachedSet.add(page.id);
+        ready++;
+        report(true);
+      } finally {
+        setNoteDownloading(page.id, false);
+      }
     } catch (err: unknown) {
+      if (err instanceof OfflineStorageLimitError) {
+        return report(false, false, err.message);
+      }
       if (isQuotaError(err)) {
         return report(false, false, "Storage quota exceeded.");
       }
@@ -173,14 +187,19 @@ export async function runOfflineNotesBackgroundSync(uid: string): Promise<void> 
         for (const pageId of pinned) {
           if (getConnectivityState() !== "online") break;
           if (await storageNearlyFull()) break;
+          setNoteDownloading(pageId, true);
           try {
             if (!(pageId in cachedRevs)) {
-              await loadBody(uid, pageId);
+              await loadBody(uid, pageId, { throwOnOfflineLimit: true });
             } else if (refresh && changedSince(pages.get(pageId)?.updatedAt, refresh.since)) {
-              await refreshOfflineBody(uid, pageId, cachedRevs[pageId] ?? 0);
+              const status = await refreshOfflineBody(uid, pageId, cachedRevs[pageId] ?? 0);
+              if (status === "limit") break;
             }
-          } catch {
+          } catch (error) {
+            if (error instanceof OfflineStorageLimitError) break;
             // Skip individual errors; try again on next online/visibility change.
+          } finally {
+            setNoteDownloading(pageId, false);
           }
           await yieldIdle();
         }

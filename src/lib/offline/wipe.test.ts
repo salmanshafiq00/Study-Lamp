@@ -56,7 +56,7 @@ describe("offline wipe helpers", () => {
     assert.ok(errors[0].includes("noteKey"));
   });
 
-  it("skips drafts and pins only when requested", async () => {
+  it("skips drafts and pins only when requested, and runs clearNoteCaches on account-switch wipe (D6 / Q4)", async () => {
     const order: string[] = [];
     await runWipeSequence(
       { keepPins: true, keepDrafts: true, clearFirestore: false },
@@ -65,6 +65,7 @@ describe("offline wipe helpers", () => {
         clearNoteKey: () => { order.push("noteKey"); },
         clearLocalBlobs: async () => { order.push("blobs"); },
         deleteNoteDrafts: async () => { order.push("drafts"); },
+        clearNoteCaches: async () => { order.push("noteCaches"); },
         deletePins: async () => { order.push("pins"); },
         clearServiceWorkerUserCaches: async () => { order.push("swCaches"); },
         clearProfilesAndMeta: () => { order.push("profiles"); },
@@ -72,6 +73,23 @@ describe("offline wipe helpers", () => {
       },
     );
     assert.deepEqual(order, ["outbox", "noteKey", "blobs", "swCaches", "profiles"]);
+
+    const switchOrder: string[] = [];
+    await runWipeSequence(
+      { keepPins: false, keepDrafts: true, clearNoteCaches: true, clearFirestore: false },
+      {
+        clearOutbox: async () => { switchOrder.push("outbox"); },
+        clearNoteKey: () => { switchOrder.push("noteKey"); },
+        clearLocalBlobs: async () => { switchOrder.push("blobs"); },
+        deleteNoteDrafts: async () => { switchOrder.push("drafts"); },
+        clearNoteCaches: async () => { switchOrder.push("noteCaches"); },
+        deletePins: async () => { switchOrder.push("pins"); },
+        clearServiceWorkerUserCaches: async () => { switchOrder.push("swCaches"); },
+        clearProfilesAndMeta: () => { switchOrder.push("profiles"); },
+        clearFirestorePersistence: async () => { switchOrder.push("firestore"); },
+      },
+    );
+    assert.deepEqual(switchOrder, ["outbox", "noteKey", "blobs", "noteCaches", "pins", "swCaches", "profiles"]);
   });
 
   it("detects account mismatch and guards unsent entries on sign-out", () => {

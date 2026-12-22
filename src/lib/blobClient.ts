@@ -11,12 +11,29 @@ export type BlobKind = "annotations" | "doctext" | "transcript" | "backup" | "su
 export type SaveState = "saved" | "saving" | "offline";
 export interface SaveStatus { state: SaveState; code?: string }
 
-export interface LocalBlobRecord { id: string; kind: BlobKind; key: string; json: unknown; version: string | null; savedAt: number; dirty: boolean }
+export interface LocalBlobRecord {
+  id: string;
+  kind: BlobKind;
+  key: string;
+  json: unknown;
+  version: string | null;
+  bodyVersion?: string | null;
+  savedAt: number;
+  dirty: boolean;
+}
 export interface LocalBlobStore {
   get(id: string): Promise<LocalBlobRecord | undefined>;
   put(record: LocalBlobRecord): Promise<void>;
+  delete?(id: string): Promise<void>;
+  listAll?(): Promise<LocalBlobRecord[]>;
   clearAll(): Promise<void>;
   countDirty?: () => Promise<number>;
+}
+export interface ReadThroughOptions {
+  onUpdate?: (json: unknown) => void;
+  expectedVersion?: string | null;
+  /** When true, reads from Drive without persisting a local copy (used for unpinned notes). */
+  skipLocalSave?: boolean;
 }
 export interface RemoteResponse { status: number; body: unknown }
 
@@ -55,8 +72,24 @@ export function createBlobClient(deps: BlobClientDeps) {
   const idOf = (kind: BlobKind, key: string) => `${deps.uid}:${kind}:${key}`;
   const setStatus = (id: string, status: SaveStatus) => { statuses.set(id, status); listeners.forEach((listener) => listener(id, status)); };
 
-  async function saveLocal(kind: BlobKind, key: string, json: unknown, version: string | null, dirty: boolean) {
-    await deps.local.put({ id: idOf(kind, key), kind, key, json, version, savedAt: now(), dirty });
+  async function saveLocal(
+    kind: BlobKind,
+    key: string,
+    json: unknown,
+    version: string | null,
+    dirty: boolean,
+    bodyVersion?: string | null,
+  ) {
+    await deps.local.put({
+      id: idOf(kind, key),
+      kind,
+      key,
+      json,
+      version,
+      ...(bodyVersion !== undefined ? { bodyVersion } : {}),
+      savedAt: now(),
+      dirty,
+    });
   }
 
   function persisterFor(kind: BlobKind, key: string): Persister<unknown> {
@@ -112,18 +145,41 @@ export function createBlobClient(deps: BlobClientDeps) {
   }
 
   return {
-    async readThrough(kind: BlobKind, key: string, onUpdate?: (json: unknown) => void): Promise<ReadResult> {
+    async readThrough(
+      kind: BlobKind,
+      key: string,
+      onUpdateOrOptions?: ((json: unknown) => void) | ReadThroughOptions,
+    ): Promise<ReadResult> {
+      const options: ReadThroughOptions =
+        typeof onUpdateOrOptions === "function" ? { onUpdate: onUpdateOrOptions } : (onUpdateOrOptions ?? {});
+      const { onUpdate, expectedVersion, skipLocalSave } = options;
       const local = await deps.local.get(idOf(kind, key)).catch(() => undefined);
-      if (local) {
-        if (local.dirty) void persisterFor(kind, key).update(local.json); // unsent work from a previous session
-        else if (now() - local.savedAt > staleAfterMs) void revalidate(kind, key, local, onUpdate);
+      const versionMatches =
+        expectedVersion === undefined ||
+        expectedVersion === null ||
+        (local?.bodyVersion ?? null) === expectedVersion;
+      if (local && (local.dirty || versionMatches)) {
+        if (local.dirty && kind !== "page") {
+          void persisterFor(kind, key).update(local.json); // unsent work from a previous session
+        } else if (!local.dirty && now() - local.savedAt > staleAfterMs) {
+          void revalidate(kind, key, local, onUpdate);
+        }
         return { source: "local", json: local.json };
       }
       try {
         const response = await deps.request("GET", kind, key);
         if (response.status === 200) {
           const body = (response.body as { json?: unknown; version?: unknown } | null) ?? {};
-          await saveLocal(kind, key, body.json ?? null, typeof body.version === "string" ? body.version : null, false);
+          if (!skipLocalSave) {
+            await saveLocal(
+              kind,
+              key,
+              body.json ?? null,
+              typeof body.version === "string" ? body.version : null,
+              false,
+              expectedVersion,
+            );
+          }
           return { source: "remote", json: body.json ?? null };
         }
         if (response.status === 404) return { source: "none", json: null };
@@ -131,6 +187,28 @@ export function createBlobClient(deps: BlobClientDeps) {
       } catch {
         return { source: "error", json: null, code: "network" };
       }
+    },
+
+    /** Direct remote upload without creating a dirty auto-retrying local blob (D4). */
+    async putRemote(
+      kind: BlobKind,
+      key: string,
+      json: unknown,
+      bodyVersion?: string | null,
+    ): Promise<{ ok: true; version: string | null } | { ok: false; status: number; code: string }> {
+      let response: RemoteResponse;
+      try {
+        response = await deps.request("PUT", kind, key, JSON.stringify(json));
+      } catch {
+        return { ok: false, status: 0, code: "network" };
+      }
+      if (response.status >= 200 && response.status < 300) {
+        const remoteVersion = (response.body as { version?: unknown } | null)?.version;
+        const version = typeof remoteVersion === "string" ? remoteVersion : null;
+        await saveLocal(kind, key, json, version, false, bodyVersion);
+        return { ok: true, version };
+      }
+      return { ok: false, status: response.status, code: codeOf(response) };
     },
 
     /** Reads the server copy, bypassing the local IndexedDB cache (used by background draft sync). */
@@ -162,14 +240,15 @@ export function createBlobClient(deps: BlobClientDeps) {
     flush: (kind: BlobKind, key: string) => persisterFor(kind, key).flush(),
     async flushAll(): Promise<void> { await Promise.all([...persisters.values()].map((persister) => persister.flush())); },
 
-    /** Trashes the remote blob and clears the local copy (used when a page is permanently deleted). */
+    /** Trashes the remote blob and clears the local copy (used when a page is permanently deleted or superseded). */
     async deleteRemote(kind: BlobKind, key: string): Promise<void> {
       const id = idOf(kind, key);
       persisters.get(id)?.dispose();
       persisters.delete(id);
       statuses.delete(id);
       fallbacks.delete(id);
-      await saveLocal(kind, key, null, null, false);
+      if (deps.local.delete) await deps.local.delete(id).catch(() => {});
+      else await saveLocal(kind, key, null, null, false);
       try {
         await deps.request("DELETE", kind, key);
       } catch {
@@ -185,6 +264,27 @@ export function createBlobClient(deps: BlobClientDeps) {
       persisters.clear(); statuses.clear(); fallbacks.clear();
       await deps.local.clearAll();
     },
+
+    /** Deletes clean `"page"` blobs whose page ID is not in `keepPageIds`. Never touches dirty blobs. */
+    async clearCleanPageBlobsExcept(keepPageIds: ReadonlySet<string>): Promise<number> {
+      if (!deps.local.listAll || !deps.local.delete) return 0;
+      const prefix = `${deps.uid}:page:`;
+      const records = await deps.local.listAll().catch(() => [] as LocalBlobRecord[]);
+      let removed = 0;
+      for (const record of records) {
+        if (record.kind !== "page" || record.dirty || !record.id.startsWith(prefix)) continue;
+        const pageKeep =
+          keepPageIds.has(record.key) ||
+          Array.from(keepPageIds).some((pid) => record.key === pid || record.key.startsWith(`${pid}_`));
+        if (pageKeep) continue;
+        persisters.get(record.id)?.dispose();
+        persisters.delete(record.id);
+        statuses.delete(record.id);
+        await deps.local.delete(record.id).catch(() => {});
+        removed += 1;
+      }
+      return removed;
+    },
   };
 }
 
@@ -196,6 +296,8 @@ export function createMemoryBlobStore(): LocalBlobStore {
   return {
     async get(id) { return records.get(id); },
     async put(record) { records.set(record.id, record); },
+    async delete(id) { records.delete(id); },
+    async listAll() { return Array.from(records.values()); },
     async clearAll() { records.clear(); },
     async countDirty() {
       let n = 0;
@@ -226,6 +328,8 @@ export function createIndexedDbBlobStore(): LocalBlobStore {
   return {
     get: (id) => run("readonly", (store) => store.get(id) as IDBRequest<LocalBlobRecord | undefined>),
     put: async (record) => { await run("readwrite", (store) => store.put(record)); },
+    delete: async (id) => { await run("readwrite", (store) => store.delete(id)); },
+    listAll: () => run("readonly", (store) => store.getAll() as IDBRequest<LocalBlobRecord[]>),
     clearAll: async () => { await run("readwrite", (store) => store.clear()); },
     countDirty: async () => {
       try {

@@ -25,6 +25,7 @@ import { hasCompletedOnboarding, normalizeUserInterests } from "@/lib/userIntere
 import { shouldBlockUnverified } from "@/lib/emailVerification";
 import { clearLocalBlobs } from "@/lib/blobClientBrowser";
 import { clearNoteKey } from "@/lib/notes/keyCache";
+import { flushActiveEditors } from "@/lib/notes/drafts";
 import {
   cacheUserProfile,
   isAdminFromProfile,
@@ -34,6 +35,7 @@ import { isNetworkOrUnavailableError, readDoc } from "@/lib/firestore/readThroug
 import {
   collectPendingBreakdown,
   evaluateWipeGuard,
+  getAccountSwitchWarning,
   shouldKeepOfflineAfterSignout,
   waitForPendingBeforeWipe,
   wipeDeviceData,
@@ -118,6 +120,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const flowRef = React.useRef(0);
   // Monotonic token to ignore stale async auth sync completions when auth state changes again.
   const authRunRef = React.useRef(0);
+  const confirmRef = React.useRef(confirm);
+  React.useEffect(() => {
+    confirmRef.current = confirm;
+  }, [confirm]);
   // Bumped when user.reload() changes emailVerified in place (the User object is mutated, not replaced).
   const [, setVerifiedTick] = React.useState(0);
   // Gated on the explicit "finished or skipped" flag, not on "has interests" —
@@ -152,11 +158,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // O9: never keep a previous account's offline data if a different account signs in.
-      await Promise.race([
-        wipeIfAccountChanged(fbUser.uid).catch(() => false),
-        new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 4_000)),
-      ]);
+      // O9 / D6: wipe caches if another account signed in, preserving encrypted drafts in normal mode.
+      // Never race a timeout that could delete drafts after sign-in proceeds.
+      const switchWarning = await getAccountSwitchWarning(fbUser.uid).catch(() => null);
+      if (switchWarning) {
+        const ok = await confirmRef.current({
+          title: "Unsent drafts on this shared device",
+          description: `Another account has ${switchWarning.draftCount} unsent note draft${switchWarning.draftCount === 1 ? "" : "s"} on this shared device. Signing in will wipe them.`,
+          confirmLabel: "Wipe and continue",
+          cancelLabel: "Cancel sign-in",
+          tone: "danger",
+        });
+        if (!isActiveRun()) return;
+        if (!ok) {
+          await fbSignOut(auth).catch(() => {});
+          return;
+        }
+      }
+      await wipeIfAccountChanged(fbUser.uid).catch(() => false);
       if (!isActiveRun()) return;
 
       try {
@@ -339,6 +358,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const keepOffline = shouldKeepOfflineAfterSignout();
     if (!keepOffline) {
       const uid = auth.currentUser?.uid;
+      await flushActiveEditors().catch(() => {});
       let breakdown = await collectPendingBreakdown(uid);
       let decision = evaluateWipeGuard(breakdown, {
         isOnline: getConnectivityState() === "online",

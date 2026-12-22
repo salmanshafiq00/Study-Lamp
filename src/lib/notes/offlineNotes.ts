@@ -1,26 +1,15 @@
 /**
- * Pure helpers for offline Note caching, eviction, revision conflict handling,
- * ?new=1 shortcut parsing, and offline search/sync deduplication (Step O5 / P5).
+ * Pure helpers for offline Note availability, revision conflict handling,
+ * ?new=1 shortcut parsing, and offline search/sync deduplication (Step O5 / P5 / v17).
  */
 
-export const AUTO_CACHE_NOTES_LIMIT = 30;
-
-export interface CachedNoteEntry {
-  pageId: string;
-  savedAt: number;
-  pinned?: boolean;
-}
-
-export function selectNotesToEvict(
-  entries: CachedNoteEntry[],
-  limit = AUTO_CACHE_NOTES_LIMIT,
-): string[] {
-  const pinned = entries.filter((e) => e.pinned);
-  const unpinned = entries
-    .filter((e) => !e.pinned)
-    .sort((a, b) => b.savedAt - a.savedAt);
-  const keepBudget = Math.max(0, limit - pinned.length);
-  return unpinned.slice(keepBudget).map((e) => e.pageId);
+/**
+ * Single source of truth for which notes may be stored offline on this device.
+ * Only pinned notes or notes covered by "Make all notes available offline"
+ * are persisted to offline storage.
+ */
+export function isOfflineAllowed(params: { pinned: boolean; makeAllEnabled: boolean }): boolean {
+  return params.pinned || params.makeAllEnabled;
 }
 
 export type NoteConflictOutcome = "ok" | "use-server" | "conflict";

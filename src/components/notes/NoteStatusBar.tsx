@@ -8,13 +8,24 @@ import type { SaveStatus } from "@/lib/notes/saveController";
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
   saved: "Saved",
-  dirty: "Unsaved changes",
-  saving: "Saving…",
-  offline: "Offline — will retry",
-  conflict: "Changed elsewhere",
-  error: "Couldn't save — will retry",
-  "local-only": "Not saved to the cloud",
-  device: "Saved on this device, will sync",
+  dirty: "Saved on this device",
+  saving: "Saved on this device",
+  offline: "Saved on this device",
+  conflict: "Needs attention",
+  error: "Needs attention",
+  "local-only": "Needs attention",
+  device: "Saved on this device",
+};
+
+const STATUS_DETAIL: Record<SaveStatus, string> = {
+  saved: "All changes saved to your account",
+  dirty: "Changes saved on this device, syncing shortly",
+  saving: "Saving changes to your account",
+  offline: "Offline — saved on this device, will sync when connected",
+  conflict: "Changed elsewhere — review conflict options above",
+  error: "Could not reach your account yet — retry or check Sync status",
+  "local-only": "Needs your choice before saving to the cloud",
+  device: "Saved on this device, waiting to confirm",
 };
 
 /** Live word count for the page header. */
@@ -64,11 +75,13 @@ function useMinuteNow(): number | null {
 export function NoteStatusBar({
   editor,
   status,
+  hasAttention = false,
   storageInDrive = false,
   lastEditedAt = null,
 }: {
   editor: Editor;
   status: SaveStatus;
+  hasAttention?: boolean;
   storageInDrive?: boolean;
   lastEditedAt?: number | null;
 }) {
@@ -94,6 +107,13 @@ export function NoteStatusBar({
     ? new Date(lastEditedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
     : undefined;
 
+  const effectiveLabel = hasAttention && status === "saved" ? "Needs attention" : STATUS_TEXT[status];
+  const effectiveDetail =
+    hasAttention && status === "saved"
+      ? "An earlier draft on this device could not be read"
+      : STATUS_DETAIL[status];
+  const isAttention = effectiveLabel === "Needs attention";
+
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-3 py-1 text-[11px] text-muted-foreground">
       <AppTooltip label={storageLabel}>
@@ -111,9 +131,14 @@ export function NoteStatusBar({
       <span>
         {characters} {characters === 1 ? "character" : "characters"}
       </span>
-      <span className="ml-auto" role="status">
-        {STATUS_TEXT[status]}
-      </span>
+      <AppTooltip label={effectiveDetail}>
+        <span
+          className={isAttention ? "ml-auto font-medium text-destructive" : "ml-auto"}
+          role="status"
+        >
+          {effectiveLabel}
+        </span>
+      </AppTooltip>
       {lastEditedAt !== null && (
         <AppTooltip label={editedTitle}>
           <span>

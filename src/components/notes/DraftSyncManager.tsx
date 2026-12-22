@@ -4,7 +4,7 @@ import * as React from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { getConnectivityState, subscribeConnectivity } from "@/lib/offline/connectivity";
 import { FIRESTORE_SETTLED_EVENT } from "@/lib/firestore/offlineWrite";
-import { syncPendingDrafts } from "@/lib/notes/draftSync";
+import { resetDraftSyncBackoff, syncPendingDrafts } from "@/lib/notes/draftSync";
 
 /**
  * Runs the background draft sender on app start, when connectivity returns to
@@ -18,21 +18,22 @@ export function DraftSyncManager() {
   React.useEffect(() => {
     if (!uid) return;
     let cancelled = false;
-    const run = () => {
+    const run = (resetBackoff = false) => {
       if (cancelled) return;
       if (getConnectivityState() !== "online") return;
+      if (resetBackoff) resetDraftSyncBackoff(uid);
       void syncPendingDrafts(uid);
     };
 
     run();
 
     const unsubscribe = subscribeConnectivity(() => {
-      if (getConnectivityState() === "online") run();
+      if (getConnectivityState() === "online") run(true);
     });
     const onVisibility = () => {
       if (document.visibilityState === "visible") run();
     };
-    const onOnline = () => run();
+    const onOnline = () => run(true);
     const onFlush = () => run();
 
     document.addEventListener("visibilitychange", onVisibility);

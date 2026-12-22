@@ -203,14 +203,20 @@ export async function hasFirestorePendingWritesNow(probeTimeoutMs = 150): Promis
   }
 }
 
-export async function waitForFirestorePendingWrites(maxWaitMs = 10_000): Promise<boolean> {
+export async function waitForFirestorePendingWrites(
+  maxWaitMs = 10_000,
+  options?: { notifySettled?: boolean },
+): Promise<boolean> {
   if (typeof window === "undefined") return true;
+  const wasPending = firestoreBooleanPending || pendingCount > 0;
   let timer: number | undefined;
   try {
     return await Promise.race([
       waitForPendingWrites(db).then(() => {
         setBooleanPending(false);
-        notifyQueuesSettled();
+        if (options?.notifySettled !== false && wasPending) {
+          notifyQueuesSettled();
+        }
         return true;
       }),
       new Promise<boolean>((resolve) => {

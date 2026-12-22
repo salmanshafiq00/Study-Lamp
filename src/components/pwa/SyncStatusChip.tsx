@@ -6,12 +6,15 @@ import {
   AlertTriangle,
   CheckCircle2,
   CloudOff,
+  Download,
   ExternalLink,
+  FilePlus2,
   FileText,
   Loader2,
   RefreshCw,
   Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,9 +38,16 @@ import {
   type FailedEntry,
   type OutboxEntry,
 } from "@/lib/offline/outbox";
-import { clearDraftByKey, isNoteOpenInTab, listDrafts } from "@/lib/notes/drafts";
+import {
+  clearDraftByKey,
+  isNoteOpenInTab,
+  listDrafts,
+  listUnreadableDrafts,
+  type DraftAttentionState,
+} from "@/lib/notes/drafts";
 import { decryptMetaFields, getPage } from "@/lib/notes/data";
-import { syncPendingDrafts } from "@/lib/notes/draftSync";
+import { resolveBlockedDraft, retryPendingDrafts } from "@/lib/notes/draftSync";
+import { downloadNoteExport } from "@/lib/notes/exportNote";
 import { flushLocalBlobs } from "@/lib/blobClientBrowser";
 import { clearAllUnsyncedIds, getUnsyncedIdsSnapshot } from "@/lib/offline/syncIds";
 
@@ -49,14 +59,23 @@ interface DraftInspectorItem {
   stashed: boolean;
   openInTab: boolean;
   savedAt: number;
+  unreadable: boolean;
+  json?: unknown;
+  attention?: DraftAttentionState;
 }
 
 function describeDraftReason(item: DraftInspectorItem): string {
+  if (item.unreadable) {
+    return "Could not decrypt this draft on this device. You can discard it once you no longer need it.";
+  }
+  if (item.attention) {
+    return item.attention.message;
+  }
   if (item.pageStatus === "trashed") {
-    return "Note is in Trash — open Trash to restore or discard these offline edits.";
+    return "Note is in Trash — restore as a new note, export, or discard.";
   }
   if (item.pageStatus === "gone") {
-    return "Original note was deleted — kept on this device until restored or discarded.";
+    return "Original note was deleted — restore as a new note, export, or discard.";
   }
   if (item.openInTab) {
     return "Waiting while this note is open in the editor.";
@@ -69,7 +88,14 @@ function describeDraftReason(item: DraftInspectorItem): string {
 
 export function SyncStatusChip() {
   const { state, isOffline, probe } = useConnectivity();
-  const { firestorePending, firestoreBooleanPending, outboxPending, draftPending, failedCount } = usePendingWrites();
+  const {
+    firestorePending,
+    firestoreBooleanPending,
+    outboxPending,
+    draftPending,
+    attentionDraftCount,
+    failedCount,
+  } = usePendingWrites();
   const { user } = useAuth();
   const confirm = useConfirm();
   const [open, setOpen] = React.useState(false);
@@ -83,32 +109,38 @@ export function SyncStatusChip() {
   const uid = user?.uid ?? null;
 
   const fetchDetails = React.useCallback(async () => {
-    const [failed, outbox, drafts] = await Promise.all([
+    const [failed, outbox, drafts, unreadable] = await Promise.all([
       listFailed(),
       listOutbox(),
       uid ? listDrafts(uid) : Promise.resolve([]),
+      uid ? listUnreadableDrafts(uid) : Promise.resolve([]),
     ]);
 
-    const enrichedDrafts = await Promise.all(
-      drafts.map(async (draft): Promise<DraftInspectorItem> => {
-        let title = "Untitled";
-        let pageStatus: DraftInspectorItem["pageStatus"] = "gone";
-        if (uid) {
-          const page = await getPage(uid, draft.pageId).catch(() => null);
-          if (page) {
-            pageStatus =
-              page.status === "trashed"
-                ? "trashed"
-                : page.status === "archived"
-                  ? "archived"
-                  : "active";
-            try {
-              title = (await decryptMetaFields(uid, draft.pageId, page)).title.trim() || "Untitled";
-            } catch {
-              title = "Untitled";
-            }
+    const resolveMeta = async (pageId: string) => {
+      let title = "Untitled";
+      let pageStatus: DraftInspectorItem["pageStatus"] = "gone";
+      if (uid) {
+        const page = await getPage(uid, pageId).catch(() => null);
+        if (page) {
+          pageStatus =
+            page.status === "trashed"
+              ? "trashed"
+              : page.status === "archived"
+                ? "archived"
+                : "active";
+          try {
+            title = (await decryptMetaFields(uid, pageId, page)).title.trim() || "Untitled";
+          } catch {
+            title = "Untitled";
           }
         }
+      }
+      return { title, pageStatus };
+    };
+
+    const enrichedDrafts = await Promise.all([
+      ...drafts.map(async (draft): Promise<DraftInspectorItem> => {
+        const { title, pageStatus } = await resolveMeta(draft.pageId);
         return {
           draftKey: draft.draftKey,
           pageId: draft.pageId,
@@ -117,9 +149,32 @@ export function SyncStatusChip() {
           stashed: draft.stashed,
           openInTab: uid ? isNoteOpenInTab(uid, draft.pageId) : false,
           savedAt: draft.savedAt,
+          unreadable: false,
+          json: draft.json,
+          attention: draft.attention,
         };
       }),
-    );
+      ...unreadable.map(async (entry): Promise<DraftInspectorItem> => {
+        const { title, pageStatus } = await resolveMeta(entry.pageId);
+        return {
+          draftKey: entry.draftKey,
+          pageId: entry.pageId,
+          title,
+          pageStatus,
+          stashed: entry.stashed,
+          openInTab: uid ? isNoteOpenInTab(uid, entry.pageId) : false,
+          savedAt: entry.savedAt,
+          unreadable: true,
+        };
+      }),
+    ]);
+
+    enrichedDrafts.sort((a, b) => {
+      const aAttn = Boolean(a.attention || a.unreadable || a.pageStatus === "trashed" || a.pageStatus === "gone");
+      const bAttn = Boolean(b.attention || b.unreadable || b.pageStatus === "trashed" || b.pageStatus === "gone");
+      if (aAttn !== bAttn) return aAttn ? -1 : 1;
+      return b.savedAt - a.savedAt;
+    });
 
     return {
       failed,
@@ -152,13 +207,14 @@ export function SyncStatusChip() {
     };
   }, [open, failedCount, outboxPending, draftPending, firestorePending, firestoreBooleanPending, fetchDetails]);
 
+  const totalAttention = failedCount + attentionDraftCount;
   const display = derivePendingState(
     {
       firestoreCount: firestorePending,
       firestoreBooleanPending,
       outboxCount: outboxPending,
       draftCount: draftPending,
-      failedCount,
+      failedCount: totalAttention,
     },
     state,
   );
@@ -177,7 +233,7 @@ export function SyncStatusChip() {
       await Promise.allSettled([
         flushLocalBlobs(),
         flushOutbox({ getToken, currentUid: uid ?? undefined, force: true }),
-        uid ? syncPendingDrafts(uid) : Promise.resolve(),
+        uid ? retryPendingDrafts(uid) : Promise.resolve(),
         waitForFirestorePendingWrites(3_000),
       ]);
       await loadDetails();
@@ -189,7 +245,7 @@ export function SyncStatusChip() {
   let tone = "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300";
   let icon: React.ReactNode = <CloudOff className="h-3.5 w-3.5 shrink-0" aria-hidden />;
 
-  if (display.mode === "failed") {
+  if (display.mode === "failed" || totalAttention > 0) {
     tone = "border-destructive/40 bg-destructive/10 text-destructive";
     icon = <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />;
   } else if (display.mode === "syncing") {
@@ -200,7 +256,18 @@ export function SyncStatusChip() {
     icon = <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />;
   }
 
-  const pillLabel = display.mode === "idle" ? "Synced" : display.label;
+  const pillLabel =
+    totalAttention > 0 || display.mode === "failed"
+      ? "Needs attention"
+      : display.mode === "idle"
+        ? "Saved"
+        : "Saved on this device";
+  const pillTitle =
+    totalAttention > 0 || display.mode === "failed"
+      ? `Needs attention (${totalAttention})`
+      : display.mode === "idle"
+        ? "Saved"
+        : `${pillLabel} (${display.label})`;
   const hasAnythingPending =
     failedItems.length > 0 ||
     outboxItems.length > 0 ||
@@ -216,8 +283,8 @@ export function SyncStatusChip() {
           if (isOffline) void probe(true);
           setOpen(true);
         }}
-        title={pillLabel}
-        aria-label={pillLabel}
+        title={pillTitle}
+        aria-label={pillTitle}
         className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors sm:px-2.5 ${tone}`}
       >
         {icon}
@@ -225,27 +292,27 @@ export function SyncStatusChip() {
         {display.mode !== "idle" && display.mode !== "failed" && display.count !== null && display.count > 0 && (
           <span className="inline sm:hidden">{display.count}</span>
         )}
-        {display.mode === "failed" && <span className="inline sm:hidden">{display.count}</span>}
+        {(display.mode === "failed" || totalAttention > 0) && (
+          <span className="inline sm:hidden">{totalAttention}</span>
+        )}
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {display.mode === "failed"
-                ? "Sync issues"
-                : display.mode === "offline"
-                  ? "Offline changes"
-                  : display.mode === "idle"
-                    ? "All changes synced"
-                    : "Syncing changes"}
+              {totalAttention > 0 || display.mode === "failed"
+                ? "Needs attention"
+                : display.mode === "idle"
+                  ? "Saved"
+                  : "Saved on this device"}
             </DialogTitle>
             <DialogDescription>
-              {display.mode === "failed"
-                ? "These changes could not be saved. You can retry them or discard them."
+              {totalAttention > 0 || display.mode === "failed"
+                ? "Some changes could not sync automatically. Review each item below to retry, save a copy, export, or discard."
                 : display.mode === "idle"
                   ? "All local changes have reached your account."
-                  : "Items saved on this device waiting to sync to your account."}
+                  : "Changes are encrypted on this device and will sync automatically when connected."}
             </DialogDescription>
           </DialogHeader>
 
@@ -337,17 +404,110 @@ export function SyncStatusChip() {
               <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">Note drafts ({draftItems.length})</p>
                 <ul className="space-y-2">
-                  {draftItems.map((item) => (
-                    <li key={item.draftKey} className="rounded-md border border-border p-3 text-sm">
-                      <div className="flex items-start justify-between gap-2">
+                  {draftItems.map((item) => {
+                    const isBlocked = Boolean(
+                      item.attention ||
+                        item.unreadable ||
+                        item.pageStatus === "trashed" ||
+                        item.pageStatus === "gone",
+                    );
+                    const isBusy = busyId === item.draftKey;
+                    return (
+                      <li
+                        key={item.draftKey}
+                        className={`rounded-md border p-3 text-sm ${
+                          isBlocked ? "border-destructive/40 bg-destructive/5" : "border-border"
+                        }`}
+                      >
                         <div className="min-w-0">
-                          <p className="flex items-center gap-1.5 truncate font-medium">
-                            <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                            <span className="truncate">{item.title}</span>
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">{describeDraftReason(item)}</p>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="flex min-w-0 items-center gap-1.5 font-medium">
+                              <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                              <span className="truncate">{item.title}</span>
+                            </p>
+                            <span
+                              className={`shrink-0 text-[11px] font-medium ${
+                                isBlocked ? "text-destructive" : "text-muted-foreground"
+                              }`}
+                            >
+                              {isBlocked ? "Needs attention" : "Saved on this device"}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">{describeDraftReason(item)}</p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1">
+
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          {!item.unreadable && uid && (
+                            <>
+                              {item.attention?.reason === "drive-needed" ||
+                              item.attention?.reason === "drive-reconnect" ? (
+                                <Button type="button" variant="outline" size="sm" asChild>
+                                  <Link href="/settings/google#drive" onClick={() => setOpen(false)}>
+                                    <ExternalLink className="mr-1 h-3 w-3" /> Google Drive
+                                  </Link>
+                                </Button>
+                              ) : null}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={async () => {
+                                  setBusyId(item.draftKey);
+                                  try {
+                                    await resolveBlockedDraft(uid, item.pageId, item.draftKey, {
+                                      forceDrive: item.attention?.reason === "drive-needed",
+                                    });
+                                    await loadDetails();
+                                  } finally {
+                                    setBusyId(null);
+                                  }
+                                }}
+                              >
+                                <RefreshCw className="mr-1 h-3 w-3" /> Retry
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={async () => {
+                                  setBusyId(item.draftKey);
+                                  try {
+                                    const res = await resolveBlockedDraft(uid, item.pageId, item.draftKey, {
+                                      asNewNote: true,
+                                    });
+                                    if (res === "copied") toast.success("Saved as a new note");
+                                    await loadDetails();
+                                  } finally {
+                                    setBusyId(null);
+                                  }
+                                }}
+                              >
+                                <FilePlus2 className="mr-1 h-3 w-3" /> Save as new note
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  try {
+                                    const exported = downloadNoteExport("markdown", item.json, {
+                                      pageId: item.pageId,
+                                      title: item.title,
+                                      tags: [],
+                                    });
+                                    toast.success(`Exported ${exported.filename}`);
+                                  } catch {
+                                    toast.error("Could not export this draft.");
+                                  }
+                                }}
+                              >
+                                <Download className="mr-1 h-3 w-3" /> Export
+                              </Button>
+                            </>
+                          )}
                           {(item.pageStatus === "active" || item.pageStatus === "archived") && (
                             <Button type="button" variant="outline" size="sm" asChild>
                               <Link href={`/notes/${encodeURIComponent(item.pageId)}`} onClick={() => setOpen(false)}>
@@ -358,9 +518,10 @@ export function SyncStatusChip() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
                             aria-label="Discard note draft"
-                            disabled={busyId === item.draftKey}
+                            disabled={isBusy}
                             onClick={async () => {
                               const ok = await confirm({
                                 title: "Discard local note draft?",
@@ -378,12 +539,12 @@ export function SyncStatusChip() {
                               }
                             }}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="mr-1 h-3 w-3" /> Discard
                           </Button>
                         </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}

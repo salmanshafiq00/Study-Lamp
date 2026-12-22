@@ -7,8 +7,8 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
-  getDocs,
+  getDocFromServer,
+  getDocsFromServer,
   limit,
   query,
   serverTimestamp,
@@ -150,8 +150,10 @@ export async function revokeNoteShare(shareId: string): Promise<void> {
   await deleteDoc(keyRef(shareId)).catch(() => {});
 }
 
+// X2: Read shares and share keys directly from the server so revoked or expired
+// shares cannot stay readable from Firestore's offline cache.
 export async function getNoteShare(shareId: string): Promise<NoteShareRecord | null> {
-  const snap = await getDoc(shareRef(shareId));
+  const snap = await getDocFromServer(shareRef(shareId));
   if (!snap.exists()) return null;
   return { id: snap.id, ...snap.data() } as NoteShareRecord;
 }
@@ -159,7 +161,7 @@ export async function getNoteShare(shareId: string): Promise<NoteShareRecord | n
 /** The share key of an invited (or own) share; null when this account may not read it. */
 export async function readNoteShareKey(shareId: string): Promise<string | null> {
   try {
-    const snap = await getDoc(keyRef(shareId));
+    const snap = await getDocFromServer(keyRef(shareId));
     const key: unknown = snap.exists() ? snap.data().key : null;
     return typeof key === "string" ? key : null;
   } catch {
@@ -168,7 +170,7 @@ export async function readNoteShareKey(shareId: string): Promise<string | null> 
 }
 
 async function withOwnerInfo(record: NoteShareRecord): Promise<OwnNoteShare | null> {
-  const snap = await getDoc(ownerRef(record.id));
+  const snap = await getDocFromServer(ownerRef(record.id));
   if (!snap.exists()) return null;
   const data = snap.data() as Partial<NoteShareOwnerInfo>;
   if (typeof data.key !== "string" || typeof data.sourcePageId !== "string") return null;
@@ -176,7 +178,7 @@ async function withOwnerInfo(record: NoteShareRecord): Promise<OwnNoteShare | nu
 }
 
 async function listOwnRecords(uid: string): Promise<NoteShareRecord[]> {
-  const snap = await getDocs(query(collection(db, COLLECTION), where("ownerUid", "==", uid), limit(100)));
+  const snap = await getDocsFromServer(query(collection(db, COLLECTION), where("ownerUid", "==", uid), limit(100)));
   return snap.docs.map((item) => ({ id: item.id, ...item.data() }) as NoteShareRecord);
 }
 
@@ -193,7 +195,7 @@ export async function findNoteShare(uid: string, pageId: string): Promise<OwnNot
 
 /** Active shares that list this verified email. */
 export async function listNoteSharesForEmail(email: string): Promise<NoteShareRecord[]> {
-  const snap = await getDocs(
+  const snap = await getDocsFromServer(
     query(collection(db, COLLECTION), where("recipientEmails", "array-contains", email.trim().toLowerCase()), limit(50)),
   );
   return snap.docs
