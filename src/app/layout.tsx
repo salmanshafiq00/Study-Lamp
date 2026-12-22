@@ -11,7 +11,7 @@ import { TourProvider } from "@/components/tour/TourProvider";
 import { ShortcutsProvider } from "@/components/shortcuts/ShortcutsProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ConfirmProvider } from "@/components/ui/confirm-provider";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { ScrollbarHover } from "@/components/layout/ScrollbarHover";
 import { PwaManager } from "@/components/pwa/PwaManager";
 import { DraftSyncManager } from "@/components/notes/DraftSyncManager";
@@ -71,7 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           <ShortcutsProvider>
                             {children}
                           </ShortcutsProvider>
-                          <Toaster richColors position="top-right" />
+                          <Toaster />
                         </TourProvider>
                       </AllVideosProvider>
                     </PlanProvider>

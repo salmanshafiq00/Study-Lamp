@@ -148,7 +148,10 @@
   --ring: 150 35% 55%;
 }
 
-* { @apply border-border; }
+* {
+  @apply border-border;
+  --tw-ring-offset-color: hsl(var(--background));
+}
 
 @layer base {
   :where(
@@ -574,3 +577,70 @@ body {
 .driver-popover.sl-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: hsl(var(--popover)); }
 .driver-popover.sl-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: hsl(var(--popover)); }
 .driver-popover.sl-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: hsl(var(--popover)); }
+
+/* ── Toasts (Sonner) ────────────────────────────────────────────────────────
+   Align Sonner tokens with Study Lamp's warm-paper / deep-pine / brass theme
+   in both light and dark modes. */
+.sl-toaster[data-sonner-toaster] {
+  font-family: var(--font-study-sans), var(--font-bn), ui-sans-serif, system-ui, sans-serif;
+  --border-radius: var(--radius);
+}
+
+.sl-toaster[data-sonner-toaster][data-theme='light'] {
+  --normal-bg: hsl(var(--popover));
+  --normal-bg-hover: hsl(var(--secondary));
+  --normal-border: hsl(var(--border));
+  --normal-border-hover: hsl(var(--border));
+  --normal-text: hsl(var(--popover-foreground));
+
+  --success-bg: hsl(152 38% 95%);
+  --success-border: hsl(152 32% 80%);
+  --success-text: hsl(154 45% 22%);
+
+  --info-bg: hsl(160 22% 96%);
+  --info-border: hsl(160 18% 82%);
+  --info-text: hsl(160 40% 20%);
+
+  --warning-bg: hsl(40 65% 95%);
+  --warning-border: hsl(38 55% 76%);
+  --warning-text: hsl(32 68% 26%);
+
+  --error-bg: hsl(8 65% 96%);
+  --error-border: hsl(8 55% 84%);
+  --error-text: hsl(8 62% 34%);
+}
+
+.sl-toaster[data-sonner-toaster][data-theme='dark'] {
+  --normal-bg: hsl(var(--popover));
+  --normal-bg-hover: hsl(var(--secondary));
+  --normal-border: hsl(var(--border));
+  --normal-border-hover: hsl(var(--ring) / 0.5);
+  --normal-text: hsl(var(--popover-foreground));
+
+  --success-bg: hsl(156 26% 13%);
+  --success-border: hsl(152 30% 25%);
+  --success-text: hsl(150 48% 72%);
+
+  --info-bg: hsl(160 24% 12%);
+  --info-border: hsl(160 22% 24%);
+  --info-text: hsl(40 20% 92%);
+
+  --warning-bg: hsl(38 35% 13%);
+  --warning-border: hsl(38 50% 28%);
+  --warning-text: hsl(38 78% 70%);
+
+  --error-bg: hsl(8 36% 13%);
+  --error-border: hsl(8 48% 27%);
+  --error-text: hsl(8 75% 74%);
+}
+
+.sl-toaster [data-sonner-toast][data-styled='true'] {
+  padding: 0.75rem 1rem;
+  gap: 0.625rem;
+  box-shadow: 0 10px 28px -8px hsl(160 30% 5% / 0.28);
+}
+
+.sl-toaster [data-sonner-toast] [data-close-button].sl-toast-close {
+  border-color: inherit;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}

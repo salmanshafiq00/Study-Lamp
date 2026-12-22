@@ -212,7 +212,7 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
             <Button
               variant="ghost"
               size="icon"
-              className="relative"
+              className="relative data-[state=open]:bg-secondary"
               data-tour="header-bell"
               aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
             >

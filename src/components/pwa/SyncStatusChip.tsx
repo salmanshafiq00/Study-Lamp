@@ -93,6 +93,7 @@ export function SyncStatusChip() {
     firestoreBooleanPending,
     outboxPending,
     draftPending,
+    backgroundDraftPending,
     attentionDraftCount,
     failedCount,
   } = usePendingWrites();
@@ -213,14 +214,26 @@ export function SyncStatusChip() {
       firestoreCount: firestorePending,
       firestoreBooleanPending,
       outboxCount: outboxPending,
-      draftCount: draftPending,
+      draftCount: isOffline ? draftPending : backgroundDraftPending,
       failedCount: totalAttention,
     },
     state,
   );
 
-  // Hide cleanly when completely online, synced, and no errors (OD9), unless dialog is open.
-  if (display.mode === "idle" && !open) {
+  // Brief grace period before surfacing normal online background syncing in the global header
+  // so quick writes don't flicker while typing; offline and failed states show immediately.
+  const [syncingVisible, setSyncingVisible] = React.useState(false);
+  React.useEffect(() => {
+    if (display.mode !== "syncing") return;
+    const timer = window.setTimeout(() => setSyncingVisible(true), 2_000);
+    return () => {
+      window.clearTimeout(timer);
+      setSyncingVisible(false);
+    };
+  }, [display.mode]);
+
+  // Hide cleanly when idle, or during brief (<2s) online saves, unless inspector dialog is open.
+  if ((display.mode === "idle" || (display.mode === "syncing" && !syncingVisible)) && !open) {
     return null;
   }
 

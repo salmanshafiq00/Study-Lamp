@@ -3,10 +3,10 @@
 import * as React from "react";
 import { getDraftSummary, subscribeDrafts } from "@/lib/notes/drafts";
 
-const SERVER_SUMMARY = { total: 0, attention: 0 };
+const SERVER_SUMMARY = { total: 0, attention: 0, background: 0 };
 
-/** Live count of total and blocked ("Needs attention") encrypted note drafts for this user. */
-export function useDraftSummary(uid: string | null | undefined): { total: number; attention: number } {
+/** Live count of total, attention, and background (non-active-tab) encrypted note drafts for this user. */
+export function useDraftSummary(uid: string | null | undefined): { total: number; attention: number; background: number } {
   const [summary, setSummary] = React.useState(SERVER_SUMMARY);
 
   React.useEffect(() => {

@@ -488,13 +488,7 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
                   <CloudDownload className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden />
                 </span>
               </AppTooltip>
-            ) : (
-              <AppTooltip label={isOffline ? "Not available offline" : "Not downloaded"} side="top" disabled={dragging}>
-                <span aria-label={isOffline ? "Not available offline" : "Not downloaded"}>
-                  <CloudOff className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" aria-hidden />
-                </span>
-              </AppTooltip>
-            )}
+            ) : null}
           </div>
 
           <DropdownMenu>

@@ -16,7 +16,7 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Toggle theme">
+        <Button variant="ghost" size="icon" className="data-[state=open]:bg-secondary" aria-label="Toggle theme">
           {theme === "dark" ? <Moon /> : theme === "light" ? <Sun /> : <Monitor />}
         </Button>
       </DropdownMenuTrigger>

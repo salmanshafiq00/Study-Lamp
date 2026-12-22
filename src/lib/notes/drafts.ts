@@ -1252,16 +1252,21 @@ export async function countOfflineBodies(uid: string): Promise<number> {
   return (await listOfflineBodyIds(uid)).length;
 }
 
-export async function getDraftSummary(uid: string): Promise<{ total: number; attention: number }> {
+export async function getDraftSummary(uid: string): Promise<{ total: number; attention: number; background: number }> {
   const dbp = openDb();
-  if (!dbp) return { total: 0, attention: 0 };
+  if (!dbp) return { total: 0, attention: 0, background: 0 };
   try {
     const db = await dbp;
     const records = await readDraftRecords(db);
     const userRecords = records.filter((r) => r.uid === uid);
     reconcileDraftUnsyncedIds("note", new Set(userRecords.map((r) => r.pageId)));
     let attention = 0;
+    let background = 0;
     for (const record of userRecords) {
+      // Live drafts for a note actively open in this tab belong to the editor footer, not global header sync noise.
+      if (record.stashed === true || !isNoteOpenInTab(uid, record.pageId)) {
+        background += 1;
+      }
       if (record.attention) {
         attention += 1;
         continue;
@@ -1272,9 +1277,9 @@ export async function getDraftSummary(uid: string): Promise<{ total: number; att
         attention += 1;
       }
     }
-    return { total: userRecords.length, attention };
+    return { total: userRecords.length, attention, background };
   } catch {
-    return { total: 0, attention: 0 };
+    return { total: 0, attention: 0, background: 0 };
   }
 }
 

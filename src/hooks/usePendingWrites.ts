@@ -14,6 +14,7 @@ export function usePendingWrites(): {
   firestoreBooleanPending: boolean;
   outboxPending: number;
   draftPending: number;
+  backgroundDraftPending: number;
   attentionDraftCount: number;
   totalPending: number;
   hasPending: boolean;
@@ -32,12 +33,14 @@ export function usePendingWrites(): {
   );
   const draftSummary = useDraftSummary(user?.uid);
   const draftPending = draftSummary.total;
+  const backgroundDraftPending = draftSummary.background;
   const totalPending = firestoreState.count + outboxSnapshot.queued + draftPending;
   return {
     firestorePending: firestoreState.count,
     firestoreBooleanPending: firestoreState.booleanPending,
     outboxPending: outboxSnapshot.queued,
     draftPending,
+    backgroundDraftPending,
     attentionDraftCount: draftSummary.attention,
     totalPending,
     hasPending: totalPending > 0 || firestoreState.booleanPending,
