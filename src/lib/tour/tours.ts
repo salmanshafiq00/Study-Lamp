@@ -148,8 +148,8 @@ export const TOURS: Record<TourId, TourDef> = {
     id: "settings-ai",
     version: 1,
     label: "AI Connections tour",
-    route: "/settings/ai",
-    matches: (p) => p === "/settings/ai",
+    route: "/settings?section=ai-connections",
+    matches: (p) => p === "/settings" || p.startsWith("/settings?"),
     doneLabel: "Next: Interests →",
     next: "settings-interests",
     steps: [

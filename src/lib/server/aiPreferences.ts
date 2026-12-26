@@ -6,7 +6,18 @@ export interface AiPreferences {
   generatingLanguage: AiLanguage;
 }
 
-const defaults: AiPreferences = { speechToTextEnabled: false, generatingLanguage: "en" };
+const defaults: AiPreferences = { speechToTextEnabled: true, generatingLanguage: "en" };
+
+export function parseAiPreferences(settings: Record<string, unknown> | null | undefined): AiPreferences {
+  return {
+    speechToTextEnabled: typeof settings?.speechToTextEnabled === "boolean"
+      ? settings.speechToTextEnabled
+      : defaults.speechToTextEnabled,
+    generatingLanguage: isAiLanguage(settings?.generatingLanguage)
+      ? settings.generatingLanguage
+      : defaults.generatingLanguage,
+  };
+}
 
 export function isAiLanguage(value: unknown): value is AiLanguage {
   return value === "en" || value === "bn";
@@ -28,11 +39,8 @@ export async function resolveAiLanguage(
 
 export async function getAiPreferences(uid: string): Promise<AiPreferences> {
   const snap = await adminDb.collection("users").doc(uid).get();
-  const settings = snap.data()?.aiSettings;
-  return {
-    speechToTextEnabled: settings?.speechToTextEnabled === true,
-    generatingLanguage: isAiLanguage(settings?.generatingLanguage) ? settings.generatingLanguage : "en",
-  };
+  const settings = snap.data()?.aiSettings as Record<string, unknown> | undefined;
+  return parseAiPreferences(settings);
 }
 
 export async function updateAiPreferences(uid: string, input: Partial<AiPreferences>): Promise<AiPreferences> {

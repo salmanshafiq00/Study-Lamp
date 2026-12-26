@@ -90,7 +90,7 @@ export function WatchLayout({
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="-mt-2 mb-1.5 flex items-center justify-between gap-3 md:-mt-3 md:mb-2">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href={backHref}><ArrowLeft /> Back to playlist</Link>
         </Button>

@@ -47,7 +47,7 @@ describe("tour registry", () => {
     assert.equal(tourForPath("/playlists/import"), null);
     assert.equal(tourForPath("/playlists/abc/def")?.id, "watch");
     assert.equal(tourForPath("/goals")?.id, "goals");
-    assert.equal(tourForPath("/settings/ai")?.id, "settings-ai");
+    assert.equal(tourForPath("/settings")?.id, "settings-ai");
     assert.equal(tourForPath("/settings/interests")?.id, "settings-interests");
     assert.equal(tourForPath("/settings/categories"), null);
   });

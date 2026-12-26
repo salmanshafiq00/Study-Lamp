@@ -167,8 +167,13 @@ export function Sidebar({ mobileOpen, onClose, collapsed = false, onToggleCollap
             </button>
             {settingsOpen && (
               <div id="settings-navigation" className="ml-4 mt-1 flex flex-col gap-0.5 border-l border-border pl-2">
-                <SidebarLink href="/settings/general" label="General" icon={SlidersHorizontal} active={pathname.startsWith("/settings/general") || pathname === "/settings"} onClick={onClose} />
-                <SidebarLink href="/settings/ai" label="AI Connections" icon={Sparkles} active={pathname.startsWith("/settings/ai")} onClick={onClose} />
+                <SidebarLink
+                  href="/settings"
+                  label="General"
+                  icon={SlidersHorizontal}
+                  active={pathname === "/settings" || pathname.startsWith("/settings/general") || pathname.startsWith("/settings/ai")}
+                  onClick={onClose}
+                />
                 <SidebarLink href="/settings/interests" label="Interests" icon={Compass} active={pathname.startsWith("/settings/interests")} onClick={onClose} />
                 <SidebarLink href="/settings/categories" label="Categories" icon={FolderKanban} active={pathname.startsWith("/settings/categories")} onClick={onClose} />
                 <SidebarLink href="/settings/google" label="Google" icon={CalendarRange} active={pathname.startsWith("/settings/google") || pathname.startsWith("/settings/drive")} onClick={onClose} />

@@ -1,10 +1,5 @@
-import { redirect } from "next/navigation";
+import { UnifiedSettingsView } from "@/components/settings/UnifiedSettingsView";
 
-// Settings used to be one flat page mixing AI Connections and Interests
-// (unrelated state and UI sharing a single scroll area). It's now split
-// into separate routes, matching the existing /settings/categories and
-// /settings/tags convention. This keeps old links/bookmarks to /settings
-// working by sending them to the General page.
 export default function SettingsPage() {
-  redirect("/settings/general");
+  return <UnifiedSettingsView defaultGroupId="appearance" />;
 }

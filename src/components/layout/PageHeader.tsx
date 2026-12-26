@@ -28,17 +28,20 @@ interface PageHeaderProps {
   guideId?: string;
   /** Small inline extras beside the title: offline badge, tour chip, type badge. */
   badge?: React.ReactNode;
+  /** Optional control placed immediately before the title (after the mobile menu button). */
+  leading?: React.ReactNode;
   back?: { href: string; label: string };
   actions?: React.ReactNode;
   className?: string;
 }
 
 /** The one title row used by every page. */
-export function PageHeader({ title, info, guideId, badge, back, actions, className }: PageHeaderProps) {
+export function PageHeader({ title, info, guideId, badge, leading, back, actions, className }: PageHeaderProps) {
   return (
     <header className={cn("flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2", className)}>
       <div className="flex min-w-0 flex-1 basis-40 items-center gap-1.5">
         <MobileMenuButton className="-ml-1.5" />
+        {leading}
         {back && (
           <Button asChild variant="ghost" size="icon">
             <Link href={back.href} aria-label={back.label} title={back.label}><ArrowLeft /></Link>

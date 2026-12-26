@@ -4,17 +4,17 @@ import { describe, it } from "node:test";
 import { shouldUseGeminiTranscriptFallback } from "./transcriptFallbackPolicy";
 
 describe("shouldUseGeminiTranscriptFallback", () => {
-  it("runs only for Gemini with speech-to-text switched on", () => {
+  it("runs for Gemini when speech-to-text is enabled or unset (default on)", () => {
     assert.equal(shouldUseGeminiTranscriptFallback("gemini", true), true);
+    assert.equal(shouldUseGeminiTranscriptFallback("gemini", null), true);
+    assert.equal(shouldUseGeminiTranscriptFallback("gemini", undefined), true);
   });
 
-  it("does not run when the learner has not opted in", () => {
+  it("does not run when the learner explicitly switched it off", () => {
     assert.equal(shouldUseGeminiTranscriptFallback("gemini", false), false);
-    assert.equal(shouldUseGeminiTranscriptFallback("gemini", null), false);
-    assert.equal(shouldUseGeminiTranscriptFallback("gemini", undefined), false);
   });
 
-  it("never runs for other providers, even when opted in", () => {
+  it("never runs for other providers, even when enabled", () => {
     assert.equal(shouldUseGeminiTranscriptFallback("openai", true), false);
     assert.equal(shouldUseGeminiTranscriptFallback(null, true), false);
   });

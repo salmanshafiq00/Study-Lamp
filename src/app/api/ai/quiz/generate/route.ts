@@ -74,8 +74,8 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
   let transcriptFailureReason: TranscriptFailureReason | null = null;
   try {
     const preferredProvider = await getPreferredAiProvider(uid).catch(() => null);
-    // The Gemini audio fallback only runs when the learner switched on "Speech-to-text fallback".
-    const speechToTextEnabled = (await getAiPreferences(uid).catch(() => null))?.speechToTextEnabled === true;
+    // The Gemini audio fallback runs by default unless the learner switched off "Speech-to-text fallback".
+    const speechToTextEnabled = (await getAiPreferences(uid).catch(() => null))?.speechToTextEnabled ?? true;
     const result = await resolveTranscriptDetailed(
       { youtubeVideoId, manualTranscript },
       shouldUseGeminiTranscriptFallback(preferredProvider, speechToTextEnabled)

@@ -15,7 +15,7 @@ export const SIDEBAR_WARM_ROUTES = [
   "/roadmap",
   "/saved",
   "/capture",
-  "/settings/general",
+  "/settings",
 ];
 
 export const DYNAMIC_SHELL_WARM_ROUTES = [

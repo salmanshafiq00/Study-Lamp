@@ -107,6 +107,13 @@ const nextConfig = {
       { protocol: "https", hostname: "platform-lookaside.fbsbx.com" },
     ],
   },
+  async redirects() {
+    return [
+      { source: "/settings/general", destination: "/settings", permanent: false },
+      { source: "/settings/ai", destination: "/settings?section=ai-connections", permanent: false },
+      { source: "/settings/default-ai-connection", destination: "/admin/ai-settings", permanent: false },
+    ];
+  },
   async rewrites() {
     if (!firebaseProjectId) return [];
     const helper = `https://${firebaseProjectId}.firebaseapp.com/__`;
