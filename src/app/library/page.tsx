@@ -20,7 +20,7 @@ import { useThumbnailHealing } from "@/hooks/useThumbnailHealing";
 import { useIncrementalList } from "@/hooks/useIncrementalList";
 import type { ShareRecord, SortOption, VideoPlatform, VideoWithState } from "@/types";
 import { VIDEO_PLATFORMS } from "@/types";
-import { FilterX } from "lucide-react";
+import { FilterX, Search } from "lucide-react";
 import { OfflineCopyBadge } from "@/components/pwa/OfflineCopyBadge";
 import { getConnectivityState } from "@/lib/offline/connectivity";
 
@@ -115,8 +115,11 @@ function LibraryContent() {
           badge={<OfflineCopyBadge fromCache={fromCache} />}
         />
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
-          <div className="flex flex-col gap-2 md:flex-row">
-            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, creator, or playlist" className="flex-1" />
+          <div className="flex min-w-0 flex-col gap-2 md:flex-row">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, creator, or playlist" className="w-full pl-9" aria-label="Search title, creator, or playlist" />
+            </div>
             <Select value={sort} onValueChange={(value) => setSort(value as SortOption)}><SelectTrigger className="md:w-44"><SelectValue placeholder="Sort" /></SelectTrigger><SelectContent><SelectItem value="recently-added">Recently added</SelectItem><SelectItem value="title-asc">Title A-Z</SelectItem><SelectItem value="title-desc">Title Z-A</SelectItem><SelectItem value="progress">Progress</SelectItem><SelectItem value="duration">Duration</SelectItem></SelectContent></Select>
           </div>
           <div className="flex flex-wrap items-center gap-2">

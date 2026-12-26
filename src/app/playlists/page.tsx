@@ -217,11 +217,11 @@ function MyPlaylistsContent() {
         {/* Toolbar: search + sort stay visible; the rest lives in one Filters popover. */}
         <div className="space-y-3">
           <div className="flex flex-col gap-2 md:flex-row md:items-center">
-            <div className="relative flex-1" data-tour="pl-search">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
-              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title or description" className="pl-9" aria-label="Search playlists" />
+            <div className="relative min-w-0 flex-1" data-tour="pl-search">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title or description" className="w-full pl-9" aria-label="Search playlists" />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="gap-2" data-tour="pl-filters">

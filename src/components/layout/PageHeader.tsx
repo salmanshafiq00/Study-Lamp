@@ -8,14 +8,14 @@ import { PageInfo } from "@/components/shared/PageInfo";
 import { cn } from "@/lib/utils";
 import { MobileMenuButton } from "./MobileMenuButton";
 
-const WIDTHS = { narrow: "max-w-xl", form: "max-w-3xl", content: "max-w-6xl", full: "max-w-none" } as const;
+const WIDTHS = { narrow: "max-w-xl", form: "max-w-3xl", content: "max-w-6xl", full: "max-w-[87.5rem]" } as const;
 
-/** Body wrapper. Always left aligned, so every page title starts at the same x. */
+/** Centered body wrapper that keeps page content aligned across routes. */
 export function Page({
   width = "content", className, children, ...props
 }: React.HTMLAttributes<HTMLDivElement> & { width?: keyof typeof WIDTHS }) {
   return (
-    <div className={cn("page-enter w-full min-w-0 space-y-3", WIDTHS[width], className)} {...props}>
+    <div className={cn("page-enter mx-auto w-full min-w-0 space-y-3", WIDTHS[width], className)} {...props}>
       {children}
     </div>
   );
