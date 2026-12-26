@@ -266,3 +266,18 @@ All of these are server-only in `firestore.rules`.
 | "The number of items to remove changed" | The count differs from what you confirmed. Review again and confirm the new number. |
 | "More than one connection has this sync turned on" | Keep Calendar (or Tasks) on for one account only. |
 
+
+## Drive Picker: popup and full page
+
+- Wide desktop screens use the popup Picker. Phones, iOS and small installed apps use Google's full-page Picker
+  (`trigger_onepick`) from Study Materials. Google's consent screen shows each time.
+- It reuses `/api/google/auth/callback`, so no new redirect URI is needed. The Google Picker API must stay enabled.
+- The popup Picker gets a `drive.file`-only token. If Google returns a wider one, Study Materials switches to the
+  full-page Picker. The video picker keeps the previous behaviour in that case.
+
+Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Picked a file, "Study Lamp can't open it" | Pick with the same Google account that is connected |
+| `redirect_uri_mismatch` | Add `https://<host>/api/google/auth/callback` to the OAuth client |

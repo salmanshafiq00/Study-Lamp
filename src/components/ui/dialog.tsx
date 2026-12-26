@@ -24,7 +24,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean }
->(({ className, children, hideClose = false, ...props }, ref) => {
+>(({ className, children, hideClose = false, onInteractOutside, ...props }, ref) => {
   React.useEffect(() => {
     return () => {
       // Defensive cleanup: Radix DismissableLayer can leave pointer-events: none on
@@ -50,6 +50,11 @@ const DialogContent = React.forwardRef<
           className
         )}
         {...props}
+        onInteractOutside={(event) => {
+          // The Google Picker is appended to <body>; using it must not close the dialog underneath.
+          if ((event.target as Element | null)?.closest?.(".picker-dialog, .picker-dialog-bg")) event.preventDefault();
+          onInteractOutside?.(event);
+        }}
       >
         {children}
         {!hideClose && (

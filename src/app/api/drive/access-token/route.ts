@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAccessTokenForConnection, DriveConnectionError } from "@/lib/server/driveConnections";
+import { getAccessTokenForConnection, getPickerAccessToken, DriveConnectionError } from "@/lib/server/driveConnections";
 import { logServerError } from "@/lib/server/logError";
 import { isValidDriveConnectionId } from "@/lib/server/googleDrive";
 import { withAuthedRoute } from "@/lib/server/routeHelpers";
@@ -19,12 +19,20 @@ export const GET = withAuthedRoute(async ({ uid, req }) => {
   if (!isValidDriveConnectionId(connectionId)) return NextResponse.json({ error: "A valid connectionId is required." }, { status: 400 });
 
   try {
-    const accessToken = await getAccessTokenForConnection(uid, connectionId);
+    let accessToken = await getPickerAccessToken(uid, connectionId);
+    // The video picker has no full-page version yet, so if Google did not narrow the token it keeps the
+    // previous behaviour. Study Materials never receives the wider token.
+    if (!accessToken && req.nextUrl.searchParams.get("fallback") === "full") {
+      accessToken = await getAccessTokenForConnection(uid, connectionId);
+    }
+    if (!accessToken) {
+      return NextResponse.json({ error: "Opening Google's full-page file picker instead.", code: "use_redirect" }, { status: 409 });
+    }
     // The Picker's App ID must be the Google Cloud project NUMBER that owns the OAuth client that minted
     // this token. That number is the digits before the first "-" in the client id, so derive it here
     // instead of relying on the Firebase sender id (which differs when the OAuth client lives in another project).
     const appId = pickerAppIdFromClientId(getGoogleClient()?.clientId);
-    return NextResponse.json({ accessToken, appId });
+    return NextResponse.json({ accessToken, appId }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     if (err instanceof DriveConnectionError) {
       return NextResponse.json({ error: err.message }, { status: err.code === "not_found" ? 404 : 409 });

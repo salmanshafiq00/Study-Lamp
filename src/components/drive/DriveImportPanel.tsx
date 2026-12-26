@@ -8,10 +8,10 @@ import { Progress } from "@/components/ui/progress";
 import { DrivePickerButton, openFolderChildrenPicker, type DrivePickerSelection } from "@/components/drive/DrivePickerButton";
 import type { DrivePickerKind } from "@/lib/driveMime";
 import {
-  listDriveConnections, importDriveFile, importDriveFiles, importDriveFolder,
+  listDriveConnections, importDriveFile, importDriveFolder,
   startDriveUploadSession, uploadFileToDrive, type DriveImportTarget,
 } from "@/lib/driveClient";
-import { summarizeBulkImport } from "@/lib/driveImportSummary";
+import { runDriveFileImport } from "@/lib/driveImportFlow";
 import type { DriveConnectionSummary } from "@/types";
 import { toast } from "sonner";
 import { UploadCloud } from "lucide-react";
@@ -29,10 +29,17 @@ export function DriveImportPanel({
   accept,
   allowFolders = true,
   kinds,
+  redirectTab,
+  onPickerOpen,
+  onPickerDismiss,
 }: {
   /** Target playlist for a picked/uploaded *video*. Documents ignore this. */
   playlistId?: string;
   onImported: () => void;
+  /** Passed through to DrivePickerButton. */
+  redirectTab?: string;
+  onPickerOpen?: () => void;
+  onPickerDismiss?: () => void;
   /** Restricts the upload <input>'s file picker. `kinds` also applies the
    *  corresponding MIME filter to the Google Picker views. */
   accept?: string;
@@ -49,20 +56,26 @@ export function DriveImportPanel({
   const [busy, setBusy] = React.useState(false);
   const [uploadPct, setUploadPct] = React.useState<number | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [loadError, setLoadError] = React.useState(false);
+  const [reload, setReload] = React.useState(0);
 
   React.useEffect(() => {
     (async () => {
       if (!user) return;
+      setLoadingConnections(true);
+      setLoadError(false);
       try {
         const idToken = await user.getIdToken();
         const list = (await listDriveConnections(idToken)).filter((c) => c.status !== "invalid");
         setConnections(list);
         if (list[0]) setConnectionId(list[0].id);
+      } catch {
+        setLoadError(true);
       } finally {
         setLoadingConnections(false);
       }
     })();
-  }, [user]);
+  }, [user, reload]);
 
   /** Where picked FILES go: documents for Study Materials, else the given playlist, else Unsorted. */
   function fileTarget(): DriveImportTarget {
@@ -73,10 +86,7 @@ export function DriveImportPanel({
 
   async function importFilesInOneRequest(idToken: string, fileIds: string[], target: DriveImportTarget) {
     if (!connectionId || fileIds.length === 0) return;
-    const result = await importDriveFiles(idToken, { connectionId, fileIds, target });
-    const message = summarizeBulkImport(result);
-    if (result.addedVideos + result.addedDocuments > 0) toast.success(message);
-    else toast.info(message);
+    await runDriveFileImport(idToken, { connectionId, fileIds, target });
   }
 
   async function handlePicked(selections: DrivePickerSelection[] | DrivePickerSelection) {
@@ -154,6 +164,15 @@ export function DriveImportPanel({
 
   if (loadingConnections) return <p className="text-sm text-muted-foreground">Loading your Google Drive connections…</p>;
 
+  if (loadError) {
+    return (
+      <div className="space-y-2 rounded-md border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+        <p>Couldn&apos;t load your Google connections.</p>
+        <Button type="button" variant="outline" size="sm" onClick={() => setReload((n) => n + 1)}>Try again</Button>
+      </div>
+    );
+  }
+
   if (connections.length === 0) {
     return (
       <div className="space-y-2 rounded-md border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
@@ -183,6 +202,9 @@ export function DriveImportPanel({
           <DrivePickerButton
             connectionId={connectionId}
             onPicked={handlePicked}
+            redirectTab={redirectTab}
+            onOpen={onPickerOpen}
+            onDismiss={onPickerDismiss}
             label="Pick from Drive"
             allowFolders={allowFolders}
             kinds={kinds ?? (allowFolders ? ["video"] : ["pdf", "gdoc", "gsheet", "docx", "xlsx"])}

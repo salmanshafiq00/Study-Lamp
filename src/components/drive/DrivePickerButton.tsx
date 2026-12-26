@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { getDrivePickerAuth } from "@/lib/driveClient";
+import { getDrivePickerAuth, startRedirectPicker } from "@/lib/driveClient";
+import { shouldUseRedirectPicker } from "@/lib/drivePickerFlow";
+import { isPwaStandalone } from "@/lib/pwa";
 import { Button } from "@/components/ui/button";
 import { FolderOpen } from "lucide-react";
 import { toast } from "sonner";
@@ -23,14 +25,22 @@ function loadPickerScripts(): Promise<void> {
   if (window.google?.picker) return Promise.resolve();
   if (scriptsLoadingPromise) return scriptsLoadingPromise;
 
-  scriptsLoadingPromise = new Promise((resolve, reject) => {
+  const loading = new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://apis.google.com/js/api.js";
     script.onload = () => {
       window.gapi.load("picker", { callback: () => resolve(), onerror: reject });
     };
-    script.onerror = () => reject(new Error("Failed to load Google's Picker script."));
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Couldn't load Google's file picker. Check your connection and try again."));
+    };
     document.body.appendChild(script);
+  });
+  // A failed load must not stay cached, or every later attempt fails until a page reload.
+  scriptsLoadingPromise = loading.catch((error) => {
+    scriptsLoadingPromise = null;
+    throw error;
   });
   return scriptsLoadingPromise;
 }
@@ -77,18 +87,62 @@ export function DrivePickerButton({
   allowFolders = true,
   label = "Pick from Drive",
   kinds = ["video"],
+  redirectTab,
+  onOpen,
+  onDismiss,
 }: {
   connectionId: string;
   onPicked: (selections: DrivePickerSelection[]) => void;
   allowFolders?: boolean;
   label?: string;
   kinds?: DrivePickerKind[];
+  /** Set (Study Materials only) to allow the full-page Picker on phones and installed apps. */
+  redirectTab?: string;
+  /** The Picker is about to show / was closed without a choice. */
+  onOpen?: () => void;
+  onDismiss?: () => void;
 }) {
   const { user } = useAuth();
   const [opening, setOpening] = React.useState(false);
 
+  function prefersRedirect(): boolean {
+    return Boolean(redirectTab) && shouldUseRedirectPicker({
+      userAgent: navigator.userAgent,
+      maxTouchPoints: navigator.maxTouchPoints,
+      viewportWidth: window.innerWidth,
+      standalone: isPwaStandalone(navigator, window.matchMedia),
+    });
+  }
+
+  // Preload so the popup opens at once. Failures are reported on click.
+  React.useEffect(() => {
+    void loadPickerScripts().catch(() => undefined);
+  }, []);
+
+  // Coming back with the browser's Back button can restore this page with the button still busy.
+  React.useEffect(() => {
+    const reset = () => setOpening(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  async function goToFullPagePicker() {
+    if (!user || !redirectTab) return;
+    window.location.assign(await startRedirectPicker(await user.getIdToken(), { connectionId, tab: redirectTab }));
+  }
+
   async function openPicker() {
     if (!user) return;
+    if (prefersRedirect()) {
+      setOpening(true);
+      try {
+        await goToFullPagePicker(); // the page navigates away; keep the button busy
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : "Couldn't open the Google Drive picker.");
+        setOpening(false);
+      }
+      return;
+    }
     const config = getPickerConfig();
     if (!config) return;
     const { apiKey, fallbackAppId, overrideAppId } = config;
@@ -96,7 +150,7 @@ export function DrivePickerButton({
     setOpening(true);
     try {
       const idToken = await user.getIdToken();
-      const [auth] = await Promise.all([getDrivePickerAuth(idToken, connectionId), loadPickerScripts()]);
+      const [auth] = await Promise.all([getDrivePickerAuth(idToken, connectionId, !redirectTab), loadPickerScripts()]);
       const accessToken = auth.accessToken;
       const appId = overrideAppId ?? auth.appId ?? fallbackAppId;
       logPickerAppId(appId, overrideAppId ? "env override" : auth.appId ? "Drive OAuth client" : "Firebase sender id");
@@ -113,6 +167,12 @@ export function DrivePickerButton({
         return view;
       });
 
+      let picker: { setVisible: (visible: boolean) => void; dispose?: () => void } | null = null;
+      const close = () => {
+        picker?.setVisible(false);
+        picker?.dispose?.();
+      };
+
       const builder = new google.picker.PickerBuilder()
         .setAppId(appId)
         .setOAuthToken(accessToken)
@@ -128,6 +188,7 @@ export function DrivePickerButton({
         .setCallback((data: any) => {
           if (data.action === google.picker.Action.PICKED) {
             const selected = Array.isArray(data.docs) ? data.docs : [];
+            close();
             if (selected.length === 0) return;
             onPicked(selected.map((doc: any) => ({
               id: doc.id,
@@ -135,6 +196,13 @@ export function DrivePickerButton({
               mimeType: doc.mimeType,
               isFolder: doc.mimeType === "application/vnd.google-apps.folder",
             })));
+          } else if (data.action === google.picker.Action.CANCEL) {
+            close();
+            onDismiss?.();
+          } else if (data.action === google.picker.Action.ERROR) {
+            close();
+            toast.error("Google's file picker reported an error. Please try again.");
+            onDismiss?.();
           }
         });
 
@@ -142,10 +210,15 @@ export function DrivePickerButton({
         builder.addView(view);
       }
 
-      const picker = builder.build();
-      picker.setVisible(true);
-    } catch (error: any) {
-      toast.error(error?.message || "Couldn't open the Google Drive picker.");
+      picker = builder.build();
+      onOpen?.();
+      picker!.setVisible(true);
+    } catch (error: unknown) {
+      if (redirectTab && (error as { code?: unknown })?.code === "use_redirect") {
+        await goToFullPagePicker().catch(() => toast.error("Couldn't open the Google Drive picker."));
+        return;
+      }
+      toast.error(error instanceof Error ? error.message : "Couldn't open the Google Drive picker.");
     } finally {
       setOpening(false);
     }
@@ -174,7 +247,7 @@ export async function openFolderChildrenPicker(options: {
 }): Promise<void> {
   const config = getPickerConfig();
   if (!config) return;
-  const [auth] = await Promise.all([getDrivePickerAuth(options.idToken, options.connectionId), loadPickerScripts()]);
+  const [auth] = await Promise.all([getDrivePickerAuth(options.idToken, options.connectionId, true), loadPickerScripts()]);
   const accessToken = auth.accessToken;
   const appId = config.overrideAppId ?? auth.appId ?? config.fallbackAppId;
 

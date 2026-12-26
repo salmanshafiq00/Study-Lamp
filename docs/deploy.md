@@ -162,3 +162,14 @@ Type errors such as "Cannot find module 'xlsx'" and "Parameter 'name' implicitly
 In the Google Cloud project: **APIs & Services -> Library** and enable **Google Calendar API**, **Google Tasks API**,
 **Google Docs API** and **Google Sheets API** (plus Drive API for Drive). Calendar, Tasks and Drive all use the same OAuth
 client; Docs and Sheets write-back uses the Drive connection (`drive.file`). See `docs/google-workspace.md`.
+
+## Sign-in in the installed app (same-host auth helper)
+
+For **each** host, set `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` to that host at build time, then:
+
+1. Firebase console, Authentication, Settings, Authorized domains: add the host.
+2. Google Cloud console, the OAuth client Firebase Auth uses: add redirect URI `https://<host>/__/auth/handler`.
+3. Deploy, then test Google sign-in in a browser and in the installed app.
+
+Do step 2 **before** changing the variable, or Google sign-in fails with `redirect_uri_mismatch`.
+While the variable points elsewhere, the app uses popup sign-in. Keep preview deployments that way.

@@ -6,6 +6,9 @@ import {
   exchangeWorkspaceCode,
   getWorkspaceAccountEmail,
 } from "@/lib/server/googleWorkspaceAuth";
+import { PICKER_MAX_FILES, PICKER_NONCE_COOKIE, signPickedFiles, verifyPickerState, type PickerState } from "@/lib/server/drivePickerState";
+import { getStateSecret } from "@/lib/server/googleOAuthState";
+import { isValidDriveId } from "@/lib/server/googleDrive";
 import { upsertGoogleConnection } from "@/lib/server/googleConnections";
 import { OAUTH_ORIGIN_COOKIE, resolvePublicOrigin } from "@/lib/server/publicOrigin";
 import { checkRateLimit } from "@/lib/server/rateLimit";
@@ -27,6 +30,38 @@ function redirectAndClearNonce(settingsUrl: URL): NextResponse {
   return response;
 }
 
+/**
+ * Return leg of the full-page Drive Picker. The code is exchanged so Google records the per-file grant, and the
+ * tokens are then dropped: the stored connection is never changed, and nothing is revoked (revoking would remove
+ * the whole grant).
+ */
+async function finishPicker(url: URL, origin: string, state: PickerState): Promise<NextResponse> {
+  const target = new URL("/study-materials", origin);
+  target.searchParams.set("type", state.tab);
+  const code = url.searchParams.get("code");
+  const fileIds = (url.searchParams.get("picked_file_ids") ?? "").split(",").filter(isValidDriveId).slice(0, PICKER_MAX_FILES);
+  const secret = getStateSecret();
+
+  if (url.searchParams.get("error")) target.searchParams.set("picker", "cancelled");
+  else if (!code || !secret) target.searchParams.set("picker", "failed");
+  else if (fileIds.length === 0) target.searchParams.set("picker", "empty");
+  else if (!checkRateLimit(state.uid, { scope: "google:picker-callback", preset: "authSensitive" })) target.searchParams.set("picker", "failed");
+  else {
+    try {
+      await exchangeWorkspaceCode(code, origin);
+      target.searchParams.set("picked", signPickedFiles(secret, { uid: state.uid, connectionId: state.connectionId, fileIds }));
+    } catch {
+      target.searchParams.set("picker", "failed");
+    }
+  }
+
+  const response = NextResponse.redirect(target);
+  for (const name of [PICKER_NONCE_COOKIE, OAUTH_ORIGIN_COOKIE]) {
+    response.cookies.set(name, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/google/auth", maxAge: 0 });
+  }
+  return response;
+}
+
 // Step 2 of the Workspace OAuth flow: Google redirects the user's browser here
 // (no Authorization header — a plain top-level navigation). The signed `state`
 // plus the sl_google_nonce cookie tie it back to a Study Lamp user.
@@ -42,6 +77,10 @@ export async function GET(request: NextRequest) {
   }
 
   const url = new URL(request.url);
+  const pickerSecret = getStateSecret();
+  const pickerNonce = request.cookies.get(PICKER_NONCE_COOKIE)?.value ?? null;
+  const pickerState = pickerSecret ? verifyPickerState(pickerSecret, url.searchParams.get("state") ?? "", pickerNonce) : null;
+  if (pickerState) return finishPicker(url, origin, pickerState);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const errorParam = url.searchParams.get("error");

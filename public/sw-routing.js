@@ -93,6 +93,7 @@
       pathname.startsWith("/api/") ||
       pathname === "/api" ||
       pathname.startsWith("/__/auth") ||
+      pathname.startsWith("/__/firebase") ||
       hostname.includes("firebase") ||
       hostname.includes("googleapis.com") ||
       hostname.includes("accounts.google.com") ||
@@ -315,7 +316,7 @@
       if (typeof raw !== "string") continue;
       const trimmed = raw.trim();
       if (!trimmed.startsWith("/") || trimmed.startsWith("//")) continue;
-      if (trimmed.startsWith("/api/") || trimmed === "/api" || trimmed.startsWith("/__/auth")) continue;
+      if (trimmed.startsWith("/api/") || trimmed === "/api" || trimmed.startsWith("/__/auth") || trimmed.startsWith("/__/firebase")) continue;
       const clean = trimmed.split("#")[0];
       if (!clean || seen.has(clean)) continue;
       seen.add(clean);

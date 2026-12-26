@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { withDriveAccessToken, DriveConnectionError } from "@/lib/server/driveConnections";
 import { logServerError } from "@/lib/server/logError";
 import { getFileMetadata, isValidDriveConnectionId, isValidDriveId, type DriveFileMeta } from "@/lib/server/googleDrive";
@@ -119,13 +119,14 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
     const freshVideos = videos.filter((video) => !existingVideoIds.has(video.id));
     const freshDocuments = documents.filter(({ file }) => !existingDocumentIds.has(file.id));
 
-    // Thumbnails for new items only (concurrency 5, stored server-side). Never fails the import.
-    await fetchAndSaveDriveThumbnails(
+    // Thumbnails for new items are fetched after the response, so the user isn't kept waiting. A card that asks
+    // for one first is served by the thumbnail route, which fetches it on demand.
+    after(() => fetchAndSaveDriveThumbnails(
       uid,
       connectionId,
       [...freshVideos, ...freshDocuments.map(({ file }) => file)].map((file) => ({ fileId: file.id, thumbnailLink: file.thumbnailLink })),
       (operation) => withDriveAccessToken(uid, connectionId, operation),
-    );
+    ).then(() => undefined).catch((error: unknown) => logServerError("Deferred thumbnail fetch failed", error)));
 
     let addedVideos = 0;
     let duplicates = requestDuplicates + (videos.length - freshVideos.length) + (documents.length - freshDocuments.length);

@@ -46,6 +46,7 @@ import { useConfirm } from "@/components/ui/confirm-provider";
 import type { UserProfile } from "@/types";
 import { isPwaStandalone, mapAuthErrorCode } from "@/lib/pwa";
 import { toast } from "sonner";
+import { chooseSignInMethod } from "@/lib/drivePickerFlow";
 
 interface AuthContextValue {
   user: User | null;
@@ -333,7 +334,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loginWithGoogle = React.useCallback(async () => {
     const provider = new GoogleAuthProvider();
     try {
-      if (isPwaStandalone(navigator, window.matchMedia)) {
+      const method = chooseSignInMethod({
+        standalone: isPwaStandalone(navigator, window.matchMedia),
+        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+        host: window.location.host,
+      });
+      if (method === "redirect") {
         await signInWithRedirect(auth, provider);
       } else {
         await signInWithPopup(auth, provider);

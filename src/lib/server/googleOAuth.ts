@@ -112,7 +112,9 @@ export async function exchangeCode(
 export async function refreshToken(
   refreshTokenValue: string,
   client: GoogleOAuthClient,
-): Promise<{ accessToken: string; expiresIn: number }> {
+  /** Asks for a narrower token than the grant (RFC 6749 section 6). Always check the returned `scope`. */
+  narrowScope?: string,
+): Promise<{ accessToken: string; expiresIn: number; scope?: string }> {
   const response = await fetch(TOKEN_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -121,13 +123,14 @@ export async function refreshToken(
       client_id: client.clientId,
       client_secret: client.clientSecret,
       grant_type: "refresh_token",
+      ...(narrowScope ? { scope: narrowScope } : {}),
     }),
   });
   if (!response.ok) {
     throw new GoogleOAuthError(`Google token refresh failed (${response.status}).`, response.status);
   }
   const data = (await response.json()) as GoogleTokenResponse;
-  return { accessToken: data.access_token, expiresIn: data.expires_in };
+  return { accessToken: data.access_token, expiresIn: data.expires_in, ...(narrowScope ? { scope: data.scope } : {}) };
 }
 
 /** Best-effort revoke: a network failure here must never block removing the

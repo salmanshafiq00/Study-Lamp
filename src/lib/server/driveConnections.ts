@@ -2,7 +2,9 @@ import admin from "firebase-admin";
 import { adminDb } from "@/lib/server/firebase-admin";
 import { encryptApiKey, decryptApiKey } from "@/lib/server/aiEncryption";
 import { refreshAccessToken, revokeToken } from "@/lib/server/googleDrive";
-import { isGoogleAuthInvalid } from "@/lib/server/googleOAuth";
+import { isGoogleAuthInvalid, refreshToken } from "@/lib/server/googleOAuth";
+import { getGoogleClient } from "@/lib/server/googleClientConfig";
+import { DRIVE_FILE_SCOPE, isDriveFileOnlyScope } from "@/lib/drivePickerFlow";
 import { refreshWorkspaceAccessToken } from "@/lib/server/googleWorkspaceAuth";
 import {
   googleDocHasDrive,
@@ -247,6 +249,29 @@ export async function getAccessTokenForConnection(
       throw new DriveConnectionError("network", "Couldn't reach Google Drive. Try again in a moment.");
     }
   });
+}
+
+/**
+ * A drive.file-only token for the browser (the popup Picker). Never cached and never shared with server calls,
+ * whose token also carries any Calendar/Tasks grant. Returns null when Google did not narrow it: the caller
+ * must then send the browser to the full-page Picker instead of handing out the wider token.
+ */
+export async function getPickerAccessToken(uid: string, connectionId: string): Promise<string | null> {
+  const { data } = await loadTokenTarget(uid, connectionId, {});
+  if (data.status === "invalid") throw new DriveConnectionError("invalid", RECONNECT_MESSAGE);
+  const client = getGoogleClient();
+  if (!client) throw new DriveConnectionError("network", "Google Drive isn't configured on this deployment.");
+  try {
+    const result = await refreshToken(decryptApiKey(data.encryptedRefreshToken), { ...client, redirectPath: "" }, DRIVE_FILE_SCOPE);
+    return isDriveFileOnlyScope(result.scope) ? result.accessToken : null;
+  } catch (error: unknown) {
+    if (isGoogleAuthInvalid(error)) {
+      // A 400 can also mean "this scope was never granted": confirm with a normal refresh before marking.
+      await getAccessTokenForConnection(uid, connectionId);
+      return null;
+    }
+    throw new DriveConnectionError("network", "Couldn't reach Google Drive. Try again in a moment.");
+  }
 }
 
 export class DriveConnectionError extends Error {

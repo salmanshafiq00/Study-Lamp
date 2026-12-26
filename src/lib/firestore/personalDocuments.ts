@@ -2,6 +2,7 @@ import {
   collection, doc, getDoc, limit, orderBy, query,
   serverTimestamp, setDoc, updateDoc,
 } from "@/lib/firestore/instrumented";
+import { getDocsFromServer } from "firebase/firestore";
 import { readDocLocalFirst, readLocalFirst } from "@/lib/firestore/readThrough";
 import { db } from "@/lib/firebase";
 import {
@@ -31,6 +32,12 @@ export async function listPersonalDocumentsLocalFirst(
     onFresh ? (freshSnap) => onFresh(mapSnap(freshSnap)) : undefined,
   );
   return { documents: mapSnap(snap), fromCache };
+}
+
+/** Reads past the local cache: used right after a server-side import, which the cache cannot know about. */
+export async function listPersonalDocumentsFromServer(ownerId: string): Promise<PersonalDocument[]> {
+  const snap = await getDocsFromServer(query(documentsCol(ownerId), orderBy("createdAt", "desc"), limit(300)));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PersonalDocument, "id">) }));
 }
 
 export async function listPersonalDocuments(ownerId: string): Promise<PersonalDocument[]> {

@@ -644,3 +644,13 @@ body {
   border-color: inherit;
   transition: opacity 150ms ease, background-color 150ms ease;
 }
+
+/* Google Drive Picker: above app dialogs, and clickable while a modal dialog has pointer events off on <body>. */
+.picker-dialog-bg {
+  z-index: 10000 !important;
+  pointer-events: auto;
+}
+.picker-dialog {
+  z-index: 10001 !important;
+  pointer-events: auto;
+}

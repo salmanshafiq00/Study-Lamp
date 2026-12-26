@@ -22,6 +22,7 @@ import { DriveImportPanel } from "@/components/drive/DriveImportPanel";
 import { SearchableTagMultiSelect, SelectedTagChips, TagCategoryPicker } from "@/components/shared/TagCategoryPicker";
 import {
   deletePersonalDocument,
+  listPersonalDocumentsFromServer,
   listPersonalDocumentsLocalFirst,
   updatePersonalDocumentClassification,
 } from "@/lib/firestore/personalDocuments";
@@ -29,7 +30,8 @@ import { OfflineCopyBadge } from "@/components/pwa/OfflineCopyBadge";
 import { OfflineGuard } from "@/components/pwa/OfflineGuard";
 import { getConnectivityState } from "@/lib/offline/connectivity";
 import { listCategories, listTags } from "@/lib/firestore/categoriesTags";
-import { listDriveConnections } from "@/lib/driveClient";
+import { listDriveConnections, resolvePickedFiles } from "@/lib/driveClient";
+import { runDriveFileImport } from "@/lib/driveImportFlow";
 import { driveThumbnailMarker } from "@/lib/driveThumbnailMarker";
 import { useSignedDriveThumbnail } from "@/hooks/useSignedDriveThumbnail";
 import { countStudyMaterials, filterAndSortStudyMaterials } from "@/lib/documentFilters";
@@ -129,6 +131,57 @@ function StudyMaterialsContent() {
   }, [user]);
 
   React.useEffect(() => { void load(); }, [load]);
+
+  const [newIds, setNewIds] = React.useState<ReadonlySet<string>>(() => new Set());
+  const documentsRef = React.useRef(documents);
+  React.useEffect(() => { documentsRef.current = documents; }, [documents]);
+
+  // After an import: read from the server (the cache cannot know yet), drop filters that could hide the new
+  // file, and highlight it.
+  const showImported = React.useCallback(async () => {
+    if (!user) return;
+    setQuery("");
+    setCategoryId("");
+    setTagIds([]);
+    try {
+      const known = new Set(documentsRef.current.map((item) => item.id));
+      const fresh = await listPersonalDocumentsFromServer(user.uid);
+      setDocuments(fresh);
+      setFromCache(false);
+      setNewIds(new Set(fresh.filter((item) => !known.has(item.id)).map((item) => item.id)));
+    } catch {
+      toast.info("Imported. Reload the page if the file doesn't show yet.");
+    }
+  }, [user]);
+
+  // Return leg of the full-page Picker: /study-materials?picked=... (or ?picker=cancelled|empty|failed).
+  const picked = searchParams.get("picked");
+  const pickerStatus = searchParams.get("picker");
+  const handledReturn = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const key = picked ?? pickerStatus;
+    if (!user || !key || handledReturn.current === key) return;
+    handledReturn.current = key;
+    const params = new URLSearchParams(window.location.search);
+    params.delete("picked");
+    params.delete("picker");
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    if (pickerStatus) {
+      if (pickerStatus === "empty") toast.info("No file was selected.");
+      else if (pickerStatus === "failed") toast.error("Couldn't finish picking from Drive. Please try again.");
+      return;
+    }
+    void (async () => {
+      try {
+        const idToken = await user.getIdToken();
+        const selection = await resolvePickedFiles(idToken, key);
+        const added = await runDriveFileImport(idToken, { ...selection, target: { type: "documents" } });
+        if (added > 0) await showImported();
+      } catch (error: unknown) {
+        toast.error(errorMessage(error, "Import from Drive failed."));
+      }
+    })();
+  }, [user, picked, pickerStatus, pathname, router, showImported]);
 
   React.useEffect(() => {
     if (!user) return;
@@ -305,7 +358,7 @@ function StudyMaterialsContent() {
             ) : (
               <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "space-y-2"}>
                 {visibleDocuments.map((document) => (
-                  <Card key={document.id} className="group min-w-0 overflow-hidden">
+                  <Card key={document.id} className={`group min-w-0 overflow-hidden ${newIds.has(document.id) ? "ring-2 ring-primary" : ""}`}>
                     <CardContent className={viewMode === "grid" ? "p-0" : "flex min-w-0 items-center gap-4 p-3"}>
                       <DocumentThumbnail document={document} viewMode={viewMode} />
                       <div className={viewMode === "grid" ? "min-w-0 space-y-2 p-4" : "min-w-0 flex-1 space-y-1.5"}>
@@ -351,7 +404,10 @@ function StudyMaterialsContent() {
             kinds={importOptions.kinds}
             accept={importOptions.accept}
             allowFolders={false}
-            onImported={() => { setImportOpen(false); void load(); }}
+            redirectTab={activeType}
+            onPickerOpen={() => setImportOpen(false)}
+            onPickerDismiss={() => setImportOpen(true)}
+            onImported={() => { setImportOpen(false); void showImported(); }}
           />
         </DialogContent>
       </Dialog>

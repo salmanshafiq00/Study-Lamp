@@ -61,9 +61,30 @@ export async function getDriveAccessToken(idToken: string, connectionId: string)
   return (await getDrivePickerAuth(idToken, connectionId)).accessToken;
 }
 
+/** URL of Google's full-page Picker (phones and installed apps). */
+export async function startRedirectPicker(idToken: string, input: { connectionId: string; tab: string }): Promise<string> {
+  const res = await fetch("/api/google/picker/start", { method: "POST", headers: authHeaders(idToken, true), body: JSON.stringify(input) });
+  const data = await parseOrThrow(res);
+  if (typeof data.url !== "string" || !data.url.startsWith("https://accounts.google.com/")) {
+    throw new Error("Google returned an invalid picker address.");
+  }
+  return data.url;
+}
+
+export async function resolvePickedFiles(idToken: string, token: string): Promise<{ connectionId: string; fileIds: string[] }> {
+  const res = await fetch("/api/google/picker/resolve", { method: "POST", headers: authHeaders(idToken, true), body: JSON.stringify({ token }) });
+  const data = await parseOrThrow(res);
+  return { connectionId: data.connectionId, fileIds: data.fileIds };
+}
+
 /** Token plus the Google Cloud project number the Picker needs as its App ID (null when unknown). */
-export async function getDrivePickerAuth(idToken: string, connectionId: string): Promise<{ accessToken: string; appId: string | null }> {
-  const res = await fetch(`/api/drive/access-token?connectionId=${encodeURIComponent(connectionId)}`, { headers: authHeaders(idToken) });
+export async function getDrivePickerAuth(
+  idToken: string,
+  connectionId: string,
+  /** Only for pickers with no full-page version (videos). */
+  allowFullToken = false,
+): Promise<{ accessToken: string; appId: string | null }> {
+  const res = await fetch(`/api/drive/access-token?connectionId=${encodeURIComponent(connectionId)}${allowFullToken ? "&fallback=full" : ""}`, { headers: authHeaders(idToken) });
   const data = await parseOrThrow(res);
   return { accessToken: data.accessToken, appId: typeof data.appId === "string" ? data.appId : null };
 }

@@ -7,6 +7,10 @@ const enforceCsp = process.env.CSP_MODE === "enforce";
 const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
 const authDomainOrigin = authDomain ? `https://${authDomain}` : "";
 
+// Serves Firebase's sign-in helper from this app's own host, so redirect sign-in (installed PWA) survives
+// third-party storage blocking. Takes effect when NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is set to this host.
+const firebaseProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
 /**
  * Content-Security-Policy.
  * Shipped as REPORT-ONLY by default: violations are logged in the browser console, nothing is blocked.
@@ -103,10 +107,19 @@ const nextConfig = {
       { protocol: "https", hostname: "platform-lookaside.fbsbx.com" },
     ],
   },
+  async rewrites() {
+    if (!firebaseProjectId) return [];
+    const helper = `https://${firebaseProjectId}.firebaseapp.com/__`;
+    return [
+      { source: "/__/auth/:path*", destination: `${helper}/auth/:path*` },
+      { source: "/__/firebase/:path*", destination: `${helper}/firebase/:path*` },
+    ];
+  },
   async headers() {
     return [
       {
-        source: "/:path*",
+        // Not the proxied /__/ helper pages: this app's CSP would break Firebase's own scripts.
+        source: "/((?!__/).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
