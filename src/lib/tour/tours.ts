@@ -25,13 +25,6 @@ export const TOURS: Record<TourId, TourDef> = {
       },
       { target: "header-menu", mobileOnly: true, title: "Your menu", body: "Everything lives in this menu on a phone. We'll open it next.", side: "bottom", align: "start" },
       {
-        target: "header-save-video",
-        title: "Add any video",
-        body: "Paste a YouTube or Facebook link here. We keep it in a playlist and remember exactly where you stopped.",
-        side: "bottom",
-        align: "center",
-      },
-      {
         target: "nav-playlists",
         needs: "sidebar",
         title: "Playlists = your courses",
@@ -73,8 +66,9 @@ export const TOURS: Record<TourId, TourDef> = {
         target: "header-bell",
         title: "Nudges land here",
         body: "If you fall behind a goal, you'll get a notification here — no nagging elsewhere.",
-        side: "bottom",
+        side: "right",
         align: "end",
+        needs: "sidebar",
       },
       {
         target: "nav-settings",

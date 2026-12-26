@@ -61,7 +61,7 @@ export function StepPlaylistSuggestions({
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 px-2 text-xs"
+          className="px-2 text-xs"
           onClick={() => (open && results ? setOpen(false) : void load())}
           disabled={loading}
         >
@@ -95,10 +95,10 @@ export function StepPlaylistSuggestions({
                 >
                   {result.title}
                 </a>
-                <p className="truncate text-[11px] text-muted-foreground">{result.channelTitle}</p>
+                <p className="truncate text-xs text-muted-foreground">{result.channelTitle}</p>
                 <Link
                   href={`/playlists/import?url=${encodeURIComponent(result.playlistUrl)}`}
-                  className="mt-1 inline-block text-[11px] font-medium text-accent hover:underline"
+                  className="mt-1 inline-block text-xs font-medium text-accent hover:underline"
                   onClick={() => onPlaylistAdded?.({ id: result.playlistId, title: result.title })}
                 >
                   Add to my Playlists

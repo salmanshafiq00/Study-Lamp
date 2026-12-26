@@ -50,7 +50,7 @@ export function ProgressRing({
           className="text-primary transition-[stroke-dasharray] duration-300"
         />
       </svg>
-      <span className="absolute text-[10px] font-semibold tabular-nums">{Math.round(clamped)}%</span>
+      <span className="absolute text-xs font-semibold tabular-nums">{Math.round(clamped)}%</span>
     </span>
   );
 }

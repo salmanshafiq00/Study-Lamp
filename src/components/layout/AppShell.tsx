@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import { Sidebar } from "./Sidebar";
-import { Header } from "./Header";
+// The top header was replaced by the sidebar footer (SidebarFooter). Kept for reference:
+// import { Header } from "./Header";
+import { QuickActions } from "./QuickActions";
+import { MobileMenuButton } from "./MobileMenuButton";
 import { RouteProgressBar } from "./RouteProgressBar";
 import { AppChromeProvider, useAppChrome } from "./AppChromeContext";
 import { VerifyEmailBanner } from "@/components/auth/VerifyEmailBanner";
@@ -29,18 +32,19 @@ function subscribeCollapsed(onChange: () => void): () => void {
 }
 
 export function AppShell({
-  children, onSearch, focusMode = false, flush = false,
+  children, focusMode = false, flush = false,
 }: {
   children: React.ReactNode;
-  onSearch?: (q: string) => void;
-  /** Hides the sidebar and header (document reader focus mode). */
+  /** Hides the sidebar (document reader focus mode). */
   focusMode?: boolean;
   /** Full-bleed content with no padding and no page scroll; the page manages its own scrolling (Note). */
   flush?: boolean;
 }) {
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const openMenu = React.useCallback(() => setMobileOpen(true), []);
   return (
-    <AppChromeProvider initialFocus={focusMode}>
-      <AppShellInner onSearch={onSearch} focusMode={focusMode} flush={flush}>
+    <AppChromeProvider initialFocus={focusMode} onOpenMenu={openMenu}>
+      <AppShellInner mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} focusMode={focusMode} flush={flush}>
         {children}
       </AppShellInner>
     </AppChromeProvider>
@@ -48,14 +52,14 @@ export function AppShell({
 }
 
 function AppShellInner({
-  children, onSearch, focusMode, flush,
+  children, mobileOpen, setMobileOpen, focusMode, flush,
 }: {
   children: React.ReactNode;
-  onSearch?: (q: string) => void;
+  mobileOpen: boolean;
+  setMobileOpen: (open: boolean) => void;
   focusMode: boolean;
   flush: boolean;
 }) {
-  const [mobileOpen, setMobileOpen] = React.useState(false);
   const collapsed = React.useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
   const { focusMode: requestedFocus } = useAppChrome();
   const chromeHidden = focusMode || requestedFocus;
@@ -88,35 +92,44 @@ function AppShellInner({
     const onSidebar = (event: Event) => setMobileOpen((event as CustomEvent<"open" | "close">).detail === "open");
     window.addEventListener("sl:sidebar", onSidebar);
     return () => window.removeEventListener("sl:sidebar", onSidebar);
-  }, []);
+  }, [setMobileOpen]);
+
+  const closeMenu = React.useCallback(() => setMobileOpen(false), [setMobileOpen]);
 
   return (
     // h-screen + overflow-hidden turns this into a fixed "app shell": the
-    // sidebar and header stay in place, and only <main> scrolls. Previously
+    // sidebar stays in place, and only <main> scrolls. Previously
     // this was min-h-screen with no overflow control, so a tall page (a
     // playlist with hundreds of videos) scrolled the *whole* layout —
     // sidebar and header included — out of view.
-    <div className="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
+    <div className="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
       <div className="contents print:hidden">
         <RouteProgressBar />
         {!chromeHidden && (
           <React.Suspense fallback={null}>
-            <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+            <Sidebar mobileOpen={mobileOpen} onClose={closeMenu} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
           </React.Suspense>
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col print:block print:overflow-visible">
         <div className="contents print:hidden">
-          {!chromeHidden && <Header onMenuClick={() => setMobileOpen(true)} onSearch={onSearch} />}
+          {/* {!chromeHidden && <Header onMenuClick={openMenu} onSearch={onSearch} />} */}
+          {!chromeHidden && <QuickActions />}
           {!chromeHidden && <VerifyEmailBanner />}
         </div>
+        {flush && !chromeHidden && (
+          <div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1 md:hidden print:hidden">
+            <MobileMenuButton />
+            <span className="font-display text-sm font-semibold">Note</span>
+          </div>
+        )}
         <main
           className={
             flush && !chromeHidden
               ? "min-h-0 flex-1 overflow-hidden print:h-auto print:overflow-visible"
               : chromeHidden
                 ? "flex-1 overflow-y-auto overflow-x-hidden p-3 print:h-auto print:overflow-visible print:p-0"
-                : "flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 print:h-auto print:overflow-visible print:p-0"
+                : "flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 [scrollbar-gutter:stable] md:px-4 print:h-auto print:overflow-visible print:p-0"
           }
         >
           {children}

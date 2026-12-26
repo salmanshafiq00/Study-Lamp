@@ -181,15 +181,15 @@ export function XlsxReader({
       )}
 
       {loading ? (
-        <div className="space-y-2 p-4"><Skeleton className="h-9 w-full" /><Skeleton className="h-[58vh] w-full" /></div>
+        <div data-reader-body className="space-y-2 p-4"><Skeleton className="h-9 w-full" /><Skeleton className="h-[58vh] w-full" /></div>
       ) : error ? (
-        <div className="flex h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
+        <div data-reader-body className="flex h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
           <FileSpreadsheet className="h-8 w-8 text-muted-foreground" />
           <p className="max-w-md text-sm text-muted-foreground">{error}</p>
           <Button type="button" size="sm" onClick={onDownload}><Download className="mr-1.5 h-4 w-4" />Download</Button>
         </div>
       ) : activeSheet ? (
-        <div ref={scrollRef} onScroll={handleScroll} className="h-[68vh] min-h-[26rem] overflow-auto" role="grid" aria-label={`${activeSheet.name} sheet`}>
+        <div data-reader-body ref={scrollRef} onScroll={handleScroll} className="h-[68vh] min-h-[26rem] overflow-auto" role="grid" aria-label={`${activeSheet.name} sheet`}>
           <div className="sticky top-0 z-10 grid border-b border-border bg-muted text-xs font-semibold" role="row" style={{ gridTemplateColumns: `repeat(${activeSheet.columns.length}, minmax(${COLUMN_WIDTH}px, 1fr))`, minWidth: tableWidth }}>
             {activeSheet.columns.map((column, index) => <div key={`${column}-${index}`} className="truncate border-r border-border px-3 py-2.5" role="columnheader" title={column}>{column}</div>)}
           </div>
@@ -212,7 +212,7 @@ export function XlsxReader({
           </div>
         </div>
       ) : (
-        <div className="flex h-[60vh] flex-col items-center justify-center gap-2 text-sm text-muted-foreground"><Table2 className="h-6 w-6" />This workbook has no readable sheets.</div>
+        <div data-reader-body className="flex h-[60vh] flex-col items-center justify-center gap-2 text-sm text-muted-foreground"><Table2 className="h-6 w-6" />This workbook has no readable sheets.</div>
       )}
       {activeSheet?.truncated && <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">Preview limited to the first 20,000 rows across this workbook.</p>}
       {activeSheet && !loading && !error && <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">{visibleRows.length.toLocaleString()} rows · values shown as text</p>}

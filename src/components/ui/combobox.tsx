@@ -132,7 +132,7 @@ export function Combobox({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={searchPlaceholder}
-              className="h-8"
+              className=""
             />
           </div>
 
@@ -152,7 +152,7 @@ export function Combobox({
                     key={option.value}
                     type="button"
                     onClick={() => handleSelect(option)}
-                    className="flex w-full min-w-0 items-center rounded-sm px-2 py-2 text-left text-sm hover:bg-secondary"
+                    className="flex w-full min-w-0 items-center rounded-sm px-2 py-1 text-left text-(length:--control-text) pointer-coarse:py-2.5 hover:bg-secondary"
                   >
                     <Check
                       className={cn(

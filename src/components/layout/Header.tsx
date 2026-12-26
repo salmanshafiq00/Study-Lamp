@@ -136,7 +136,7 @@ export function Header({ onMenuClick, onSearch }: { onMenuClick?: () => void; on
   // Keyboard shortcuts: A = add video, C = create playlist, / = search.
   useShortcutHandler("app.addVideo", user?.uid ? () => { void handleOpenSaveVideo(); } : null);
   useShortcutHandler("app.addPlaylist", user?.uid ? () => setAddPlaylistOpen(true) : null);
-  useShortcutHandler("app.focusSearch", () => { searchRef.current?.focus(); searchRef.current?.select(); });
+  // Search shortcut removed with the header: useShortcutHandler("app.focusSearch", ...)
 
   const initials = (profile?.displayName || profile?.email || "?").slice(0, 2).toUpperCase();
 

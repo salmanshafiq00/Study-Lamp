@@ -62,21 +62,21 @@ export function GoalFromStepForm({
       <p className="text-xs font-medium">
         New goal: {step.title || `Step ${index + 1}`}
       </p>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Due {defaultGoalTargetDateForStep(step)}
         {step.week ? ` · step is in week ${step.week}` : " · defaults to 2 weeks out (this step has no week set)"}
       </p>
 
       {loadingPlaylists ? (
-        <p className="text-[11px] text-muted-foreground">Loading your playlists…</p>
+        <p className="text-xs text-muted-foreground">Loading your playlists…</p>
       ) : playlists.length === 0 ? (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           No personal playlists yet — the goal will be created without linked content, and you can link it later from{" "}
           <Link href="/goals" className="font-medium text-accent hover:underline">Goals</Link>.
         </p>
       ) : (
         <div className="space-y-1">
-          <p className="text-[11px] text-muted-foreground">Track progress against (optional):</p>
+          <p className="text-xs text-muted-foreground">Track progress against (optional):</p>
           <div className="flex flex-wrap gap-1.5">
             {playlists.slice(0, 12).map((playlist) => {
               const active = selectedIds.includes(playlist.id);

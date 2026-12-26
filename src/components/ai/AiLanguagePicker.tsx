@@ -45,7 +45,7 @@ export function AiLanguagePicker({ value, onChange, disabled, compact = false, l
         disabled={disabled}
       >
         <SelectTrigger
-          className={cn("w-[4.5rem]", compact ? "h-6 px-1.5" : "h-8 px-2")}
+          className={cn("w-[4.5rem]", compact ? "h-6 px-1.5" : "px-2")}
           aria-labelledby={labelId}
           aria-label={label === "Language" ? "AI response language" : label}
           title={languagePickerTitle(value, defaultLanguage)}

@@ -452,7 +452,7 @@ function ClearFormattingControl({ editor }: { editor: Editor }) {
         <DropdownMenuContent align="start" className="w-56">
           <DropdownMenuItem onSelect={() => runClear(editor, (state) => clearTextFormatting(state, { keepLinks: true }))}>
             Clear text formatting
-            <span className="ml-auto text-[10px] text-muted-foreground">Ctrl+Shift+0</span>
+            <span className="ml-auto text-xs text-muted-foreground">Ctrl+Shift+0</span>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => runClear(editor, clearBlockFormatting)}>
             Clear block formatting
@@ -518,14 +518,14 @@ function FormatPainterControl({ editor, disabled }: { editor: Editor; disabled: 
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => editor.chain().focus().copyStyle().run()}>
             Copy style
-            <span className="ml-auto text-[10px] text-muted-foreground">Ctrl+Alt+C</span>
+            <span className="ml-auto text-xs text-muted-foreground">Ctrl+Alt+C</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!painter.snapshot}
             onSelect={() => editor.chain().focus().pastePainter().run()}
           >
             Apply copied style
-            <span className="ml-auto text-[10px] text-muted-foreground">Ctrl+Alt+V</span>
+            <span className="ml-auto text-xs text-muted-foreground">Ctrl+Alt+V</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

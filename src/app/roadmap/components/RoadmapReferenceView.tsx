@@ -114,7 +114,7 @@ export function RoadmapReferenceView({
                       <span className="font-semibold">{result.total}</span> reference topics (
                       <span className="font-semibold">{result.percent}%</span>).
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Topic names are read live from{" "}
                       {info.sourceUrl && info.title ? (
                         <a
@@ -138,7 +138,7 @@ export function RoadmapReferenceView({
 
                 <Progress value={result.percent} className="h-2" aria-label="Reference coverage" />
 
-                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">Node colours:</span>
                   {STATUS_LEGEND.map((item) => (
                     <span
@@ -172,7 +172,7 @@ export function RoadmapReferenceView({
                               type="button"
                               size="sm"
                               variant="outline"
-                              className="h-8 max-w-full gap-1 rounded-full px-2.5 text-[11px]"
+                              className="max-w-full gap-1 rounded-full px-2.5 text-xs"
                               disabled={disabled}
                               aria-label={`Add ${concept} to plan`}
                               title={
@@ -194,7 +194,7 @@ export function RoadmapReferenceView({
                       })}
                     </ul>
                     {atStepLimit && (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Plan limit reached ({MAX_ROADMAP_STEPS} steps). Remove a step before adding more.
                       </p>
                     )}

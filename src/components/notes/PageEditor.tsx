@@ -1041,7 +1041,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
           <div className="min-w-0 flex-1">
             {breadcrumb && (
               <AppTooltip label={breadcrumb} align="start">
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground">
                   {breadcrumb}
                 </p>
               </AppTooltip>
@@ -1070,7 +1070,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
                   {tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
                     >
                       #{tag}
                       <button
@@ -1256,7 +1256,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
       {readOnlyReason === "other-tab" && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex flex-wrap items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-xs text-warning dark:bg-amber-950/40 dark:text-amber-200"
         >
           <span className="flex-1">
             Editing is open in another tab. This tab is read-only so edits cannot overwrite each other.
@@ -1311,7 +1311,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
       )}
 
       {status === "local-only" && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="flex flex-wrap items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-xs text-warning dark:bg-amber-950/40 dark:text-amber-200">
           <span className="flex-1">
             {driveReady === "connected"
               ? "Not saved to the cloud yet. Choose where this page should live."
@@ -1342,7 +1342,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
           <button
             type="button"
             onClick={() => editor.chain().focus().cancelPainter().run()}
-            className="cursor-pointer rounded border border-border bg-background px-2 py-0.5 text-[11px] hover:bg-secondary"
+            className="cursor-pointer rounded border border-border bg-background px-2 py-0.5 text-xs hover:bg-secondary"
           >
             Cancel
           </button>

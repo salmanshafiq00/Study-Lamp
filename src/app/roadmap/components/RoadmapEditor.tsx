@@ -209,7 +209,7 @@ export function RoadmapEditor({
               >
                 <GripVertical className="h-4 w-4" />
               </span>
-              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {step.week ?? index + 1}
               </span>
               <div className="min-w-0 flex-1 space-y-2">
@@ -260,12 +260,12 @@ export function RoadmapEditor({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 px-2 text-xs"
+                    className="px-2 text-xs"
                     onClick={() => void onCreateGoal(step, index, addedPlaylists)}
                   >
                     <Target className="mr-1 h-3.5 w-3.5" /> Set a goal for this step
                   </Button>
-                  <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive" onClick={() => removeStep(index)}>
+                  <Button size="sm" variant="ghost" className="px-2 text-xs text-destructive" onClick={() => removeStep(index)}>
                     <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove
                   </Button>
                 </div>

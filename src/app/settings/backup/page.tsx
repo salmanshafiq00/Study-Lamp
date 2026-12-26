@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/auth/RequireAuth";
@@ -133,25 +134,20 @@ function BackupContent() {
   if (connectionsLoaded && connections.length === 0) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-2xl space-y-4">
-          <h1 className="font-display text-2xl font-semibold">Backups</h1>
+        <Page width="form">
+          <PageHeader title="Backups" />
           <p className="text-sm text-muted-foreground">Connect a Google Drive account first — see Settings → Google.</p>
           <Button asChild variant="outline" size="sm"><a href="/settings/google#drive">Go to Google settings</a></Button>
-        </div>
+        </Page>
       </AppShell>
     );
   }
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Backups</h1>
-          <p className="text-sm text-muted-foreground">
-            A backup is a plain JSON snapshot of your playlists, videos, notes, summaries, goals and quiz history, saved
-            to a &quot;Study Lamp Backups&quot; folder in your connected Drive.
-          </p>
-        </div>
+      <Page width="form">
+        <PageHeader title="Backups" info={<p>A backup is a plain JSON snapshot of your playlists, videos, notes, summaries, goals and quiz history, saved
+            to a &quot;Study Lamp Backups&quot; folder in your connected Drive.</p>} />
 
         {showReconnectAlert && (
           <div role="alert" className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
@@ -204,7 +200,7 @@ function BackupContent() {
             ))}
           </CardContent>
         </Card>
-      </div>
+      </Page>
 
       <Dialog open={!!pendingRestore} onOpenChange={(open) => !open && setPendingRestore(null)}>
         <DialogContent>

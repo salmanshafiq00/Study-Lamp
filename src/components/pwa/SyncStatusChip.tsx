@@ -86,7 +86,7 @@ function describeDraftReason(item: DraftInspectorItem): string {
   return "Saved on this device, waiting to upload.";
 }
 
-export function SyncStatusChip() {
+export function SyncStatusChip({ compact = false }: { compact?: boolean } = {}) {
   const { state, isOffline, probe } = useConnectivity();
   const {
     firestorePending,
@@ -255,7 +255,7 @@ export function SyncStatusChip() {
     }
   };
 
-  let tone = "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300";
+  let tone = "border-amber-500/40 bg-amber-500/10 text-warning";
   let icon: React.ReactNode = <CloudOff className="h-3.5 w-3.5 shrink-0" aria-hidden />;
 
   if (display.mode === "failed" || totalAttention > 0) {
@@ -304,9 +304,9 @@ export function SyncStatusChip() {
         className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-colors sm:px-2.5 ${tone}`}
       >
         {icon}
-        <span className="hidden sm:inline">{pillLabel}</span>
-        {display.mode !== "idle" && display.mode !== "failed" && display.count !== null && display.count > 0 && (
-          <span className="inline sm:hidden">{display.count}</span>
+        {!compact && <span>{pillLabel}</span>}
+        {display.mode !== "idle" && display.mode !== "failed" && display.count !== null && display.count > 0 && compact && (
+          <span>{display.count}</span>
         )}
         {(display.mode === "failed" || totalAttention > 0) && (
           <span className="inline sm:hidden">{totalAttention}</span>
@@ -448,7 +448,7 @@ export function SyncStatusChip() {
                               <span className="truncate">{item.title}</span>
                             </p>
                             <span
-                              className={`shrink-0 text-[11px] font-medium ${
+                              className={`shrink-0 text-xs font-medium ${
                                 isBlocked ? "text-destructive" : "text-muted-foreground"
                               }`}
                             >

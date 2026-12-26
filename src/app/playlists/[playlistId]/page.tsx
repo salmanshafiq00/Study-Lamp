@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileMenuButton } from "@/components/layout/MobileMenuButton";
+import { Page } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { VideoThumbnail } from "@/components/video/VideoThumbnail";
@@ -929,7 +931,8 @@ function PersonalPlaylistEditorContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl space-y-5">
+      <MobileMenuButton className="mb-1" />
+      <Page width="content">
         <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to {isViewingOther ? "Their Playlists" : "My Playlists"}
         </Link>
@@ -961,7 +964,7 @@ function PersonalPlaylistEditorContent() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-2">
                     <Badge variant="secondary">{playlist ? PERSONAL_PLAYLIST_VISIBILITY_LABELS[playlist.visibility] : "Private"}</Badge>
-                    <h1 className="font-display text-2xl font-semibold leading-tight">{playlist?.title}</h1>
+                    <h1 className="font-display text-lg font-semibold leading-tight">{playlist?.title}</h1>
                     <TourChip tourId="playlist-detail" />
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1024,7 +1027,7 @@ function PersonalPlaylistEditorContent() {
               <div className="flex flex-wrap items-center gap-2">
                 <label className="text-xs text-muted-foreground">Filter</label>
                 <Select value={filterMode} onValueChange={(value) => setFilterMode(value as typeof filterMode)}>
-                  <SelectTrigger className="h-9 w-[170px]">
+                  <SelectTrigger className="w-[170px]">
                     <SelectValue placeholder="Filter" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1038,7 +1041,7 @@ function PersonalPlaylistEditorContent() {
 
                 <label className="text-xs text-muted-foreground">Sort</label>
                 <Select value={sortMode} onValueChange={(value) => handleSortModeChange(value as PersonalPlaylistSortMode)}>
-                  <SelectTrigger className="h-9 w-[180px]" data-tour="pd-sort">
+                  <SelectTrigger className="w-[180px]" data-tour="pd-sort">
                     <SelectValue placeholder="Sort" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1140,7 +1143,7 @@ function PersonalPlaylistEditorContent() {
             )}
           />
         )}
-      </div>
+      </Page>
 
       <Dialog open={!!moveVideo} onOpenChange={(open) => { if (!open) { setMoveVideo(null); setMoveTarget(""); } }}>
         <DialogContent>

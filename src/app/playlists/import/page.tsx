@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -201,19 +202,12 @@ function ImportContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <Link href="/playlists" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> Back to My Playlists
-          </Link>
-          <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold">
-            <activeProviderUi.icon className="h-5 w-5 text-accent" /> Import Playlist / Collection
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Paste a YouTube playlist or Facebook collection link to copy its videos into one of your own personal playlists. This is
-            a one-time import — the app never re-syncs with the original afterward, so you&apos;re free to reorder, remove, or add to it.
-          </p>
-        </div>
+      <Page width="form">
+        <PageHeader
+          title="Import playlist or collection"
+          back={{ href: "/playlists", label: "Back to playlists" }}
+          info={<p>Paste a YouTube playlist or Facebook collection link to copy its videos into one of your own playlists. This is a one-time import: the app never re-syncs, so you can reorder, remove or add freely.</p>}
+        />
 
         <Card>
           <CardContent className="space-y-3 p-4">
@@ -314,7 +308,7 @@ function ImportContent() {
             </CardContent>
           </Card>
         )}
-      </div>
+      </Page>
     </AppShell>
   );
 }

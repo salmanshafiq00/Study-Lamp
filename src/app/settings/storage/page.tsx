@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
@@ -106,11 +107,8 @@ function StorageContent() {
   const migrationTotal = scan ? scan.fields.length + scan.contentDocumentIds.length + scan.annotationDocumentIds.length : 0;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Storage health</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Study Lamp keeps small data in its database and large text in your Google Drive. {note}</p>
-      </div>
+    <Page width="form">
+      <PageHeader title="Storage health" info={<p>Study Lamp keeps small data in its database and large text in your Google Drive. {note}</p>} />
 
       <Card><CardContent className="space-y-1 p-4">
         <h2 className="mb-2 text-sm font-semibold">What is stored</h2>
@@ -168,6 +166,6 @@ function StorageContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

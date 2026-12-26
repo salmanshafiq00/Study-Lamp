@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -180,14 +181,8 @@ function GeneralSettingsContent() {
       : null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">General</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Settings that apply across Study Lamp. Every change is saved as you make it.</p>
-        </div>
-        <div className="min-h-5">{status}</div>
-      </div>
+    <Page width="form">
+      <PageHeader title="General" info={<p>Settings that apply across Study Lamp. Every change is saved as you make it.</p>} actions={<div className="min-h-5">{status}</div>} />
 
       <Section title="Appearance" description="Light, dark, or follow your device.">
         <Row label="Theme">
@@ -365,6 +360,6 @@ function GeneralSettingsContent() {
           <Button type="button" variant="outline" size="sm" onClick={async () => { const signedOut = await logout(); if (!signedOut) return; router.push("/login"); toast.success("Logged out"); }}>Sign out</Button>
         </Row>
       </Section>
-    </div>
+    </Page>
   );
 }

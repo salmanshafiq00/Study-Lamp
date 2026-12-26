@@ -29,7 +29,7 @@ interface TemplatesDialogProps {
 const ACCENT_CLASSES: Record<TemplateAccent, string> = {
   blue: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
   green: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  amber: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  amber: "bg-amber-500/10 text-warning",
   rose: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
   violet: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
   slate: "bg-slate-500/10 text-slate-700 dark:text-slate-300",
@@ -167,7 +167,7 @@ export function TemplatesDialog({ uid, open, onOpenChange }: TemplatesDialogProp
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate text-sm font-medium">{template.name}</span>
-                            <span className="ml-auto shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            <span className="ml-auto shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                               {TEMPLATE_CATEGORY_LABELS[template.category]}
                             </span>
                           </span>
@@ -188,7 +188,7 @@ export function TemplatesDialog({ uid, open, onOpenChange }: TemplatesDialogProp
                       </span>
                       <div className="min-w-0">
                         <p className="text-sm font-medium">{selected.name}</p>
-                        <p className="text-[11px] text-muted-foreground">{TEMPLATE_CATEGORY_LABELS[selected.category]}</p>
+                        <p className="text-xs text-muted-foreground">{TEMPLATE_CATEGORY_LABELS[selected.category]}</p>
                       </div>
                     </div>
                     <p className="mt-3 whitespace-pre-line break-words text-xs leading-relaxed text-muted-foreground">

@@ -127,11 +127,11 @@ export function VideoMomentsTab({
     <div className="space-y-3">
       {!readOnly && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={onBookmarkNow} loading={saving} loadingText="Saving…" className="h-10 sm:h-9">
+          <Button onClick={onBookmarkNow} loading={saving} loadingText="Saving…" className="sm:h-9">
             <BookmarkIcon className="h-4 w-4" /> Bookmark this moment
           </Button>
           <span className="text-xs text-muted-foreground">
-            or press <kbd className="rounded border border-border bg-muted px-1 font-mono text-[11px]">b</kbd> while you watch
+            or press <kbd className="rounded border border-border bg-muted px-1 font-mono text-xs">b</kbd> while you watch
           </span>
         </div>
       )}
@@ -162,7 +162,7 @@ export function VideoMomentsTab({
                     placeholder="What's here? (e.g. explains closures)"
                     aria-label="Moment label"
                     maxLength={200}
-                    className="h-9 min-w-0 flex-1"
+                    className="min-w-0 flex-1"
                   />
                   <Button size="icon" variant="ghost" aria-label="Save label" onClick={() => void commitEdit(row)}>
                     <Check className="h-4 w-4" />
@@ -233,7 +233,7 @@ export function VideoMomentsTab({
             placeholder="mm:ss"
             aria-label="Time (mm:ss or h:mm:ss)"
             aria-invalid={manualTimeInvalid}
-            className="h-9 w-full font-mono sm:w-28"
+            className="w-full font-mono sm:w-28"
           />
           <Input
             value={manualLabel}
@@ -241,14 +241,14 @@ export function VideoMomentsTab({
             placeholder="What's here?"
             aria-label="Label"
             maxLength={200}
-            className="h-9 flex-1"
+            className="flex-1"
           />
           <Button
             type="submit"
             disabled={!manualLabel.trim() || manualTimeInvalid}
             loading={manualSaving}
             loadingText="Adding…"
-            className="h-9"
+           
           >
             Add
           </Button>

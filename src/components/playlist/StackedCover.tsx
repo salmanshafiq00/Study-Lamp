@@ -80,7 +80,7 @@ export function StackedCover({
         )}
 
         {chip && (
-          <span className="pointer-events-none absolute bottom-3 right-2 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white">
+          <span className="pointer-events-none absolute bottom-3 right-2 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
             {chip}
           </span>
         )}

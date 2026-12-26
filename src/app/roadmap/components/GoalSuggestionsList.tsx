@@ -22,7 +22,7 @@ export function GoalSuggestionsList({
           <div className="min-w-0">
             <p className="text-sm font-medium">{suggestion.title}</p>
             {suggestion.notes && <p className="text-xs text-muted-foreground">{suggestion.notes}</p>}
-            <p className="mt-1 text-[11px] text-muted-foreground">Target: {goalDraftTargetDate(suggestion.daysFromNow)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Target: {goalDraftTargetDate(suggestion.daysFromNow)}</p>
           </div>
           <div className="flex shrink-0 gap-1">
             <Button size="sm" onClick={() => onAccept(suggestion)}>Add to my Goals</Button>

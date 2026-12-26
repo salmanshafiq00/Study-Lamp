@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { Suspense } from "react";
 import { toast } from "sonner";
@@ -77,16 +78,8 @@ function SavedContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h1 className="font-display text-2xl font-semibold">Saved</h1>
-            <p className="text-sm text-muted-foreground">
-              Web pages you saved to read later.
-            </p>
-          </div>
-          <OfflineCopyBadge fromCache={linksFromCache} />
-        </div>
+      <Page width="content">
+        <PageHeader title="Saved" info={<p>Web pages you saved to read later.</p>} badge={<OfflineCopyBadge fromCache={linksFromCache} />} />
 
         <LinksTab
           uid={uid}
@@ -96,7 +89,7 @@ function SavedContent() {
           categoryNames={categoryNames}
           onLinksChange={(updater) => setLinks((prev) => updater(prev))}
         />
-      </div>
+      </Page>
     </AppShell>
   );
 }

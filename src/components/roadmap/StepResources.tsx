@@ -170,7 +170,7 @@ export function StepResources({
             const href = safeOpenHref(link.url);
             return (
               <li key={link.id} className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2 py-1.5 text-xs">
-                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-secondary text-[11px] font-semibold">
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-secondary text-xs font-semibold">
                   {letterAvatar(link.url)}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -181,7 +181,7 @@ export function StepResources({
                   )}
                   <span className="block truncate text-muted-foreground">{domainOf(link.url)}</span>
                 </span>
-                <Button size="icon" variant="ghost" className="h-10 w-10 shrink-0 sm:h-8 sm:w-8" aria-label={`Remove ${link.title} from this step`} onClick={() => void handleDetach(link)}>
+                <Button size="icon" variant="ghost" className="shrink-0 sm:h-8 sm:w-8" aria-label={`Remove ${link.title} from this step`} onClick={() => void handleDetach(link)}>
                   <X className="h-3.5 w-3.5" />
                 </Button>
               </li>
@@ -191,10 +191,10 @@ export function StepResources({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" className="h-10 text-xs sm:h-8" onClick={() => openDialog("new")} disabled={links === null}>
+        <Button size="sm" variant="outline" className="text-xs sm:h-8" onClick={() => openDialog("new")} disabled={links === null}>
           <Link2 className="mr-1 h-3.5 w-3.5" /> Add link
         </Button>
-        <Button size="sm" variant="ghost" className="h-10 text-xs sm:h-8" onClick={() => openDialog("pick")} disabled={!links || links.length === 0}>
+        <Button size="sm" variant="ghost" className="text-xs sm:h-8" onClick={() => openDialog("pick")} disabled={!links || links.length === 0}>
           Pick from Saved
         </Button>
       </div>
@@ -234,7 +234,7 @@ export function StepResources({
                         onClick={() => void handleAttach(link)}
                         className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary disabled:opacity-50"
                       >
-                        <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-secondary text-[11px] font-semibold">{letterAvatar(link.url)}</span>
+                        <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-secondary text-xs font-semibold">{letterAvatar(link.url)}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{link.title}</span>
                           <span className="block truncate text-xs text-muted-foreground">{domainOf(link.url)}</span>

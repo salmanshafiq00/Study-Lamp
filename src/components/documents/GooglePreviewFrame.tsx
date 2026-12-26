@@ -28,6 +28,7 @@ export function GooglePreviewFrame({
   return (
     <div className="overflow-hidden rounded-md border border-border bg-card">
       <iframe
+        data-reader-body
         src={url}
         title={title}
         className={`w-full border-0 bg-background ${heightClass}`}
@@ -35,7 +36,7 @@ export function GooglePreviewFrame({
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
         onLoad={() => setLoaded(true)}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/40 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/40 px-2 py-1">
         <p className="text-xs text-muted-foreground" role="status">
           {slow && !loaded ? "Still loading… " : ""}Not loading? Sign in to the right Google account in this browser, or switch to the Study Lamp reader.
         </p>

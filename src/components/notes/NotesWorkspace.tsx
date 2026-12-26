@@ -436,7 +436,7 @@ export function NotesWorkspace({ uid }: { uid: string }) {
                           type="button"
                           onClick={() => setTagFilter((current) => (current === tag ? null : tag))}
                           className={cn(
-                            "cursor-pointer rounded-full px-2 py-0.5 text-[10px]",
+                            "cursor-pointer rounded-full px-2 py-0.5 text-xs",
                             tagFilter === tag ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-secondary"
                           )}
                         >
@@ -615,13 +615,13 @@ function SidebarSection({
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center gap-1 px-1 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
+        className="flex w-full cursor-pointer items-center gap-1 px-1 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
       >
         {open ? <ChevronRight className="h-3 w-3 shrink-0 rotate-90" /> : <ChevronRight className="h-3 w-3 shrink-0" />}
         {icon}
         <span className="truncate">{title}</span>
         {trailing && (
-          <span className="ml-auto shrink-0 font-normal normal-case tracking-normal text-[10px] text-muted-foreground/80">
+          <span className="ml-auto shrink-0 font-normal normal-case tracking-normal text-xs text-muted-foreground/80">
             {trailing}
           </span>
         )}
@@ -650,7 +650,7 @@ function SidebarPageRow({
     >
       {page.isFavorite && <Star className="h-3 w-3 shrink-0 fill-current text-yellow-500" />}
       <span className="min-w-0 flex-1 truncate">{title}</span>
-      {metaLabel && <span className="shrink-0 text-[10px] text-muted-foreground">{metaLabel}</span>}
+      {metaLabel && <span className="shrink-0 text-xs text-muted-foreground">{metaLabel}</span>}
     </button>
   );
 }

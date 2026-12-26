@@ -125,7 +125,7 @@ export function CalendarSyncCard({ connection, onChanged }: { connection: Google
           )}
 
           {sync.lastOutcome && (
-            <div role="status" className={sync.lastOutcome.tone === "error" ? "rounded border border-red-300 bg-red-50 p-2 text-xs text-red-800 dark:bg-red-950/40 dark:text-red-200" : sync.lastOutcome.tone === "warning" ? "rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" : "rounded border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"}>
+            <div role="status" className={sync.lastOutcome.tone === "error" ? "rounded border border-red-300 bg-red-50 p-2 text-xs text-red-800 dark:bg-red-950/40 dark:text-red-200" : sync.lastOutcome.tone === "warning" ? "rounded border border-amber-300 bg-amber-50 p-2 text-xs text-warning dark:bg-amber-950/40 dark:text-amber-200" : "rounded border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"}>
               <p>{sync.lastOutcome.message}</p>
               {sync.lastOutcome.details.length > 0 && (
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">

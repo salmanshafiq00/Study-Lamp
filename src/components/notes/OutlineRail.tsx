@@ -15,8 +15,8 @@ export function OutlineRail({
 }) {
   if (headings.length === 0) return null;
   return (
-    <aside className="sticky top-16 hidden max-h-[calc(100vh-8rem)] w-56 shrink-0 overflow-y-auto border-l border-border pl-4 xl:block" aria-label="Outline">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">On this page</p>
+    <aside className="sticky top-3 hidden max-h-[calc(100dvh-2rem)] w-56 shrink-0 overflow-y-auto border-l border-border pl-4 xl:block" aria-label="Outline">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">On this page</p>
       <nav className="space-y-0.5">
         {headings.map((heading, index) => (
           <AppTooltip key={`${heading.level}-${index}-${heading.text}`} label={heading.text} side="left">

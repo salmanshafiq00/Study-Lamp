@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { Check, Plus, RefreshCw, Sparkles, Target, Trash2, X } from "lucide-react";
@@ -361,7 +362,7 @@ function InterestsContent() {
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 text-xs"
+            className="text-xs"
             disabled={!languageReady || generatingId !== null}
             loading={generatingId === interest.categoryId}
             loadingText="Generating..."
@@ -382,14 +383,14 @@ function InterestsContent() {
           {progress.done} / {progress.total} done ({progress.percent}%)
         </span>
         <Progress value={progress.percent} className="h-1.5 w-24" aria-label={`${categoryName} roadmap progress`} />
-        <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
+        <Button asChild size="sm" variant="ghost" className="px-2 text-xs">
           <Link href={`/roadmap?category=${encodeURIComponent(interest.categoryId)}`}>Open roadmap</Link>
         </Button>
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          className="h-7 px-2 text-xs"
+          className="px-2 text-xs"
           disabled={!languageReady || generatingId !== null}
           loading={generatingId === interest.categoryId}
           loadingText="Regenerating..."
@@ -403,37 +404,21 @@ function InterestsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h1 className="font-display text-2xl font-semibold">Interests</h1>
-              <PageInfo title="Interests" guideId="interests">
+      <Page width="form">
+        <PageHeader title="Interests" guideId="interests" info={<>
                 <p>
                   Interests are the <strong>topics you want to learn</strong>, the one home for
                   your level, focus subtopics and matched roadmap.sh topic. Study Lamp uses them
                   to build your <strong>Roadmap</strong> and recommendations.
                 </p>
                 <p data-tour="int-save">Changes save as you make them — there is no separate Save button.</p>
-              </PageInfo>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              One row per interest: level, focus subtopics, matched roadmap.sh topic and roadmap status.
-            </p>
-            <TourChip tourId="settings-interests" className="mt-2" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AiLanguagePicker
-              label="Language for AI actions on this page"
-              value={language}
-              onChange={setLanguage}
-              disabled={!languageReady}
-            />
-            <Button type="button" onClick={() => setAddOpen(true)} disabled={!user}>
-              <Plus className="mr-1 h-4 w-4" /> Add interest
-            </Button>
-          </div>
-        </div>
+</>}
+          badge={<TourChip tourId="settings-interests" />}
+          actions={<>
+            <AiLanguagePicker label="Language for AI actions on this page" value={language} onChange={setLanguage} disabled={!languageReady} />
+            <Button type="button" onClick={() => setAddOpen(true)} disabled={!user}><Plus /> Add interest</Button>
+          </>}
+        />
 
         <PlanSuggestions />
 
@@ -530,7 +515,7 @@ function InterestsContent() {
                             type="button"
                             size="sm"
                             variant="outline"
-                            className="h-7 text-xs"
+                            className="text-xs"
                             onClick={() => {
                               setPickerQuery("");
                               setPickerCategoryId(interest.categoryId);
@@ -552,7 +537,7 @@ function InterestsContent() {
                               type="button"
                               size="sm"
                               variant={level === option ? "secondary" : "ghost"}
-                              className="h-7 px-2.5 text-xs"
+                              className="px-2.5 text-xs"
                               aria-pressed={level === option}
                               onClick={() => void saveLevel(interest, option)}
                             >
@@ -564,7 +549,7 @@ function InterestsContent() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                         
                           aria-label={`Remove ${categoryName} interest`}
                           loading={removingId === interest.categoryId}
                           onClick={() => void removeInterest(interest, categoryName)}
@@ -640,7 +625,7 @@ function InterestsContent() {
                             }
                           }}
                           placeholder="Other subtopic"
-                          className="h-8 text-sm"
+                          className="text-sm"
                         />
                         <Button
                           type="button"
@@ -696,7 +681,7 @@ function InterestsContent() {
           You can also <Link href="/onboarding" className="font-medium text-accent hover:underline">review onboarding</Link> or manage topic names in{" "}
           <Link href="/settings/categories" className="font-medium text-accent hover:underline">Categories</Link>.
         </p>
-      </div>
+      </Page>
 
       <AddInterestDialog
         open={addOpen}
@@ -753,7 +738,7 @@ function InterestsContent() {
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{topic.label}</span>
-                      <span className="block truncate text-[11px] text-muted-foreground">{topic.slug}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{topic.slug}</span>
                     </span>
                     {selected && <Check className="h-4 w-4 shrink-0" />}
                   </button>

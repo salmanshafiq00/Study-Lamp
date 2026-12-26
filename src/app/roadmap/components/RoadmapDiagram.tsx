@@ -320,17 +320,17 @@ export function RoadmapDiagram({
         </div>
 
         <div className="flex items-center gap-1">
-          <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => zoomBy(1.2)} title="Zoom in">
+          <Button type="button" size="icon" variant="outline" onClick={() => zoomBy(1.2)} title="Zoom in">
             <ZoomIn className="h-3.5 w-3.5" />
           </Button>
-          <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => zoomBy(0.83)} title="Zoom out">
+          <Button type="button" size="icon" variant="outline" onClick={() => zoomBy(0.83)} title="Zoom out">
             <ZoomOut className="h-3.5 w-3.5" />
           </Button>
           <Button
             type="button"
             size="icon"
             variant="outline"
-            className="h-7 w-7"
+           
             onClick={() => {
               interactedRef.current = false;
               fit();
@@ -340,7 +340,7 @@ export function RoadmapDiagram({
             <Maximize2 className="h-3.5 w-3.5" />
           </Button>
           {isReference && graph.sourceUrl && (
-            <Button asChild type="button" size="icon" variant="outline" className="h-7 w-7" title="Open on roadmap.sh">
+            <Button asChild type="button" size="icon" variant="outline" title="Open on roadmap.sh">
               <a href={graph.sourceUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
@@ -399,12 +399,12 @@ export function RoadmapDiagram({
           ))}
         </div>
 
-        <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-background/85 px-2 py-1 text-[10px] text-muted-foreground shadow-sm backdrop-blur">
+        <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-background/85 px-2 py-1 text-xs text-muted-foreground shadow-sm backdrop-blur">
           Drag to pan · Scroll to zoom
         </div>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {isReference
           ? "The diagram is the roadmap.sh reference graph; the weekly plan above is your personalized, level-scoped version of it."
           : loadError

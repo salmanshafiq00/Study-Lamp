@@ -86,13 +86,13 @@ export function FocusEditor({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Speaking, Writing, Listening"
-          className="h-8 max-w-xs text-xs"
+          className="max-w-xs text-xs"
           autoFocus
         />
-        <Button size="sm" className="h-8" onClick={() => void commit(value)} disabled={checking}>
+        <Button size="sm" onClick={() => void commit(value)} disabled={checking}>
           {checking ? "Checking…" : "Save"}
         </Button>
-        <Button size="sm" variant="ghost" className="h-8" onClick={() => { setEditing(false); setClarifyOptions(null); }}>
+        <Button size="sm" variant="ghost" onClick={() => { setEditing(false); setClarifyOptions(null); }}>
           Cancel
         </Button>
       </div>
@@ -107,14 +107,14 @@ export function FocusEditor({
                 key={option.label}
                 variant="outline"
                 size="sm"
-                className="h-7 text-xs"
+                className="text-xs"
                 title={option.description}
                 onClick={() => pickClarifiedOption(option.label)}
               >
                 {option.label}
               </Button>
             ))}
-            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => void commit(value)}>
+            <Button variant="ghost" size="sm" className="text-xs" onClick={() => void commit(value)}>
               Use &quot;{value}&quot; as typed
             </Button>
           </div>

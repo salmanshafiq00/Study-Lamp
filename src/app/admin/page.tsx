@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
@@ -92,11 +93,8 @@ function AllUsersContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">All Users</h1>
-          <p className="text-sm text-muted-foreground">{totalUsers ?? users.length} registered users — find, enable/disable, or open a user&apos;s details.</p>
-        </div>
+      <Page width="content">
+        <PageHeader title="All users" info={<p>Find, enable or disable, or open a user’s details.</p>} badge={<span className="text-xs text-muted-foreground">{totalUsers ?? users.length} registered</span>} />
 
         <div className="relative max-w-sm">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -168,7 +166,7 @@ function AllUsersContent() {
         {!loading && filtered.length === 0 && (
           <p className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">No users match &quot;{query}&quot;.</p>
         )}
-      </div>
+      </Page>
     </AppShell>
   );
 }

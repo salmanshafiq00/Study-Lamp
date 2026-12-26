@@ -1,5 +1,7 @@
 "use client";
 
+import { Page } from "@/components/layout/PageHeader";
+import { MobileMenuButton } from "@/components/layout/MobileMenuButton";
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -167,26 +169,27 @@ function AdminUserDetailContent() {
   if (loading || !profile) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-5xl space-y-4">
+        <Page width="content">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="h-32 w-full rounded-lg" />
-        </div>
+        </Page>
       </AppShell>
     );
   }
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl space-y-6">
+      <Page width="content">
         <Link href="/admin" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to Users
         </Link>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Avatar className="h-12 w-12"><AvatarFallback>{profile.displayName.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+            <MobileMenuButton />
+            <Avatar className="h-9 w-9"><AvatarFallback>{profile.displayName.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
             <div>
-              <h1 className="font-display text-xl font-semibold">{profile.displayName}</h1>
+              <h1 className="font-display text-lg font-semibold">{profile.displayName}</h1>
               <p className="text-sm text-muted-foreground">{profile.email}</p>
             </div>
             <Badge variant={profile.status === "active" ? "success" : "destructive"}>{profile.status}</Badge>
@@ -429,7 +432,7 @@ function AdminUserDetailContent() {
             ))}
           </TabsContent>
         </Tabs>
-      </div>
+      </Page>
 
       <Dialog open={!!noteDialogVideo} onOpenChange={(open) => !open && setNoteDialogVideo(null)}>
         <DialogContent className="max-w-xl">

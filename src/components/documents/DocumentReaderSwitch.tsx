@@ -72,7 +72,7 @@ export function DocumentReaderSwitch({
   if (viewer !== "reader" && previewUrl) {
     if (!isOnline) {
       return (
-        <div className="flex h-[68vh] min-h-[24rem] flex-col items-center justify-center gap-3 rounded-lg border border-border p-6 text-center">
+        <div data-reader-body className="flex h-[68vh] min-h-[24rem] flex-col items-center justify-center gap-3 rounded-lg border border-border p-6 text-center">
           <p className="font-medium">Google preview needs a connection</p>
           <p className="max-w-sm text-sm text-muted-foreground">
             Switch to the in-app reader to view a saved offline copy when one is available.
@@ -160,6 +160,7 @@ function DocumentPreview({
   }
   return (
     <iframe
+      data-reader-body
       src={`https://drive.google.com/file/d/${document.driveFileId}/preview`}
       title={document.title}
       className="h-[70vh] w-full rounded-b-lg border-0"
@@ -170,7 +171,7 @@ function DocumentPreview({
 
 function PreviewUnavailable({ message, onDownload }: { message: string | null; onDownload: () => void }) {
   return (
-    <div className="flex h-[68vh] min-h-[28rem] flex-col items-center justify-center gap-3 p-6 text-center">
+    <div data-reader-body className="flex h-[68vh] min-h-[28rem] flex-col items-center justify-center gap-3 p-6 text-center">
       <p className="text-sm text-muted-foreground">{message || "Preparing a secure document preview…"}</p>
       {message && <Button type="button" size="sm" onClick={onDownload}><Download className="mr-1.5 h-4 w-4" />Download</Button>}
     </div>

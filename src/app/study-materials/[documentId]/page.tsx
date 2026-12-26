@@ -1,5 +1,8 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -9,7 +12,6 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AiLanguagePicker } from "@/components/ai/AiLanguagePicker";
 import { DocumentReaderSwitch } from "@/components/documents/DocumentReaderSwitch";
 import { PinOfflineButton } from "@/components/documents/PinOfflineButton";
 import { OfflineGuard } from "@/components/pwa/OfflineGuard";
@@ -34,7 +36,7 @@ import { getNote, getSummary } from "@/lib/firestore/notes";
 import { getSignedDriveUrls, refreshGoogleDocumentMeta, refreshSignedDriveUrl } from "@/lib/driveClient";
 import { formatGoogleModified, googleNativeLabel, googleOpenUrl } from "@/lib/googleLinks";
 import type { PersonalDocument } from "@/types";
-import { BookOpenText, Download, ExternalLink, Minimize2 } from "lucide-react";
+import { BookOpenText, Download, ExternalLink, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/googleSettings";
 
@@ -248,13 +250,13 @@ function StudyMaterialDetailContent() {
   }
 
   if (!mounted || loading) {
-    return <AppShell><div className="mx-auto max-w-4xl space-y-4"><Skeleton className="h-8 w-1/2" /><Skeleton className="h-[500px] w-full" /></div></AppShell>;
+    return <AppShell><Page width="content"><Skeleton className="h-8 w-1/2" /><Skeleton className="h-[500px] w-full" /></Page></AppShell>;
   }
 
   if (!doc) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-lg space-y-3 py-12 text-center">
+        <Page width="narrow" className="py-12 text-center">
           <p className="font-display text-lg font-medium">
             {isOnline ? "Document not found." : "This study material is not available offline yet"}
           </p>
@@ -266,7 +268,7 @@ function StudyMaterialDetailContent() {
           <Button asChild variant="outline" size="sm">
             <Link href="/study-materials">Back to Study Materials</Link>
           </Button>
-        </div>
+        </Page>
       </AppShell>
     );
   }
@@ -294,17 +296,24 @@ function StudyMaterialDetailContent() {
 
   return (
     <AppShell focusMode={focus}>
-      <div className="mx-auto max-w-[96rem] space-y-4">
-        {focus && (
-          <Button type="button" variant="secondary" size="sm" className="fixed right-3 top-3 z-40 gap-1.5 shadow" onClick={() => setFocus(false)}><Minimize2 className="h-4 w-4" />Exit focus (Esc)</Button>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-words font-display text-2xl font-semibold">{doc.title}</h1>
-            <p className="mt-1 text-xs text-muted-foreground">{nativeLabel ?? doc.fileType.toUpperCase()} · Google Drive{lastChanged ? ` · Last changed in Google ${lastChanged}` : ""}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AiLanguagePicker value={study.language} onChange={study.setLanguage} disabled={!study.languageReady || study.generatingSummary || study.generatingQuiz || study.explainingPage} />
+      <Page width="full" className="lg:flex lg:h-full lg:flex-col">
+        <PageHeader
+          title={doc.title}
+          back={{ href: "/study-materials", label: "Back to Study Materials" }}
+          badge={<Badge variant="outline" className="shrink-0">{nativeLabel ?? doc.fileType.toUpperCase()}</Badge>}
+          info={<>
+            <p>Stored in Google Drive{lastChanged ? `. Last changed in Google ${lastChanged}` : ""}.</p>
+            {onGooglePreview && <p>Annotations, Explain this page, page jump and progress are off in the Google preview. Summary, quiz and notes still work.</p>}
+          </>}
+          actions={<>
+            <ViewerMenu
+              options={viewerOptions}
+              active={viewer}
+              isDefault={viewerOverride === null || !viewerOptions.includes(viewerOverride)}
+              typeLabel={typeLabelPlural(doc)}
+              onJustThisDocument={chooseForDocument}
+              onUseForAll={chooseForAll}
+            />
             {user && doc.fileType !== "pptx" && (
               <PinOfflineButton
                 uid={user.uid}
@@ -315,38 +324,31 @@ function StudyMaterialDetailContent() {
                 fetchSignedUrl={refreshSignedStreamUrl}
               />
             )}
-            <OfflineGuard reason="Downloads need Google Drive">
-              <Button variant="outline" size="sm" onClick={handleDownload}>
-                <Download className="mr-1.5 h-4 w-4" />Download
-              </Button>
-            </OfflineGuard>
             <OfflineGuard reason="Exporting to Google Docs or Sheets needs an internet connection">
               <GoogleAppendMenu doc={doc} />
             </OfflineGuard>
-            {googleUrl && <Button asChild variant="outline" size="sm"><a href={googleUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1.5 h-4 w-4" />Open in Google</a></Button>}
-            <Button asChild variant="outline" size="sm"><a href={driveViewUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1.5 h-4 w-4" />Open in Drive</a></Button>
-          </div>
-        </div>
+            <ReaderToolbar dock={dock} onDockChange={changeDock} focus={focus} onFocusChange={setFocus} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="icon" aria-label="More actions" title="More actions"><MoreHorizontal /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => handleDownload()} disabled={!isOnline}><Download className="h-4 w-4" />Download</DropdownMenuItem>
+                {googleUrl && <DropdownMenuItem asChild><a href={googleUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Open in Google</a></DropdownMenuItem>}
+                <DropdownMenuItem asChild><a href={driveViewUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Open in Drive</a></DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>}
+        />
         {pinUpdateAvailable && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning">
             <span>A newer version exists in Google Drive. Toggle &ldquo;Available offline&rdquo; to update the saved copy.</span>
           </div>
         )}
 
-        <ReaderToolbar dock={dock} onDockChange={changeDock} focus={focus} onFocusChange={setFocus}>
-          <ViewerMenu
-            options={viewerOptions}
-            active={viewer}
-            isDefault={viewerOverride === null || !viewerOptions.includes(viewerOverride)}
-            typeLabel={typeLabelPlural(doc)}
-            onJustThisDocument={chooseForDocument}
-            onUseForAll={chooseForAll}
-          />
-          {onGooglePreview && <span className="text-xs text-muted-foreground">Annotations, Explain this page, page jump and progress are off in the Google preview. Summary, quiz and notes still work.</span>}
-        </ReaderToolbar>
-
-        <div className={`grid min-w-0 gap-4 ${pageGridClass(dock)}`}>
-          <section className="min-w-0 space-y-3">
+        <div className={`grid min-w-0 gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] ${pageGridClass(dock)}`}>
+          <section className="flex min-w-0 flex-col gap-3 lg:min-h-0">
+            <div className="reader-fill">
             <DocumentReaderSwitch
               doc={doc}
               signedStreamUrl={signedStreamUrl}
@@ -370,6 +372,7 @@ function StudyMaterialDetailContent() {
               pdfHeightClass={readerHeightClass(dock, focus)}
               zoomPref={prefs.readerZoom}
             />
+            </div>
             {dock === "bottom" && <DocumentStudyDrawer study={study} isPdf={studyIsPdf} onJumpToNotePage={jumpToNotePage} onHide={() => changeDock("hidden")} />}
           </section>
 
@@ -383,7 +386,7 @@ function StudyMaterialDetailContent() {
         )}
 
         <DocumentStudyMobileSheet study={study} isPdf={studyIsPdf} onJumpToNotePage={jumpToNotePage} />
-      </div>
+      </Page>
     </AppShell>
   );
 }

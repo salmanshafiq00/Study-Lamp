@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -23,7 +24,7 @@ import { createPersonalPlaylist, deletePersonalPlaylist, listPersonalPlaylistsLo
 import { OfflineCopyBadge } from "@/components/pwa/OfflineCopyBadge";
 import { OfflineGuard } from "@/components/pwa/OfflineGuard";
 import type { PersonalPlaylist, PersonalPlaylistVisibility } from "@/types";
-import { LayoutGrid, List as ListIcon, ListVideo, Lock, Plus, Search, SlidersHorizontal, X, Youtube } from "lucide-react";
+import { LayoutGrid, List as ListIcon, ListVideo, Plus, Search, SlidersHorizontal, X, Youtube } from "lucide-react";
 import { formatWatchTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { QuickAddVideoDialog } from "@/components/video/QuickAddVideoDialog";
@@ -190,32 +191,28 @@ function MyPlaylistsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-semibold flex items-center gap-2">
-              <Lock className="h-5 w-5 text-accent" /> Playlists
-              <OfflineCopyBadge fromCache={fromCache} />
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {isViewingOther ? "Managing this student's personal playlists as admin." : "Private to you — no other student can see these."}
-            </p>
-            <TourChip tourId="playlists" className="mt-2" />
+      <Page width="full">
+        <PageHeader
+          title="Playlists"
+          info={<p>{isViewingOther ? "Managing this student's personal playlists as admin." : "Private to you: no other student can see these."}</p>}
+          badge={<>
+            <OfflineCopyBadge fromCache={fromCache} />
+            <TourChip tourId="playlists" />
             {!loading && playlists.length > 0 && (
-              <p className="mt-1 text-sm text-muted-foreground">
+              <span className="hidden truncate text-xs text-muted-foreground lg:inline">
                 {playlists.length} playlist{playlists.length === 1 ? "" : "s"} · {totalVideos} video{totalVideos === 1 ? "" : "s"}
                 {totalSeconds > 0 && <> · {formatWatchTime(totalSeconds)}</>}
-              </p>
+              </span>
             )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {!isViewingOther && <Button variant="outline" size="sm" onClick={() => setSaveVideoOpen(true)}><Plus className="h-4 w-4" /> Add Video</Button>}
+          </>}
+          actions={<>
+            {!isViewingOther && <Button variant="outline" onClick={() => setSaveVideoOpen(true)}><Plus className="h-4 w-4" /> Add Video</Button>}
             <OfflineGuard reason="Importing playlists needs an internet connection">
-              <Button asChild variant="outline" size="sm" data-tour="pl-import"><Link href="/playlists/import"><Youtube className="h-4 w-4" /> Import Playlist</Link></Button>
+              <Button asChild variant="outline" data-tour="pl-import"><Link href="/playlists/import"><Youtube className="h-4 w-4" /> Import Playlist</Link></Button>
             </OfflineGuard>
-            <Button size="sm" onClick={() => setDialogOpen(true)} data-tour="pl-new"><Plus className="h-4 w-4" /> New Playlist</Button>
-          </div>
-        </div>
+            <Button onClick={() => setDialogOpen(true)} data-tour="pl-new"><Plus className="h-4 w-4" /> New Playlist</Button>
+          </>}
+        />
 
         {/* Toolbar: search + sort stay visible; the rest lives in one Filters popover. */}
         <div className="space-y-3">
@@ -229,7 +226,7 @@ function MyPlaylistsContent() {
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="gap-2" data-tour="pl-filters">
                     <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filters
-                    {activeFilterCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{activeFilterCount}</span>}
+                    {activeFilterCount > 0 && <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{activeFilterCount}</span>}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 space-y-4">
@@ -261,8 +258,8 @@ function MyPlaylistsContent() {
                 </SelectContent>
               </Select>
               <div className="flex rounded-md border border-border p-0.5" role="group" aria-label="Layout">
-                <Button variant={view === "grid" ? "secondary" : "ghost"} size="icon" className="h-8 w-8" onClick={() => changeView("grid")} aria-label="Grid view" aria-pressed={view === "grid"}><LayoutGrid className="h-4 w-4" /></Button>
-                <Button variant={view === "list" ? "secondary" : "ghost"} size="icon" className="h-8 w-8" onClick={() => changeView("list")} aria-label="List view" aria-pressed={view === "list"}><ListIcon className="h-4 w-4" /></Button>
+                <Button variant={view === "grid" ? "secondary" : "ghost"} size="icon" onClick={() => changeView("grid")} aria-label="Grid view" aria-pressed={view === "grid"}><LayoutGrid className="h-4 w-4" /></Button>
+                <Button variant={view === "list" ? "secondary" : "ghost"} size="icon" onClick={() => changeView("list")} aria-label="List view" aria-pressed={view === "list"}><ListIcon className="h-4 w-4" /></Button>
               </div>
             </div>
           </div>
@@ -331,7 +328,7 @@ function MyPlaylistsContent() {
             ))}
           </div>
         )}
-      </div>
+      </Page>
 
       {!isViewingOther && <QuickAddVideoDialog
         ownerId={ownerId}

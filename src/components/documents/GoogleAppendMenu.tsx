@@ -177,7 +177,7 @@ function PreviewBody({ session }: { session: Session }) {
           value={preview.text}
           className="h-48 w-full resize-y rounded-md border bg-muted/30 p-2 text-xs"
         />
-        {preview.truncated && <p className="text-xs text-amber-700">Long text: it is shortened to fit the 20,000 character limit.</p>}
+        {preview.truncated && <p className="text-xs text-warning">Long text: it is shortened to fit the 20,000 character limit.</p>}
       </div>
     );
   }
@@ -201,7 +201,7 @@ function PreviewBody({ session }: { session: Session }) {
           </tbody>
         </table>
       </div>
-      {preview.remaining > 0 && <p className="text-xs text-amber-700">{preview.remaining} more result{preview.remaining === 1 ? "" : "s"} will be offered next time (200 rows per export).</p>}
+      {preview.remaining > 0 && <p className="text-xs text-warning">{preview.remaining} more result{preview.remaining === 1 ? "" : "s"} will be offered next time (200 rows per export).</p>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -367,17 +368,13 @@ function GoalsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold">
-              Learning Goals <OfflineCopyBadge fromCache={allVideosCache.fromCache} />
-            </h1>
-            <TourChip tourId="goals" className="mt-1" />
-            <p className="text-sm text-muted-foreground">Set intentions, track deadlines, and link goals to playlists or individual videos to watch progress add up automatically.</p>
-          </div>
-          <Button onClick={openAddDialog} data-tour="g-new"><Plus className="h-4 w-4" /> Add Goal</Button>
-        </div>
+      <Page width="form">
+        <PageHeader
+          title="Goals"
+          info={<p>Set intentions, track deadlines, and link goals to playlists or individual videos so progress adds up automatically.</p>}
+          badge={<><OfflineCopyBadge fromCache={allVideosCache.fromCache} /><TourChip tourId="goals" /></>}
+          actions={<Button onClick={openAddDialog} data-tour="g-new"><Plus /> Add goal</Button>}
+        />
 
         <CalendarSyncBanner sync={sync} />
         <TasksSyncBanner sync={tasksSync} />
@@ -402,7 +399,7 @@ function GoalsContent() {
           <div className="flex items-center gap-2">
             <Label className="text-xs text-muted-foreground">Sort</Label>
             <Select value={sortMode} onValueChange={(v) => setSortMode(v as SortMode)}>
-              <SelectTrigger className="h-9 w-[150px]">
+              <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Sort" />
               </SelectTrigger>
               <SelectContent>
@@ -505,7 +502,7 @@ function GoalsContent() {
                               <span>{progress.watched} of {progress.total} complete ({progressPercent}%)</span>
                             </div>
                             <Progress value={progressPercent} className="h-1.5" />
-                            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
                               <span>Daily pace</span>
                               <span className={pace.status === "overdue" ? "text-destructive" : pace.status === "behind" ? "text-amber-600" : "text-emerald-600"}>
                                 {pace.status === "ahead" ? "Ahead" : pace.status === "on-track" ? "On track" : pace.status === "behind" ? "Behind" : "Overdue"}
@@ -555,7 +552,7 @@ function GoalsContent() {
             })
           )}
         </div>
-      </div>
+      </Page>
 
       {/*
         Modal structure fix:
@@ -647,7 +644,7 @@ function GoalsContent() {
                     value={videoSearch}
                     onChange={(e) => setVideoSearch(e.target.value)}
                     placeholder="Search your videos by title"
-                    className="h-8 pl-8 text-sm"
+                    className="pl-8 text-sm"
                   />
                 </div>
                 {form.linkedVideoIds.length > 0 && (
@@ -710,7 +707,7 @@ function GoalsContent() {
                       }
                     }}
                     placeholder="Add a milestone"
-                    className="h-9"
+                   
                     maxLength={200}
                   />
                   <Button type="button" variant="outline" onClick={addChecklistItem} disabled={!checklistText.trim() || form.checklist.length >= 20}>
@@ -723,7 +720,7 @@ function GoalsContent() {
                       <div key={item.id} className="flex items-center gap-2 rounded px-1.5 py-1">
                         <Checkbox checked={item.done} onCheckedChange={() => toggleChecklistItem(item.id)} aria-label={`Mark ${item.text} ${item.done ? "not done" : "done"}`} />
                         <span className={cn("min-w-0 flex-1 text-sm", item.done && "text-muted-foreground line-through")}>{item.text}</span>
-                        <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeChecklistItem(item.id)} aria-label={`Remove ${item.text}`}>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => removeChecklistItem(item.id)} aria-label={`Remove ${item.text}`}>
                           <X className="h-3.5 w-3.5" />
                         </Button>
                       </div>
@@ -766,7 +763,7 @@ function StatTile({
       </span>
       <div className="min-w-0">
         {loading ? <Skeleton className="h-6 w-8" /> : <p className={`text-xl font-semibold leading-none ${tone === "danger" && value > 0 ? "text-destructive" : ""}`}>{value}</p>}
-        <p className="truncate text-[11px] text-muted-foreground">{label}</p>
+        <p className="truncate text-xs text-muted-foreground">{label}</p>
       </div>
     </div>
   );

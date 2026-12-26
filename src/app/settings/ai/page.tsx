@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/auth/RequireAuth";
@@ -205,18 +206,11 @@ function AiConnectionsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="font-display text-2xl font-semibold">AI Connections</h1>
-            <PageInfo title="AI Connections" guideId="ai">
+      <Page width="form">
+        <PageHeader title="AI Connections" guideId="ai" badge={<TourChip tourId="settings-ai" />} info={<>
               <p>Add your own AI provider key so summaries, quizzes and roadmaps run on <strong>your</strong> account instead of Study Lamp&apos;s small shared daily allowance.</p>
               <p>You can add several. They are tried <strong>top to bottom</strong>; if one fails or hits its limit, the next one is used automatically.</p>
-            </PageInfo>
-          </div>
-          <p className="text-sm text-muted-foreground">Manage the AI providers Study Lamp uses on your behalf.</p>
-          <TourChip tourId="settings-ai" className="mt-2" />
-        </div>
+</>} />
 
         <GuideCard id="ai" title="How AI connections work" tourAnchor="ai-guide" forceOpen={!loading && connections.length === 0}>
           <GuideSection title="Why add a connection?">
@@ -450,7 +444,7 @@ function AiConnectionsContent() {
             />
           </CardContent>
         </Card>
-      </div>
+      </Page>
 
       <AiConnectionDialog
         open={dialogOpen}

@@ -27,13 +27,13 @@ export function ActiveRoadmapSection({ rows }: { rows: RoadmapFocusRow[] }) {
               Step {row.currentStepIndex + 1} of {row.stepCount} — <span className="text-foreground">{row.currentStepTitle}</span>
             </p>
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Roadmap progress</span>
                 <span>{row.progressPercent}%</span>
               </div>
               <Progress value={row.progressPercent} className="h-1.5" />
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {row.completedSteps} of {row.stepCount} step{row.stepCount === 1 ? "" : "s"} completed
             </p>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAdmin } from "@/components/auth/RequireAuth";
@@ -239,14 +240,8 @@ function AdminImportJsonContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Import JSON</h1>
-          <p className="text-sm text-muted-foreground">
-            Paste an existing dataset (Video No, Lesson No, Part No, Page No, Title, URL, Thumbnail URL, Playlist).
-            Nothing is downloaded — only URLs are stored.
-          </p>
-        </div>
+      <Page width="form">
+        <PageHeader title="Import JSON" info={<p>Paste an existing dataset (Video No, Lesson No, Part No, Page No, Title, URL, Thumbnail URL, Playlist). Nothing is downloaded; only URLs are stored.</p>} />
 
         <Card>
           <CardContent className="space-y-3 p-4">
@@ -329,7 +324,7 @@ function AdminImportJsonContent() {
             </CardContent>
           </Card>
         )}
-      </div>
+      </Page>
     </AppShell>
   );
 }

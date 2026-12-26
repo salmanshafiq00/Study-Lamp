@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
@@ -65,19 +66,15 @@ function AdminPlaylistsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-semibold">Playlists</h1>
-            <p className="text-sm text-muted-foreground">The shared learning library visible to all students.</p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setShowArchived((s) => !s)}>
-              {showArchived ? "Hide archived" : "Show archived"}
-            </Button>
-            <Button size="sm" onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4" /> New Playlist</Button>
-          </div>
-        </div>
+      <Page width="content">
+        <PageHeader
+          title="Shared playlists"
+          info={<p>The shared learning library visible to all students.</p>}
+          actions={<>
+            <Button variant="outline" onClick={() => setShowArchived((s) => !s)}>{showArchived ? "Hide archived" : "Show archived"}</Button>
+            <Button onClick={() => setDialogOpen(true)}><Plus /> New playlist</Button>
+          </>}
+        />
 
         {loading ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -126,7 +123,7 @@ function AdminPlaylistsContent() {
             ))}
           </div>
         )}
-      </div>
+      </Page>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>

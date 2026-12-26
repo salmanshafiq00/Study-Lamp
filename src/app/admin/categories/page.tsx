@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAdmin } from "@/components/auth/RequireAuth";
@@ -81,11 +82,8 @@ function AdminCategoriesContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-8">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Categories & Tags</h1>
-          <p className="text-sm text-muted-foreground">Manage your categories and the shared tags used to organize content.</p>
-        </div>
+      <Page width="form">
+        <PageHeader title="Categories & Tags" info={<p>Manage your categories and the shared tags used to organize content.</p>} />
 
         <Card>
           <CardContent className="space-y-3 p-4">
@@ -153,7 +151,7 @@ function AdminCategoriesContent() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </Page>
     </AppShell>
   );
 }

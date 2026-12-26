@@ -71,7 +71,6 @@ export const SHORTCUTS: ShortcutDef[] = [
 
   { id: "app.addVideo", bindings: [["a"]], label: "Save a video", group: "Quick actions", scope: "global" },
   { id: "app.addPlaylist", bindings: [["c"]], label: "Create a playlist", group: "Quick actions", scope: "global" },
-  { id: "app.focusSearch", bindings: [["/"]], label: "Search", group: "Quick actions", scope: "global" },
   { id: "app.help", bindings: [["?"]], label: "Show keyboard shortcuts", group: "Quick actions", scope: "global" },
 
   ...NAV.map((item): ShortcutDef => ({

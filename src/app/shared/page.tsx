@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -72,14 +73,8 @@ function SharedContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div>
-          <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold">
-            <Share2 className="h-5 w-5 text-accent" /> Shared
-            <OfflineCopyBadge fromCache={fromCache} />
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Playlists, videos and notes shared with you or by you.</p>
-        </div>
+      <Page width="content">
+        <PageHeader title="Shared" info={<p>Playlists, videos and notes shared with you or by you.</p>} badge={<OfflineCopyBadge fromCache={fromCache} />} />
 
         <Tabs defaultValue={["approval", "notes"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "all"}>
           <TabsList className="w-full justify-start overflow-x-auto">
@@ -98,7 +93,7 @@ function SharedContent() {
             {user && <SharedNotesList uid={user.uid} email={user.emailVerified ? user.email : null} />}
           </TabsContent>
         </Tabs>
-      </div>
+      </Page>
     </AppShell>
   );
 }

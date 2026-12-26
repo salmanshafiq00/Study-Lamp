@@ -80,10 +80,10 @@ export function VideoNavigation({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5" disabled={!hasPrevious} onClick={onPrevious} title="Previous video">
+      <Button variant="outline" size="sm" className="gap-1.5 px-2.5" disabled={!hasPrevious} onClick={onPrevious} title="Previous video">
         <ChevronLeft /> Prev
       </Button>
-      <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5" disabled={!hasNext} onClick={onNext} title="Next video">
+      <Button variant="outline" size="sm" className="gap-1.5 px-2.5" disabled={!hasNext} onClick={onNext} title="Next video">
         Next <ChevronRight />
       </Button>
     </div>

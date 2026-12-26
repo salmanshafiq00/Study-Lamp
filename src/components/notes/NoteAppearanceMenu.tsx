@@ -109,7 +109,7 @@ export function AppearanceControls() {
           </div>
         </div>
         <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             Saved to your account, so it follows you to every device.
           </p>
           <button

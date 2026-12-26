@@ -133,7 +133,7 @@ export function WatchLayout({
               <TabsList
                 ref={tabListRef}
                 data-tour="w-tabs"
-                className="watch-tabs-scroll flex h-10 w-full items-center justify-start"
+                className="watch-tabs-scroll flex w-full items-center justify-start"
                 onScroll={updateTabFades}
               >
                 {allTabs.map((tab) => (

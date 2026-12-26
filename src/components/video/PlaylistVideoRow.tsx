@@ -125,7 +125,7 @@ export function PlaylistVideoRow({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="ghost" size="icon" className="h-8 w-8" onClick={onToggleFavorite}
+              variant="ghost" size="icon" onClick={onToggleFavorite}
               aria-label={video.isFavorite ? "Remove from favorites" : "Add to favorites"}
               title={video.isFavorite ? "Remove from favorites" : "Add to favorites"}
             >
@@ -137,7 +137,7 @@ export function PlaylistVideoRow({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="ghost" size="icon" className="h-8 w-8" onClick={onToggleWatchLater}
+              variant="ghost" size="icon" onClick={onToggleWatchLater}
               aria-label={video.isWatchLater ? "Remove from Watch Later" : "Add to Watch Later"}
               title={video.isWatchLater ? "Remove from Watch Later" : "Add to Watch Later"}
             >
@@ -149,7 +149,7 @@ export function PlaylistVideoRow({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              variant="ghost" size="icon" className="h-8 w-8" onClick={onToggleWatched}
+              variant="ghost" size="icon" onClick={onToggleWatched}
               aria-label={isWatched ? "Mark unwatched" : "Mark watched"}
               title={isWatched ? "Mark unwatched" : "Mark watched"}
             >
@@ -162,7 +162,7 @@ export function PlaylistVideoRow({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="More actions">
+          <Button variant="ghost" size="icon" className="shrink-0" aria-label="More actions">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

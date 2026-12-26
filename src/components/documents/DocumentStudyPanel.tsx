@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AiLanguagePicker } from "@/components/ai/AiLanguagePicker";
 import { SummaryPane } from "@/components/video/SummaryPane";
 import { OfflineGuard } from "@/components/pwa/OfflineGuard";
 import type { QuizQuestion } from "@/types";
@@ -44,6 +45,9 @@ function toolsProps({ study, isPdf, onJumpToNotePage }: DocumentStudyPanelProps)
     onNotePageNumberChange: study.setNotePageNumber,
     onJumpToNotePage,
     onTabChange: study.setStudyTab,
+    languagePicker: (
+      <AiLanguagePicker value={study.language} onChange={study.setLanguage} disabled={!study.languageReady || study.generatingSummary || study.generatingQuiz || study.explainingPage} />
+    ),
     onGenerateSummary: study.handleGenerateSummary,
     onGenerateQuiz: study.handleGenerateQuiz,
     onAnswer: (questionId: string, answerId: string) => study.setSelectedAnswers((previous) => ({ ...previous, [questionId]: answerId })),
@@ -54,7 +58,7 @@ function toolsProps({ study, isPdf, onJumpToNotePage }: DocumentStudyPanelProps)
 /** Desktop sidebar: summary, quiz, notes and (PDF only) page explanation tabs. */
 export function DocumentStudyPanel(props: DocumentStudyPanelProps) {
   return (
-    <aside className="hidden min-w-0 lg:block">
+    <aside className="hidden min-w-0 lg:block lg:min-h-0 lg:overflow-y-auto">
       <DocumentStudyTools {...toolsProps(props)} />
     </aside>
   );
@@ -69,8 +73,8 @@ export function DocumentStudyDrawer({ onHide, ...props }: DocumentStudyPanelProp
   const [tall, setTall] = React.useState(false);
   const tabs: Array<[string, string]> = [["summary", "Summary"], ["quiz", "Quiz"], ["notes", "Notes"]];
   return (
-    <section className="hidden rounded-md border border-border bg-card lg:block" aria-label="Study tools">
-      <div className="flex h-11 items-center gap-1 px-2">
+    <section className="hidden shrink-0 rounded-md border border-border bg-card lg:block" aria-label="Study tools">
+      <div className="flex items-center gap-1 p-1">
         <Button type="button" variant="ghost" size="sm" className="gap-1.5" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
           {open ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}Study tools
         </Button>
@@ -79,15 +83,15 @@ export function DocumentStudyDrawer({ onHide, ...props }: DocumentStudyPanelProp
         ))}
         <div className="ml-auto flex items-center gap-1">
           {open && (
-            <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title={tall ? "Smaller" : "Larger"} aria-label={tall ? "Make the study tools smaller" : "Make the study tools larger"} onClick={() => setTall((value) => !value)}>
+            <Button type="button" variant="ghost" size="icon" title={tall ? "Smaller" : "Larger"} aria-label={tall ? "Make the study tools smaller" : "Make the study tools larger"} onClick={() => setTall((value) => !value)}>
               {tall ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </Button>
           )}
-          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Hide the study panel" aria-label="Hide the study panel" onClick={onHide}><PanelRightClose className="h-4 w-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" title="Hide the study panel" aria-label="Hide the study panel" onClick={onHide}><PanelRightClose className="h-4 w-4" /></Button>
         </div>
       </div>
       {open && (
-        <div className={`overflow-y-auto border-t border-border p-3 ${tall ? "max-h-[70dvh]" : "max-h-[45dvh]"}`}>
+        <div className={`motion-safe:animate-in motion-safe:slide-in-from-bottom-2 motion-safe:fade-in overflow-y-auto border-t border-border p-3 ${tall ? "max-h-[70dvh]" : "max-h-[45dvh]"}`}>
           <DocumentStudyTools {...toolsProps(props)} />
         </div>
       )}
@@ -104,7 +108,7 @@ export function DocumentStudyMobileSheet(props: DocumentStudyPanelProps) {
         <BookOpenText className="h-4 w-4" /> Summary, quiz, and notes
       </Button>
       <Dialog open={mobileStudyOpen} onOpenChange={setMobileStudyOpen}>
-        <DialogContent className="bottom-0 left-0 top-auto max-h-[86dvh] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-b-none rounded-t-lg p-4 sm:hidden">
+        <DialogContent className="bottom-0 left-0 top-auto max-h-[86dvh] max-w-none translate-x-0 translate-y-0 overflow-y-auto w-full rounded-b-none rounded-t-lg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
           <DialogHeader><DialogTitle>Study panel</DialogTitle></DialogHeader>
           <DocumentStudyTools {...toolsProps(props)} />
         </DialogContent>
@@ -140,7 +144,9 @@ function DocumentStudyTools({
   onGenerateQuiz,
   onAnswer,
   onSubmitQuiz,
+  languagePicker,
 }: {
+  languagePicker: React.ReactNode;
   summary: string;
   note: string;
   questions: QuizQuestion[] | null;
@@ -177,7 +183,8 @@ function DocumentStudyTools({
           <TabsTrigger value="notes" className="gap-1.5"><NotebookPen className="h-4 w-4" />Notes</TabsTrigger>
           {showExplain && <TabsTrigger value="explain" className="gap-1.5"><Sparkles className="h-4 w-4" />Explain</TabsTrigger>}
         </TabsList>
-        <CardContent className="max-h-[calc(100vh-14rem)] space-y-4 overflow-y-auto p-4">
+        <CardContent className="space-y-3 p-3">
+          <div className="flex justify-end">{languagePicker}</div>
           <TabsContent value="summary" className="mt-0 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold">Summary</h2>

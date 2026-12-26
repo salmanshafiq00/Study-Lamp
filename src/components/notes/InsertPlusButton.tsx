@@ -161,7 +161,7 @@ export function InsertPlusButton({ editor }: { editor: Editor }) {
                 if (groupItems.length === 0) return null;
                 return (
                   <div key={group}>
-                    <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {group}
                     </div>
                     {groupItems.map((item) => {

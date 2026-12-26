@@ -47,7 +47,7 @@ export function PlatformBadge({
       title={info.actionLabel}
       onClick={(event) => event.stopPropagation()}
       className={cn(
-        "group/badge inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold shadow-sm transition-all duration-200",
+        "group/badge inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-semibold shadow-sm transition-all duration-200",
         "hover:scale-105 hover:shadow-md hover:ring-2 hover:ring-white/80",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
         "motion-reduce:transition-none",

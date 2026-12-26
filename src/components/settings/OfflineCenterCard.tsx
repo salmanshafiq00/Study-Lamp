@@ -374,11 +374,11 @@ export function OfflineCenterCard() {
                       />
                       <span className="truncate font-medium">{row.label}</span>
                     </div>
-                    <p className="truncate pl-4 text-[11px] text-muted-foreground">{row.detail}</p>
+                    <p className="truncate pl-4 text-xs text-muted-foreground">{row.detail}</p>
                   </div>
                   <Badge
                     variant={row.status === "ready" ? "secondary" : "outline"}
-                    className="shrink-0 text-[10px]"
+                    className="shrink-0 text-xs"
                   >
                     {row.statusLabel}
                   </Badge>
@@ -555,7 +555,7 @@ export function OfflineCenterCard() {
               </ul>
             </div>
             <div>
-              <p className="font-medium text-amber-700 dark:text-amber-400">Needs a connection</p>
+              <p className="font-medium text-warning">Needs a connection</p>
               <ul className="mt-1 list-inside list-disc space-y-0.5 text-muted-foreground">
                 <li>Stream Drive, YouTube, or Facebook video</li>
                 <li>Import or download unpinned Drive files &amp; backups</li>

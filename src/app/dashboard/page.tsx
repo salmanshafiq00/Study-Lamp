@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
@@ -367,7 +368,7 @@ function DashboardContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl space-y-8">
+      <Page width="full">
         {!loading && user?.uid && (
           <InterestsBanner
             uid={user.uid}
@@ -389,19 +390,16 @@ function DashboardContent() {
           }}
         />
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent/10 via-card to-card p-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">{greeting()}, {profile?.displayName?.split(" ")[0] || "there"}</p>
-              <h1 className="font-display text-3xl font-semibold">What are you learning today?</h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <OfflineCopyBadge fromCache={fromCache} />
-              <TourChip tourId="welcome" />
-            </div>
-          </div>
+        <PageHeader
+          title="Home"
+          info={<p>{greeting()}, {profile?.displayName?.split(" ")[0] || "there"}. Your progress, goals and pace.</p>}
+          badge={<><OfflineCopyBadge fromCache={fromCache} /><TourChip tourId="welcome" /></>}
+        />
 
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-tour="dash-stats">
+        <div className="rounded-lg border border-border bg-card p-3">
+          
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-tour="dash-stats">
             <StatTile icon={ListVideo} label="Videos" value={stats.videos} loading={loading} />
             <StatTile icon={BookOpen} label="Playlists" value={stats.playlists} loading={loading} />
             <StatTile icon={CheckCircle2} label="Watched" value={stats.watched} loading={loading} />
@@ -471,7 +469,7 @@ function DashboardContent() {
                   labels={weeklyActivity.map((day) => day.label)}
                   ariaLabel="Videos completed per day over the last seven days"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {completedThisWeek === 0
                     ? "Nothing finished in the last 7 days yet."
                     : `Average ${(completedThisWeek / 7).toFixed(1)} videos/day over 7 days.`}
@@ -504,7 +502,7 @@ function DashboardContent() {
                     }))}
                     ariaLabel="Completed roadmap steps per focus topic against roadmap step count"
                   />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Bar shows completed steps; the lighter track is that topic&apos;s roadmap step count.
                   </p>
                 </div>
@@ -547,8 +545,8 @@ function DashboardContent() {
                   className="flex flex-col gap-2 rounded-lg border-border bg-background/60 p-3 transition-colors hover:border-accent/60 hover:bg-accent/5"
                 >
                   <p className="line-clamp-2 text-sm font-medium">{item.video.title}</p>
-                  <p className="text-[11px] text-muted-foreground">{item.video.playlistTitle}</p>
-                  <p className="mt-auto line-clamp-2 text-[11px] text-accent">{item.reasonLabel}</p>
+                  <p className="text-xs text-muted-foreground">{item.video.playlistTitle}</p>
+                  <p className="mt-auto line-clamp-2 text-xs text-accent">{item.reasonLabel}</p>
                 </Link>
               ))}
             </div>
@@ -601,7 +599,7 @@ function DashboardContent() {
           </section>
         )}
 
-      </div>
+      </Page>
     </AppShell>
   );
 }
@@ -614,7 +612,7 @@ function StatTile({ icon: Icon, label, value, loading }: { icon: React.Component
       </span>
       <div className="min-w-0">
         {loading ? <Skeleton className="h-6 w-8" /> : <p className="text-xl font-semibold leading-none">{value}</p>}
-        <p className="truncate text-[11px] text-muted-foreground">{label}</p>
+        <p className="truncate text-xs text-muted-foreground">{label}</p>
       </div>
     </div>
   );

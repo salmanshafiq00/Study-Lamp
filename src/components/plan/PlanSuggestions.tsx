@@ -47,7 +47,7 @@ export function PlanSuggestions({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-7 px-2 text-xs"
+                  className="px-2 text-xs"
                   disabled={busy}
                   onClick={() => void handleApply(proposal)}
                 >
@@ -57,7 +57,7 @@ export function PlanSuggestions({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 px-2 text-xs"
+                    className="px-2 text-xs"
                     disabled={busy}
                     onClick={() => void hideSuggestion(proposal)}
                   >
@@ -67,7 +67,7 @@ export function PlanSuggestions({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-7 px-1.5 text-xs"
+                  className="px-1.5 text-xs"
                   disabled={busy}
                   aria-label="Dismiss suggestion"
                   onClick={() => dismissSuggestion(proposal)}

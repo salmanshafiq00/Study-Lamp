@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -270,46 +271,31 @@ function StudyMaterialsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-6xl space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold">
-              Study Materials <OfflineCopyBadge fromCache={fromCache} />
-            </h1>
-            <p className="text-sm text-muted-foreground">Your PDFs, Word documents, presentations, and spreadsheets.</p>
-          </div>
-          <OfflineGuard reason="Importing files requires Google Drive">
-            <Button size="sm" className="gap-1.5" onClick={() => setImportOpen(true)}>
-              <Plus className="h-4 w-4" /> Add material
-            </Button>
-          </OfflineGuard>
-        </header>
+      <Page width="content">
+        <PageHeader
+          title="Study Materials"
+          info={<p>Your PDFs, Word documents, and spreadsheets.</p>}
+          badge={<OfflineCopyBadge fromCache={fromCache} />}
+          actions={
+            <OfflineGuard reason="Importing files requires Google Drive">
+              <Button onClick={() => setImportOpen(true)}><Plus /> Add material</Button>
+            </OfflineGuard>
+          }
+        />
 
         <Tabs value={activeType} onValueChange={changeType}>
-          <TabsList aria-label="Study material type" className="w-full max-w-full justify-start overflow-x-auto">
+        <div className="@container mt-3 min-w-0 space-y-2">
+          {/* One toolbar row when the content is wide; wraps by container width, not window width. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <TabsList aria-label="Study material type" className="shrink-0 justify-start overflow-x-auto">
             {TYPE_TABS.map((tab) => (
-              <TabsTrigger key={tab.value} value={tab.value} className="gap-2">
+              <TabsTrigger key={tab.value} value={tab.value} className="gap-1.5">
                 {tab.label}<span className="rounded-sm bg-muted px-1.5 py-0.5 text-xs tabular-nums">{counts[tab.value]}</span>
               </TabsTrigger>
             ))}
           </TabsList>
-
-          <TabsContent value={activeType} className="space-y-4">
-            <div className="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-card p-3">
-              {/* Layout follows the CARD width, not the window width: rows wrap instead of overflowing. */}
-              <div className="flex min-w-0 items-center gap-2">
-                <Input className="min-w-0 flex-1" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" aria-label="Search study materials" />
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button type="button" variant={viewMode === "grid" ? "secondary" : "ghost"} size="icon" title="Grid view" aria-label="Grid view" aria-pressed={viewMode === "grid"} onClick={() => setViewMode("grid")}>
-                    <LayoutGrid className="h-4 w-4" />
-                  </Button>
-                  <Button type="button" variant={viewMode === "list" ? "secondary" : "ghost"} size="icon" title="List view" aria-label="List view" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}>
-                    <List className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="flex min-w-0 flex-wrap gap-2">
-                <div className="min-w-[10rem] flex-1 basis-[10rem]">
+                <Input className="min-w-0 flex-1 basis-40" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles" aria-label="Search study materials" />
+                <div className="min-w-0 flex-1 basis-36 @4xl:max-w-44">
                   <Select value={categoryId || "all"} onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}>
                     <SelectTrigger aria-label="Filter by category"><SelectValue placeholder="All categories" /></SelectTrigger>
                     <SelectContent>
@@ -318,10 +304,10 @@ function StudyMaterialsContent() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="min-w-[10rem] flex-1 basis-[10rem]">
+                <div className="min-w-0 flex-1 basis-36 @4xl:max-w-44">
                   <SearchableTagMultiSelect tags={tags} selectedTagIds={tagIds} onChange={setTagIds} />
                 </div>
-                <div className="min-w-[10rem] flex-1 basis-[10rem]">
+                <div className="min-w-0 flex-1 basis-36 @4xl:max-w-44">
                   <Select value={sort} onValueChange={(value) => setSort(value as StudyMaterialSort)}>
                     <SelectTrigger aria-label="Sort study materials"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -331,19 +317,28 @@ function StudyMaterialsContent() {
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-              <SelectedTagChips tags={tags} selectedTagIds={tagIds} onChange={setTagIds} />
+                <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                  <Button type="button" variant={viewMode === "grid" ? "secondary" : "ghost"} size="icon" title="Grid view" aria-label="Grid view" aria-pressed={viewMode === "grid"} onClick={() => setViewMode("grid")}>
+                    <LayoutGrid />
+                  </Button>
+                  <Button type="button" variant={viewMode === "list" ? "secondary" : "ghost"} size="icon" title="List view" aria-label="List view" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}>
+                    <List />
+                  </Button>
+                </div>
+          </div>
+          <SelectedTagChips tags={tags} selectedTagIds={tagIds} onChange={setTagIds} />
               {(categoryId || tagIds.length > 0 || query) && (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                   <span>{visibleDocuments.length} matching {visibleDocuments.length === 1 ? "item" : "items"}</span>
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={() => { setQuery(""); setCategoryId(""); setTagIds([]); }}>Clear filters</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => { setQuery(""); setCategoryId(""); setTagIds([]); }}>Clear filters</Button>
                 </div>
               )}
-            </div>
+        </div>
 
+          <TabsContent value={activeType} className="space-y-3">
             {loading ? (
-              <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "space-y-2"}>
+              <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" : "space-y-2"}>
                 <Skeleton className="h-36 w-full" />
                 <Skeleton className="h-36 w-full" />
                 <Skeleton className="h-36 w-full" />
@@ -356,12 +351,12 @@ function StudyMaterialsContent() {
                 onClear={() => { setQuery(""); setCategoryId(""); setTagIds([]); }}
               />
             ) : (
-              <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "space-y-2"}>
+              <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" : "space-y-2"}>
                 {visibleDocuments.map((document) => (
-                  <Card key={document.id} className={`group min-w-0 overflow-hidden ${newIds.has(document.id) ? "ring-2 ring-primary" : ""}`}>
+                  <Card key={document.id} className={`group min-w-0 overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-ring/50 hover:shadow-md ${newIds.has(document.id) ? "ring-2 ring-primary" : ""}`}>
                     <CardContent className={viewMode === "grid" ? "p-0" : "flex min-w-0 items-center gap-4 p-3"}>
                       <DocumentThumbnail document={document} viewMode={viewMode} />
-                      <div className={viewMode === "grid" ? "min-w-0 space-y-2 p-4" : "min-w-0 flex-1 space-y-1.5"}>
+                      <div className={viewMode === "grid" ? "min-w-0 space-y-1.5 p-3" : "min-w-0 flex-1 space-y-1.5"}>
                         <div className="flex min-w-0 items-start gap-2">
                           <Link href={`/study-materials/${document.id}`} className="min-w-0 flex-1 font-medium hover:underline">
                             <span className="line-clamp-2 break-words">{document.title}</span>
@@ -380,10 +375,10 @@ function StudyMaterialsContent() {
                           {(document.tagIds ?? []).map((id) => tagNames.get(id)).filter((name): name is string => Boolean(name)).map((name) => <Badge key={`${document.id}-${name}`} variant="outline">{name}</Badge>)}
                         </div>
                         <div className="flex justify-end gap-1">
-                          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5" onClick={() => openClassificationEditor(document)}>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => openClassificationEditor(document)}>
                             <Tags className="h-3.5 w-3.5" /> Organize
                           </Button>
-                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => void handleDelete(document.id, document.title)} aria-label={`Remove ${document.title}`} title="Remove from Study Materials">
+                          <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => void handleDelete(document.id, document.title)} aria-label={`Remove ${document.title}`} title="Remove from Study Materials">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -395,7 +390,7 @@ function StudyMaterialsContent() {
             )}
           </TabsContent>
         </Tabs>
-      </div>
+      </Page>
 
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent>

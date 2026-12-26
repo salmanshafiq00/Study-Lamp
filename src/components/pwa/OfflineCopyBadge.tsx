@@ -22,7 +22,7 @@ export function OfflineCopyBadge({
   return (
     <Badge
       variant="outline"
-      className={cn("gap-1 border-amber-500/40 bg-amber-500/10 text-[11px] font-normal text-amber-800 dark:text-amber-200", className)}
+      className={cn("gap-1 border-amber-500/40 bg-amber-500/10 text-xs font-normal text-warning", className)}
     >
       <WifiOff className="h-3 w-3" aria-hidden="true" />
       Offline copy

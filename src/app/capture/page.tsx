@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -78,15 +79,11 @@ function CaptureContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-lg space-y-4">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Capture shared item</h1>
-          <p className="text-sm text-muted-foreground">
-            {extracted.url
-              ? "Save the shared web link or turn it into a note."
-              : "Shared text detected. Add a link URL to save to Links, or open Notes."}
-          </p>
-        </div>
+      <Page width="narrow">
+        <PageHeader
+          title="Capture shared item"
+          info={<p>{extracted.url ? "Save the shared web link or turn it into a note." : "Shared text detected. Add a link URL to save to Links, or open Notes."}</p>}
+        />
         <div className="space-y-3 rounded-lg border border-border p-4">
           <Input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" aria-label="Shared URL" />
           <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Title (optional)" aria-label="Shared title" />
@@ -99,7 +96,7 @@ function CaptureContent() {
             <Button type="button" variant="outline" asChild><Link href="/notes?new=1">Make a note</Link></Button>
           </div>
         </div>
-      </div>
+      </Page>
     </AppShell>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAdmin } from "@/components/auth/RequireAuth";
@@ -37,14 +38,8 @@ function AdminDashboardContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Admin Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Platform-wide activity at a glance. For individual users, see{" "}
-            <a href="/admin" className="text-accent underline">All Users</a>.
-          </p>
-        </div>
+      <Page width="content">
+        <PageHeader title="Admin dashboard" info={<p>Platform-wide activity at a glance. For individual users, see <a href="/admin" className="text-accent underline">All users</a>.</p>} />
 
         {loading || !counts ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -75,7 +70,7 @@ function AdminDashboardContent() {
             </p>
           </>
         )}
-      </div>
+      </Page>
     </AppShell>
   );
 }
@@ -129,7 +124,7 @@ function SignupsChart({ data }: { data: SignupsPerDay[] }) {
         })}
         <line x1={0} y1={height - 16} x2={width} y2={height - 16} className="stroke-border" strokeWidth={1} />
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+      <div className="mt-1 flex justify-between text-xs text-muted-foreground">
         <span>{data[0]?.date}</span>
         <span>{data[data.length - 1]?.date}</span>
       </div>

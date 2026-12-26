@@ -273,23 +273,23 @@ export function RoadmapTimelineView({
               {step.title}
             </button>
             {step.description ? (
-              <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{step.description}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{step.description}</p>
             ) : null}
             <div className="mt-1 flex flex-wrap items-center gap-1">
               {typeof step.estHours === "number" && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
                   <Clock className="h-3 w-3" aria-hidden /> {step.estHours}h
                 </span>
               )}
               {step.optional && (
-                <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                <Badge variant="secondary" className="h-4 px-1 text-xs">
                   Optional
                 </Badge>
               )}
               {linkedGoal ? (
                 <Badge
                   variant={linkedGoal.completed ? "secondary" : "accent"}
-                  className="h-4 max-w-full truncate px-1 text-[10px]"
+                  className="h-4 max-w-full truncate px-1 text-xs"
                   title={linkedGoal.title}
                 >
                   <Target className="mr-0.5 h-2.5 w-2.5 shrink-0" aria-hidden />
@@ -301,7 +301,7 @@ export function RoadmapTimelineView({
                 </Badge>
               ) : null}
             </div>
-            <label className="mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+            <label className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
               <span className="sr-only">Move {step.title} to</span>
               <select
                 aria-label={`Move ${step.title} to week`}
@@ -311,7 +311,7 @@ export function RoadmapTimelineView({
                   const value = event.target.value;
                   void applyWeek(step, value === "unscheduled" ? null : Number(value));
                 }}
-                className="h-7 min-w-0 rounded border border-border bg-background px-1 text-[11px] text-foreground disabled:opacity-50 sm:h-6"
+                className="h-7 min-w-0 rounded border border-border bg-background px-1 text-xs text-foreground disabled:opacity-50 sm:h-6"
               >
                 <option value="unscheduled">Unscheduled</option>
                 {weekOptions.map((option) => (
@@ -337,7 +337,7 @@ export function RoadmapTimelineView({
             ? ` This week is highlighted (${columns.find((column) => column.isCurrent)?.dateRange}).`
             : ""}
         </p>
-        <span className="text-[11px]">
+        <span className="text-xs">
           {roadmap.steps.length} step{roadmap.steps.length === 1 ? "" : "s"} · {unscheduledSteps.length} unscheduled
         </span>
       </div>
@@ -369,14 +369,14 @@ export function RoadmapTimelineView({
                   <h3 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                     {column.label}
                     {column.isCurrent && (
-                      <Badge variant="accent" className="h-4 px-1.5 text-[10px]">
+                      <Badge variant="accent" className="h-4 px-1.5 text-xs">
                         This week
                       </Badge>
                     )}
                   </h3>
-                  <p className="text-[10px] text-muted-foreground">{column.dateRange}</p>
+                  <p className="text-xs text-muted-foreground">{column.dateRange}</p>
                 </div>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {items.length} step{items.length === 1 ? "" : "s"}
                 </span>
               </header>
@@ -384,7 +384,7 @@ export function RoadmapTimelineView({
                 {items.length > 0 ? (
                   items.map((step) => renderCard(step, column.week))
                 ) : (
-                  <p className="rounded-lg border border-dashed border-border/80 px-2 py-4 text-center text-[11px] text-muted-foreground">
+                  <p className="rounded-lg border border-dashed border-border/80 px-2 py-4 text-center text-xs text-muted-foreground">
                     Drop a step here
                   </p>
                 )}
@@ -408,7 +408,7 @@ export function RoadmapTimelineView({
       >
         <header className="mb-2 flex flex-wrap items-baseline justify-between gap-1 px-1">
           <h3 className="text-xs font-semibold">Unscheduled</h3>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Steps with no week or goal date — drop a card here to clear its week.
           </p>
         </header>
@@ -417,7 +417,7 @@ export function RoadmapTimelineView({
             {unscheduledSteps.map((step) => renderCard(step, null))}
           </div>
         ) : (
-          <p className="rounded-lg border border-dashed border-border/80 px-2 py-3 text-center text-[11px] text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border/80 px-2 py-3 text-center text-xs text-muted-foreground">
             Everything is scheduled.
           </p>
         )}

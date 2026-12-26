@@ -67,7 +67,7 @@ export function PlaylistSidebar({ videos, currentVideoId, playlistId, ownerId, t
                   isActive ? "bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--accent))]" : "hover:bg-secondary/60",
                 )}
               >
-                <span className="w-5 shrink-0 text-center font-mono text-[11px] text-muted-foreground">
+                <span className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground">
                   {isActive ? <PlayCircle className="mx-auto h-4 w-4 text-[hsl(var(--accent))]" aria-label="Playing" /> : index + 1}
                 </span>
                 <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-md bg-secondary">
@@ -83,7 +83,7 @@ export function PlaylistSidebar({ videos, currentVideoId, playlistId, ownerId, t
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className={cn("line-clamp-2 text-sm leading-snug", isActive && "font-medium")}>{video.title}</p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span>{formatDuration(video.durationSeconds)}</span>
                     {isComplete && <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-label="Watched" />}
                   </p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -82,11 +83,8 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="font-display text-2xl font-semibold">{isCategories ? "Categories" : "Tags"}</h1>
-            <PageInfo title={isCategories ? "Categories" : "Tags"} guideId={mode}>
+      <Page width="form">
+        <PageHeader title={isCategories ? "Categories" : "Tags"} guideId={mode} info={<>
               {isCategories ? (
                 <>
                   <p>Categories are <strong>your own labels</strong> for grouping playlists and videos (for example &quot;Programming&quot; or &quot;Math&quot;). Only you see them.</p>
@@ -98,12 +96,7 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
                   <p>Only admins manage this list. Renaming or deleting a tag affects everyone who uses it.</p>
                 </>
               )}
-            </PageInfo>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Create, rename, and remove {isCategories ? "your personal categories" : "shared tags used to organize content"}.
-          </p>
-        </div>
+</>} />
 
         {isCategories ? (
           <GuideCard id="categories" title="How categories work" forceOpen={loaded && items.length === 0}>
@@ -190,7 +183,7 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </Page>
     </AppShell>
   );
 }

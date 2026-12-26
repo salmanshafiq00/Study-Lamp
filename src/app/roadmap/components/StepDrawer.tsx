@@ -105,17 +105,17 @@ export function StepDrawer({
           <div className="flex flex-wrap items-center gap-2 pr-8">
             <DialogTitle className="font-display text-xl">{step.title}</DialogTitle>
             {step.kind && (
-              <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+              <Badge variant="outline" className="h-5 px-1.5 text-xs">
                 {KIND_LABEL[step.kind]}
               </Badge>
             )}
             {step.optional && (
-              <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-5 px-1.5 text-xs">
                 Optional
               </Badge>
             )}
             {childNote && (
-              <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-5 px-1.5 text-xs">
                 {childNote}
               </Badge>
             )}
@@ -141,7 +141,7 @@ export function StepDrawer({
                 key={next}
                 size="sm"
                 variant={status === next ? "default" : "outline"}
-                className="h-8 px-2.5 text-xs"
+                className="px-2.5 text-xs"
                 disabled={busy}
                 aria-pressed={status === next}
                 onClick={() => void onSetStatus(next)}
@@ -198,7 +198,7 @@ export function StepDrawer({
             <p className="text-xs text-muted-foreground">No goal linked to this step yet.</p>
           )}
           {linkedStepGoalCount > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {linkedStepGoalCount} goal{linkedStepGoalCount === 1 ? "" : "s"} created from this step in total.
             </p>
           )}
@@ -214,7 +214,7 @@ export function StepDrawer({
             <Button
               size="sm"
               variant="outline"
-              className="h-8 text-xs"
+              className="text-xs"
               onClick={() => setGoalFormOpen(true)}
             >
               <Target className="mr-1 h-3.5 w-3.5" /> Set a goal for this step
@@ -227,12 +227,12 @@ export function StepDrawer({
             <PlayCircle className="h-4 w-4 text-accent" /> Resources
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+            <Button asChild size="sm" variant="outline" className="text-xs">
               <Link href={libraryHref}>
                 <Library className="mr-1 h-3.5 w-3.5" /> Search my library
               </Link>
             </Button>
-            <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+            <Button asChild size="sm" variant="outline" className="text-xs">
               <Link href={notesHref}>
                 <NotebookPen className="mr-1 h-3.5 w-3.5" /> Notes for this step
               </Link>

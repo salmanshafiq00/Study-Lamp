@@ -30,7 +30,7 @@ export function CollapsibleTitle({ title, icon }: { title: string; icon?: React.
   // The text <span> must stay the same DOM node while `overflowing` flips, because the observer
   // watches it. So the tap target is laid over the row instead of wrapping it.
   return (
-    <h1 className="relative flex items-start gap-2 font-display text-lg font-semibold leading-7 md:text-xl">
+    <h1 className="relative flex items-start gap-2 font-display text-lg font-semibold leading-7">
       {icon}
       <span
         ref={textRef}

@@ -337,7 +337,7 @@ function TableSizePopover({ editor }: { editor: Editor }) {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 space-y-3 p-3">
         <div className="space-y-1.5">
-          <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Column width (px)
           </label>
           <div className="flex items-center gap-1.5">
@@ -379,7 +379,7 @@ function TableSizePopover({ editor }: { editor: Editor }) {
         </div>
 
         <div className="space-y-1.5 border-t border-border pt-2.5">
-          <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Row height (px)
           </label>
           <div className="flex items-center gap-1.5">
@@ -487,7 +487,7 @@ function TableBordersPopover({
 
         {scope === "table" && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Preset</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preset</p>
             <div className="grid grid-cols-5 gap-1">
               {TABLE_BORDER_STYLES.map((preset) => (
                 <AppTooltip key={preset.value} label={preset.label}>
@@ -497,7 +497,7 @@ function TableBordersPopover({
                     aria-pressed={borderStyle === preset.value}
                     onClick={() => editor.chain().focus().updateAttributes("table", { borderStyle: preset.value }).run()}
                     className={cn(
-                      "flex h-8 cursor-pointer flex-col items-center justify-center rounded border text-[10px] transition-colors",
+                      "flex h-8 cursor-pointer flex-col items-center justify-center rounded border text-xs transition-colors",
                       borderStyle === preset.value
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border hover:bg-secondary"
@@ -512,7 +512,7 @@ function TableBordersPopover({
         )}
 
         <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Width (px)</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Width (px)</p>
           <div className="flex items-center gap-1">
             {scope === "cells" && (
               <button
@@ -557,7 +557,7 @@ function TableBordersPopover({
         </div>
 
         <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Colour</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Colour</p>
           <ColorPicker
             kind="text"
             value={scope === "table" ? borderColor : cellBorderColor}
@@ -628,7 +628,7 @@ function CalloutTools({ editor }: { editor: Editor }) {
   const emoji = String(editor.getAttributes("callout").emoji ?? "💡");
   return (
     <>
-      <span className="shrink-0 px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Callout</span>
+      <span className="shrink-0 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Callout</span>
       {CALLOUT_TONES.map((value) => (
         <TableButton
           key={value}

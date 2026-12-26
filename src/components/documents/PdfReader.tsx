@@ -464,13 +464,13 @@ export function PdfReader({
 
   return (
     <div className="overflow-hidden rounded-md border border-border bg-card">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-2 py-1">
         <div className="flex flex-wrap items-center gap-1">
-          <Button type="button" variant={zoomLabel === "fit-width" ? "secondary" : "ghost"} size="sm" className="gap-1.5 px-2" aria-pressed={zoomLabel === "fit-width"} title="Fit width" onClick={() => applyZoom("fit-width", false)} disabled={!documentReady}><StretchHorizontal className="h-4 w-4" /><span className="hidden sm:inline">Fit width</span></Button>
-          <Button type="button" variant={zoomLabel === "fit-page" ? "secondary" : "ghost"} size="sm" className="gap-1.5 px-2" aria-pressed={zoomLabel === "fit-page"} title="Fit page" onClick={() => applyZoom("fit-page", false)} disabled={!documentReady}><Maximize className="h-4 w-4" /><span className="hidden sm:inline">Fit page</span></Button>
+          <Button type="button" variant={zoomLabel === "fit-width" ? "secondary" : "ghost"} size="sm" className="gap-1.5 px-2" aria-pressed={zoomLabel === "fit-width"} title="Fit width" onClick={() => applyZoom("fit-width", false)} disabled={!documentReady}><StretchHorizontal className="h-4 w-4" /><span className="hidden xl:inline">Fit width</span></Button>
+          <Button type="button" variant={zoomLabel === "fit-page" ? "secondary" : "ghost"} size="sm" className="gap-1.5 px-2" aria-pressed={zoomLabel === "fit-page"} title="Fit page" onClick={() => applyZoom("fit-page", false)} disabled={!documentReady}><Maximize className="h-4 w-4" /><span className="hidden xl:inline">Fit page</span></Button>
           <Button type="button" variant={zoomLabel === 1 ? "secondary" : "ghost"} size="sm" className="px-2" aria-pressed={zoomLabel === 1} title="Actual size" onClick={() => applyZoom(1, true)} disabled={!documentReady}>100%</Button>
-          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Zoom out" aria-label="Zoom out" onClick={() => applyZoom(zoomLevel.current - 0.1, true)} disabled={!documentReady}><Minus className="h-4 w-4" /></Button>
-          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Zoom in" aria-label="Zoom in" onClick={() => applyZoom(zoomLevel.current + 0.1, true)} disabled={!documentReady}><Plus className="h-4 w-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" title="Zoom out" aria-label="Zoom out" onClick={() => applyZoom(zoomLevel.current - 0.1, true)} disabled={!documentReady}><Minus className="h-4 w-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" title="Zoom in" aria-label="Zoom in" onClick={() => applyZoom(zoomLevel.current + 0.1, true)} disabled={!documentReady}><Plus className="h-4 w-4" /></Button>
         </div>
         <p className="text-xs text-muted-foreground">
           Page {currentPage}
@@ -484,7 +484,7 @@ export function PdfReader({
           </OfflineGuard>
         )}
       </div>
-      <div ref={containerRef} className={`relative overflow-hidden bg-muted ${heightClass}`}>
+      <div ref={containerRef} data-reader-body className={`relative overflow-hidden bg-muted ${heightClass}`}>
         {!documentReady && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background p-6 text-center" role="status" aria-live="polite">
             <p className="text-sm text-muted-foreground">{status}</p>

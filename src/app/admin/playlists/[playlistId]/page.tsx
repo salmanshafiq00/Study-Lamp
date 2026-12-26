@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -155,7 +156,7 @@ function AdminPlaylistEditorContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-5">
+      <Page width="form">
         <Link href={studentId ? `/admin/users/${studentId}` : "/admin/playlists"} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> {studentId ? "Back to Student" : "Back to Playlists"}
         </Link>
@@ -163,13 +164,12 @@ function AdminPlaylistEditorContent() {
         {loading ? (
           <Skeleton className="h-16 w-full rounded-lg" />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl font-semibold">{playlist?.title}</h1>
-              <p className="text-sm text-muted-foreground">{videos.length} videos · shared with all students</p>
-            </div>
-            <Button size="sm" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Add Video</Button>
-          </div>
+          <PageHeader
+            title={playlist?.title ?? "Playlist"}
+            back={{ href: "/admin/playlists", label: "Back to shared playlists" }}
+            badge={<span className="hidden text-xs text-muted-foreground sm:inline">{videos.length} videos · shared with all students</span>}
+            actions={<Button onClick={() => setAddOpen(true)}><Plus /> Add video</Button>}
+          />
         )}
 
         <p className="text-xs text-muted-foreground">Drag videos to reorder. Changes save immediately and apply to everyone.</p>
@@ -201,7 +201,7 @@ function AdminPlaylistEditorContent() {
             )}
           />
         )}
-      </div>
+      </Page>
 
       {/* Add video dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>

@@ -22,6 +22,8 @@
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
+  --color-info: hsl(var(--info));
   --color-success-foreground: hsl(var(--success-foreground));
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
@@ -76,7 +78,14 @@
   --font-study-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-study-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --radius: 0.75rem;
+  --radius: 0.5rem;
+
+  /* One control height and text size for the whole app (see docs/ui-guidelines.md). */
+  --control-h: 1.75rem;
+  --control-text: 0.8125rem;
+
+  --warning: 34 90% 34%;
+  --info: 205 70% 34%;
 
   /* Light mode — warm paper + deep pine ink */
   --background: 40 20% 97%;
@@ -114,6 +123,8 @@
 }
 
 .dark {
+  --warning: 40 85% 66%;
+  --info: 205 80% 72%;
   --background: 160 24% 7%;
   --foreground: 40 20% 94%;
   --card: 160 20% 10%;
@@ -653,4 +664,46 @@ body {
 .picker-dialog {
   z-index: 10001 !important;
   pointer-events: auto;
+}
+
+/* Touch screens: larger targets, and 16px inputs so iOS does not zoom on focus. */
+@media (pointer: coarse) {
+  :root {
+    --control-h: 2.5rem;
+    --control-text: 0.875rem;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+}
+
+/* A short fade when a page mounts. Opacity only, so fixed and sticky children are unaffected. */
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.page-enter { animation: page-in 0.18s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .animate-fade-in { animation: none !important; }
+}
+
+/* Document reader on large screens: the viewer takes all height left under the title row.
+   Phones and tablets keep the fixed viewport heights and scroll the page. */
+@media (min-width: 64rem) {
+  .reader-fill,
+  .reader-fill > * {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+  .reader-fill [data-reader-body] {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 16rem;
+  }
 }

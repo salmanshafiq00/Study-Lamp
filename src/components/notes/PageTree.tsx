@@ -618,7 +618,7 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
               showPlaceholder={drag !== null && drag.edge === "end"}
             >
               {drag && (
-                <p className="px-2 text-[10px] leading-relaxed text-muted-foreground/70">
+                <p className="px-2 text-xs leading-relaxed text-muted-foreground/70">
                   Drop here to move the page to the end of the list.
                 </p>
               )}
@@ -693,7 +693,7 @@ function DragGuide({
       )}
     >
       <p className="truncate font-medium">{title}</p>
-      <p className={cn("mt-0.5 line-clamp-2 text-[11px]", problem ? "text-destructive" : "text-primary")}>{action}</p>
+      <p className={cn("mt-0.5 line-clamp-2 text-xs", problem ? "text-destructive" : "text-primary")}>{action}</p>
     </div>
   );
 }
@@ -718,7 +718,7 @@ function DropPlaceholderRow({
       </span>
       <span className="min-w-0 flex-1 truncate font-medium opacity-85">{title}</span>
       {asSubpage && (
-        <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+        <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-medium text-primary">
           Subpage
         </span>
       )}
@@ -908,7 +908,7 @@ function MoveToDialog({ uid, pageId, onClose }: { uid: string; pageId: string; o
               className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-secondary disabled:opacity-50"
             >
               <span className="line-clamp-1">{meta.get(page.id)?.title ?? "Untitled"}</span>
-              <span className="block text-[10px] text-muted-foreground">{parents.get(page.id) ? "Nested page" : "Top level"}</span>
+              <span className="block text-xs text-muted-foreground">{parents.get(page.id) ? "Nested page" : "Top level"}</span>
             </button>
           ))}
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -58,13 +59,8 @@ function GoogleSettingsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Google</h1>
-          <p className="text-sm text-muted-foreground">
-            Study Lamp uses your Google account for Drive, Calendar and Tasks. Connect only what you need.
-          </p>
-        </div>
+      <Page width="form">
+        <PageHeader title="Google" info={<p>Study Lamp uses your Google account for Drive, Calendar and Tasks. Connect only what you need.</p>} />
 
         <DriveCard highlight={activeCard === "drive"} />
         <CalendarCard workspace={workspace} highlight={activeCard === "calendar"} />
@@ -75,7 +71,7 @@ function GoogleSettingsContent() {
         ))}
 
         {!workspace.loading && workspace.connections.length > 0 && <SyncHistoryCard />}
-      </div>
+      </Page>
 
       <DisconnectGoogleDialog
         connection={workspace.disconnectTarget}

@@ -47,7 +47,7 @@ export function PlanHealthList({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 shrink-0 px-2 text-xs"
+                className="shrink-0 px-2 text-xs"
                 disabled={busy}
                 onClick={() => void applyFix(issue.id)}
               >
@@ -72,7 +72,7 @@ export function PlanHealthBadge() {
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted/50">
         <ShieldCheck className={`h-3.5 w-3.5 ${warnings > 0 ? "text-amber-600 dark:text-amber-400" : "text-accent"}`} />
         Plan health
-        <Badge variant={warnings > 0 ? "secondary" : "outline"} className="h-5 px-1.5 text-[10px]">
+        <Badge variant={warnings > 0 ? "secondary" : "outline"} className="h-5 px-1.5 text-xs">
           {issues.length}
         </Badge>
       </summary>

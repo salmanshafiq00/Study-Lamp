@@ -34,7 +34,7 @@ export function TasksSyncReview({ sync }: { sync: TasksSyncController }) {
 export function TasksSyncBanner({ sync }: { sync: TasksSyncController }) {
   if (sync.connectionProblem) {
     return (
-      <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-warning">
         <span>Google Tasks sync is on for more than one Google connection, so Study Lamp can&apos;t tell which to use. Keep it on for just one.</span>
         <Button asChild size="sm" variant="outline">
           <Link href="/settings/google">Open settings</Link>

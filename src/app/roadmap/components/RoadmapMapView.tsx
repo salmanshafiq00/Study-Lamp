@@ -607,20 +607,20 @@ export function RoadmapMapView({
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 px-2 text-xs"
+            className="px-2 text-xs"
             disabled={!currentKey || !nodeById.has(currentKey)}
             onClick={() => focusStep(currentKey)}
           >
             <Focus className="mr-1 h-3.5 w-3.5" /> Focus current
           </Button>
-          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={fit}>
+          <Button type="button" size="sm" variant="outline" className="px-2 text-xs" onClick={fit}>
             <Maximize2 className="mr-1 h-3.5 w-3.5" /> Fit
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 w-7 px-0"
+            className="px-0"
             aria-label="Zoom out"
             onClick={() => zoomAt(viewport.w / 2, viewport.h / 2, 1 / 1.2)}
           >
@@ -630,7 +630,7 @@ export function RoadmapMapView({
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 w-7 px-0"
+            className="px-0"
             aria-label="Zoom in"
             onClick={() => zoomAt(viewport.w / 2, viewport.h / 2, 1.2)}
           >
@@ -640,7 +640,7 @@ export function RoadmapMapView({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 px-2 text-xs"
+            className="px-2 text-xs"
             onClick={onShowOutline}
           >
             <List className="mr-1 h-3.5 w-3.5" /> Outline
@@ -704,7 +704,7 @@ export function RoadmapMapView({
                 type="button"
                 size="sm"
                 variant={selectedStatus === nextStatus ? "default" : "outline"}
-                className="h-7 px-2 text-[11px]"
+                className="px-2 text-xs"
                 disabled={pendingKey === selectedNode.id}
                 aria-pressed={selectedStatus === nextStatus}
                 onClick={() => void onSetStatus(selectedStep, nextStatus)}
@@ -717,7 +717,7 @@ export function RoadmapMapView({
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 px-2 text-[11px]"
+            className="px-2 text-xs"
             onClick={() => onOpenStep(selectedStep)}
           >
             Open step
@@ -726,7 +726,7 @@ export function RoadmapMapView({
             type="button"
             size="sm"
             variant="ghost"
-            className="ml-auto h-7 w-7 px-0"
+            className="ml-auto px-0"
             aria-label="Close node actions"
             onClick={() => setSelectedId(null)}
           >

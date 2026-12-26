@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileMenuButton } from "@/components/layout/MobileMenuButton";
+import { Page } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -297,10 +299,11 @@ export default function OnboardingPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-6 py-8">
+      <MobileMenuButton className="mb-1" />
+      <Page width="content" className="py-8">
         <div className="space-y-2">
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">Welcome</p>
-          <h1 className="font-display text-3xl font-semibold">Choose the topics you want to learn</h1>
+          <h1 className="font-display text-lg font-semibold">Choose the topics you want to learn</h1>
           <p className="text-muted-foreground">Pick a few categories so Study Lamp can personalize your dashboard and recommendations.</p>
           <AiLanguagePicker value={language} onChange={setLanguage} disabled={!languageReady || suggestionLoading} />
         </div>
@@ -458,7 +461,7 @@ export default function OnboardingPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </Page>
     </AppShell>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -87,21 +88,13 @@ function NotificationsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold">
-              <Bell className="h-5 w-5 text-accent" /> Notifications
-              <OfflineCopyBadge fromCache={fromCache} />
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Pace nudges and roadmap updates land here.
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => void handleMarkAll()} disabled={unread === 0} loading={marking}>
-            {marking ? "Marking…" : "Mark all read"}
-          </Button>
-        </div>
+      <Page width="form">
+        <PageHeader
+          title="Notifications"
+          info={<p>Pace nudges and roadmap updates land here.</p>}
+          badge={<OfflineCopyBadge fromCache={fromCache} />}
+          actions={<Button variant="outline" onClick={() => void handleMarkAll()} disabled={unread === 0} loading={marking}>{marking ? "Marking…" : "Mark all read"}</Button>}
+        />
 
         {loading ? (
           Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-lg" />)
@@ -128,7 +121,7 @@ function NotificationsContent() {
                         {!notification.read && <Badge variant="accent">New</Badge>}
                       </div>
                       {notification.body && <p className="text-xs text-muted-foreground">{notification.body}</p>}
-                      <p className="text-[11px] text-muted-foreground">{relativeTimeLabel(notification.createdAt)}</p>
+                      <p className="text-xs text-muted-foreground">{relativeTimeLabel(notification.createdAt)}</p>
                     </div>
                     {notification.linkHref && (
                       <Button size="sm" variant="outline" className="shrink-0" onClick={() => void handleOpen(notification)}>
@@ -141,7 +134,7 @@ function NotificationsContent() {
             })}
           </div>
         )}
-      </div>
+      </Page>
     </AppShell>
   );
 }

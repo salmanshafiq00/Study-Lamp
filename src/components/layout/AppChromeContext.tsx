@@ -3,29 +3,42 @@
 import * as React from "react";
 
 /**
- * Lets a page ask the app shell to hide its sidebar and header (v11.3 N5).
- * The existing `focusMode` prop on AppShell keeps working; this is just an
- * in-tree way for a child such as the Note reader to request the same state.
+ * Lets a page ask the app shell to hide its sidebar (v11.3 N5), and lets page headers
+ * open the phone menu now that there is no top header bar.
  */
 interface AppChromeValue {
   focusMode: boolean;
   setFocusMode: (value: boolean) => void;
+  openMenu: () => void;
+  /** True when something in the menu needs a look (unread notifications). Drives the dot on the menu button. */
+  menuAttention: boolean;
+  setMenuAttention: (value: boolean) => void;
 }
 
 const AppChromeContext = React.createContext<AppChromeValue>({
   focusMode: false,
   setFocusMode: () => undefined,
+  openMenu: () => undefined,
+  menuAttention: false,
+  setMenuAttention: () => undefined,
 });
 
 export function AppChromeProvider({
   children,
   initialFocus = false,
+  onOpenMenu,
 }: {
   children: React.ReactNode;
   initialFocus?: boolean;
+  onOpenMenu?: () => void;
 }) {
   const [focusMode, setFocusMode] = React.useState(initialFocus);
-  const value = React.useMemo(() => ({ focusMode, setFocusMode }), [focusMode]);
+  const [menuAttention, setMenuAttention] = React.useState(false);
+  const openMenu = React.useCallback(() => onOpenMenu?.(), [onOpenMenu]);
+  const value = React.useMemo(
+    () => ({ focusMode, setFocusMode, openMenu, menuAttention, setMenuAttention }),
+    [focusMode, openMenu, menuAttention],
+  );
   return <AppChromeContext.Provider value={value}>{children}</AppChromeContext.Provider>;
 }
 

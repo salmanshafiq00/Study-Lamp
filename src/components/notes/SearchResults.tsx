@@ -132,7 +132,7 @@ export function SearchResults({ uid, query }: { uid: string; query: string }) {
           {hits.length} result{hits.length === 1 ? "" : "s"} for &ldquo;{query}&rdquo;
         </span>
         {isOffline && (
-          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-warning">
             Searching offline copies
           </span>
         )}
@@ -157,12 +157,12 @@ export function SearchResults({ uid, query }: { uid: string; query: string }) {
             <FileText className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{hit.title}</p>
-              {breadcrumb && <p className="truncate text-[10px] text-muted-foreground">{breadcrumb}</p>}
+              {breadcrumb && <p className="truncate text-xs text-muted-foreground">{breadcrumb}</p>}
               <p className="mt-0.5 truncate text-xs text-muted-foreground">{snippet(hit.excerpt, query.trim().toLowerCase())}</p>
               {hit.tags.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {hit.tags.slice(0, 5).map((tag) => (
-                    <span key={tag} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">#{tag}</span>
+                    <span key={tag} className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">#{tag}</span>
                   ))}
                 </div>
               )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -67,13 +68,8 @@ function LearningContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="mx-auto w-full">
-          <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold">
-            {copy.title} <OfflineCopyBadge fromCache={fromCache} />
-          </h1>
-          <p className="text-sm text-muted-foreground">{copy.description}</p>
-        </div>
+      <Page width="full">
+        <PageHeader title={copy.title} info={<p>{copy.description}</p>} badge={<OfflineCopyBadge fromCache={fromCache} />} />
         <PlanSuggestions max={1} />
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList aria-label="My Learning sections" className="max-w-full justify-start overflow-x-auto">
@@ -83,7 +79,7 @@ function LearningContent() {
                 <TabsTrigger key={tab} value={tab} className="shrink-0 gap-1.5">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   <span>{TAB_LABELS[tab]}</span>
-                  <span className="rounded-full bg-background/70 px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-background/70 px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                     {counts[tab]}
                   </span>
                 </TabsTrigger>
@@ -95,7 +91,7 @@ function LearningContent() {
           <TabsContent value="priority"><PriorityTab /></TabsContent>
           <TabsContent value="favorites"><FavoritesTab /></TabsContent>
         </Tabs>
-      </div>
+      </Page>
     </AppShell>
   );
 }

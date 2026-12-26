@@ -311,8 +311,8 @@ export function ConfirmChangesDialog({
                             <p className="truncate font-medium">{item.title}</p>
                             <p className="text-xs text-muted-foreground">{kindLabel(item.kind, service)}</p>
                           </div>
-                          {isConflict && <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-800">Conflict</span>}
-                          {item.kind === "attention" && <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-700">Not applied</span>}
+                          {isConflict && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-warning">Conflict</span>}
+                          {item.kind === "attention" && <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-slate-700">Not applied</span>}
                         </div>
 
                         {renderItemExtra?.(item)}
@@ -442,7 +442,7 @@ export function ConfirmChangesDialog({
           </div>
         )}
         {built.blockedReason && summary.selectedCount > 0 && (
-          <p className="mx-6 mb-3 text-xs text-amber-700 dark:text-amber-300">{built.blockedReason}</p>
+          <p className="mx-6 mb-3 text-xs text-warning">{built.blockedReason}</p>
         )}
 
         <DialogFooter className="shrink-0 border-t p-4 sm:justify-between">

@@ -26,8 +26,8 @@ export function ViewerMenu({
     <div className="flex items-center gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" size="sm" className="gap-1.5" aria-label={`Viewer: ${VIEWER_LABELS[active]}`}>
-            <Eye className="h-4 w-4" />{VIEWER_LABELS[active]}
+          <Button type="button" variant="outline" size="sm" className="gap-1.5" aria-label={`Viewer: ${VIEWER_LABELS[active]}`} title={isDefault ? `Default for ${typeLabel}` : "This document only"}>
+            <Eye /><span className="hidden 2xl:inline">{VIEWER_LABELS[active]}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-80">
@@ -52,7 +52,6 @@ export function ViewerMenu({
           })}
         </DropdownMenuContent>
       </DropdownMenu>
-      <span className="text-xs text-muted-foreground">{isDefault ? `Default for ${typeLabel}` : "This document only"}</span>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import {
 import { ShortcutsHelpDialog } from "./ShortcutsHelpDialog";
 
 /** Actions that a page or the header provides. Everything else (player, navigation, help) is built in. */
-export type HandlerId = "app.addVideo" | "app.addPlaylist" | "app.focusSearch" | "video.next" | "video.prev" | "player.bookmark";
+export type HandlerId = "app.addVideo" | "app.addPlaylist" | "video.next" | "video.prev" | "player.bookmark";
 
 const STORAGE_KEY = "sl:shortcuts:enabled";
 

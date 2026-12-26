@@ -221,11 +221,11 @@ export function DocxReader({
       </div>
 
       {plainText !== null ? (
-        <div className="h-[68vh] overflow-auto bg-background p-4">
+        <div data-reader-body className="h-[68vh] overflow-auto bg-background p-4">
           <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-6">{plainText}</pre>
         </div>
       ) : error ? (
-        <div className="flex h-[68vh] flex-col items-center justify-center gap-3 p-6 text-center">
+        <div data-reader-body className="flex h-[68vh] flex-col items-center justify-center gap-3 p-6 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
           <p className="max-w-lg text-sm text-muted-foreground">{error}</p>
           <div className="flex flex-wrap justify-center gap-2">
@@ -234,7 +234,7 @@ export function DocxReader({
           </div>
         </div>
       ) : (
-        <div className="relative h-[68vh] min-h-[28rem]">
+        <div data-reader-body className="relative h-[68vh] min-h-[28rem]">
           {loading && <div className="absolute inset-0 z-10 space-y-3 bg-background p-4"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-full w-full" /></div>}
           <iframe
             ref={iframeRef}

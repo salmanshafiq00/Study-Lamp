@@ -294,7 +294,7 @@ export function LinksTab({
             <span className="truncate">{domain}</span>
             {link.folder && <span>· {link.folder}</span>}
             {stepRef && (
-              <Link href={stepRef.href} className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-1.5 text-[11px] font-medium text-foreground hover:bg-accent/20">
+              <Link href={stepRef.href} className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-1.5 text-xs font-medium text-foreground hover:bg-accent/20">
                 <Link2 className="h-3 w-3" aria-hidden="true" /> Roadmap: {stepRef.roadmapLabel} · {stepRef.label}
               </Link>
             )}
@@ -307,7 +307,7 @@ export function LinksTab({
                   key={tag}
                   type="button"
                   onClick={() => { setTagFilter(tag); }}
-                  className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground hover:bg-accent/20"
+                  className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground hover:bg-accent/20"
                 >
                   #{tag}
                 </button>
@@ -441,15 +441,15 @@ export function LinksTab({
       {selected.size > 0 && (
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-card p-2.5 shadow-sm">
           <span className="text-sm font-medium">{selected.size} selected</span>
-          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSelected(allSelected ? new Set() : new Set(filtered.map((link) => link.id)))}>
+          <Button size="sm" variant="ghost" className="text-xs" onClick={() => setSelected(allSelected ? new Set() : new Set(filtered.map((link) => link.id)))}>
             {allSelected ? "Clear selection" : `Select all ${filtered.length}`}
           </Button>
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Input value={bulkTag} onChange={(event) => setBulkTag(event.target.value)} placeholder="Add tag" className="h-8 w-32 text-xs" aria-label="Tag to add to selected links" />
-            <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!bulkTag.trim() || busy} onClick={() => void handleBulkTag()}>Tag</Button>
-            <Input value={bulkFolder} onChange={(event) => setBulkFolder(event.target.value)} placeholder="Move to folder" className="h-8 w-36 text-xs" aria-label="Folder for selected links" />
-            <Button size="sm" variant="outline" className="h-8 text-xs" disabled={busy} onClick={() => void handleMoveToFolder(Array.from(selected), bulkFolder.trim() || null)}>Move</Button>
-            <Button size="sm" variant="outline" className="h-8 text-xs text-destructive" disabled={busy} onClick={() => void handleBulkDelete()}>
+            <Input value={bulkTag} onChange={(event) => setBulkTag(event.target.value)} placeholder="Add tag" className="w-32 text-xs" aria-label="Tag to add to selected links" />
+            <Button size="sm" variant="outline" className="text-xs" disabled={!bulkTag.trim() || busy} onClick={() => void handleBulkTag()}>Tag</Button>
+            <Input value={bulkFolder} onChange={(event) => setBulkFolder(event.target.value)} placeholder="Move to folder" className="w-36 text-xs" aria-label="Folder for selected links" />
+            <Button size="sm" variant="outline" className="text-xs" disabled={busy} onClick={() => void handleMoveToFolder(Array.from(selected), bulkFolder.trim() || null)}>Move</Button>
+            <Button size="sm" variant="outline" className="text-xs text-destructive" disabled={busy} onClick={() => void handleBulkDelete()}>
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </Button>
           </div>

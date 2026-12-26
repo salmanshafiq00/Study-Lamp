@@ -189,7 +189,7 @@ function paintMenu(state: MenuState, editor: EditorLike) {
     const items = state.items.filter((item) => item.group === group);
     if (items.length === 0) continue;
     const heading = document.createElement("div");
-    heading.className = "px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground";
+    heading.className = "px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground";
     heading.textContent = group;
     menu.appendChild(heading);
 

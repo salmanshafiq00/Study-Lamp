@@ -198,24 +198,24 @@ function StepRow({
               {kindIcon(step)}
             </span>
             {typeof step.estHours === "number" && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <Clock className="h-3 w-3" /> {step.estHours}h
               </span>
             )}
             {typeof step.week === "number" && (
-              <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+              <Badge variant="outline" className="h-5 px-1.5 text-xs">
                 Week {step.week}
               </Badge>
             )}
             {step.optional && (
-              <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-5 px-1.5 text-xs">
                 Optional
               </Badge>
             )}
             {linkedGoal ? (
               <Badge
                 variant={linkedGoal.completed ? "secondary" : "accent"}
-                className="h-5 max-w-full truncate px-1.5 text-[10px]"
+                className="h-5 max-w-full truncate px-1.5 text-xs"
                 title={linkedGoal.title}
               >
                 <Target className="mr-1 h-3 w-3 shrink-0" />
@@ -247,7 +247,7 @@ function StepRow({
                       event.stopPropagation();
                       void onSetStatus(child, done ? "todo" : "done");
                     }}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition disabled:opacity-50 ${
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition disabled:opacity-50 ${
                       done
                         ? "border-primary/40 bg-primary/10 text-primary"
                         : childStatus === "learning"
@@ -480,7 +480,7 @@ export function RoadmapPathView({
               key={item.id}
               size="sm"
               variant={filter === item.id ? "default" : "outline"}
-              className="h-7 px-2.5 text-xs"
+              className="px-2.5 text-xs"
               aria-pressed={filter === item.id}
               onClick={() => setFilter(item.id)}
             >
@@ -495,7 +495,7 @@ export function RoadmapPathView({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search steps"
             aria-label="Search roadmap steps"
-            className="h-8 pl-8 text-xs"
+            className="pl-8 text-xs"
           />
         </div>
       </div>
@@ -539,7 +539,7 @@ export function RoadmapPathView({
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-display text-base font-semibold">{group.title}</span>
                     {group.legacy && (
-                      <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
+                      <Badge variant="outline" className="h-4 px-1.5 text-xs font-normal">
                         Legacy grouping
                       </Badge>
                     )}

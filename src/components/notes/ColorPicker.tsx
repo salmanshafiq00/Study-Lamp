@@ -159,7 +159,7 @@ export function ColorPicker({ kind, value, onPick, onClear, className }: ColorPi
           />
         ))}
       </div>
-      <p className="min-h-4 text-[11px] leading-4 text-muted-foreground">{swatchCaption}</p>
+      <p className="min-h-4 text-xs leading-4 text-muted-foreground">{swatchCaption}</p>
 
       <div className="space-y-1 rounded-md border border-border p-2">
         <div className="flex items-center gap-1.5">
@@ -188,13 +188,13 @@ export function ColorPicker({ kind, value, onPick, onClear, className }: ColorPi
             Apply
           </button>
         </div>
-        <p className="text-[10px] leading-4 text-muted-foreground">Custom colours stay the same in light and dark.</p>
-        {hint && <p className="text-[10px] leading-4 text-amber-600 dark:text-amber-400">{hint}</p>}
+        <p className="text-xs leading-4 text-muted-foreground">Custom colours stay the same in light and dark.</p>
+        {hint && <p className="text-xs leading-4 text-amber-600 dark:text-amber-400">{hint}</p>}
       </div>
 
       {recent.length > 0 && (
         <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Recent</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recent</p>
           <div className="flex flex-wrap gap-1">
             {recent.map((next) => (
               <AppTooltip key={next} label={next}>

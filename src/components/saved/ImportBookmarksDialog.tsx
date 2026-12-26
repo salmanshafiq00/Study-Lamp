@@ -202,7 +202,7 @@ export function ImportBookmarksDialog({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="h-7 text-xs"
+                      className="text-xs"
                       onClick={() => setSelectedFolders(allFoldersSelected ? new Set() : new Set(plan.preview.folders.map((folder) => folder.name)))}
                     >
                       {allFoldersSelected ? "Clear all" : "Select all"}

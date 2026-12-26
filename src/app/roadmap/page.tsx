@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -643,7 +644,7 @@ function RoadmapContent() {
               <ProgressRing percent={entry.percent} size={34} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{entry.categoryName}</span>
-                <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <span className="capitalize">{entry.interest.level ?? "no level"}</span>
                   <span aria-hidden>Â·</span>
                   <span>{entry.percent}%</span>
@@ -684,28 +685,16 @@ function RoadmapContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl space-y-5 pb-10" data-tour="r-header">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">Roadmap</p>
-            <h1 className="flex flex-wrap items-center gap-2 font-display text-3xl font-semibold">
-              Your learning path <OfflineCopyBadge fromCache={!loading && !isOnline} />
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              One plan per interest and level — track real statuses across every view.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <Page width="full" className="pb-10" data-tour="r-header">
+        <PageHeader
+          title="Roadmap"
+          info={<p>One plan per interest and level. Track real statuses across every view.</p>}
+          badge={<><OfflineCopyBadge fromCache={!loading && !isOnline} /><TourChip tourId="roadmap" /></>}
+          actions={<>
             <PlanHealthBadge />
-            <AiLanguagePicker
-              label="Language for AI actions on this page"
-              value={language}
-              onChange={setLanguage}
-              disabled={!languageReady || offerGenerating}
-            />
-            <TourChip tourId="roadmap" />
-          </div>
-        </div>
+            <AiLanguagePicker label="Language for AI actions on this page" value={language} onChange={setLanguage} disabled={!languageReady || offerGenerating} />
+          </>}
+        />
 
         <PlanSuggestions />
 
@@ -839,7 +828,7 @@ function RoadmapContent() {
                         key={level}
                         size="sm"
                         variant={selectedLevel === level ? "default" : "outline"}
-                        className="h-7 px-2.5 text-xs capitalize"
+                        className="px-2.5 text-xs capitalize"
                         onClick={() => void setActiveLevel(selectedId, level)}
                         title={
                           levelHasRoadmap(level)
@@ -862,20 +851,20 @@ function RoadmapContent() {
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
                   <div className="rounded-lg border border-border bg-card px-3 py-2">
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Progress</p>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Progress</p>
                     <p className="mt-0.5 text-sm font-semibold">
                       {summary.done} / {summary.total} done
                     </p>
                     <Progress value={summary.percent} className="mt-1.5 h-1.5" />
                   </div>
                   <div className="rounded-lg border border-border bg-card px-3 py-2">
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Hours left</p>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Hours left</p>
                     <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold">
                       <Clock className="h-3.5 w-3.5 text-muted-foreground" /> {hours.hours}h
                     </p>
                   </div>
                   <label className="rounded-lg border border-border bg-card px-3 py-2">
-                    <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">Weekly hours</span>
+                    <span className="block text-xs uppercase tracking-wide text-muted-foreground">Weekly hours</span>
                     <input
                       type="number"
                       min={1}
@@ -891,11 +880,11 @@ function RoadmapContent() {
                     />
                   </label>
                   <div className="rounded-lg border border-border bg-card px-3 py-2">
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Est. finish</p>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Est. finish</p>
                     <p className="mt-0.5 text-sm font-semibold">{finish ?? (summary.total > 0 && summary.done >= summary.total ? "Done" : "Set pace")}</p>
                   </div>
                   <div className="rounded-lg border border-border bg-card px-3 py-2">
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Goals linked</p>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Goals linked</p>
                     <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold">
                       <Target className="h-3.5 w-3.5 text-muted-foreground" /> {linkedGoalCount}
                     </p>
@@ -919,7 +908,7 @@ function RoadmapContent() {
                         <p className="text-xs text-muted-foreground">
                           {removedReview.steps.map((step) => step.title).join(", ")}
                         </p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Keep puts them back at the end of your plan with their saved progress; Drop
                           accepts the new plan. Goals and links keep working either way.
                         </p>
@@ -969,7 +958,7 @@ function RoadmapContent() {
                             key={item.id}
                             size="sm"
                             variant={view === item.id ? "secondary" : "ghost"}
-                            className="h-7 px-2.5 text-xs"
+                            className="px-2.5 text-xs"
                             aria-pressed={view === item.id}
                             onClick={() => setView(item.id)}
                           >
@@ -981,7 +970,7 @@ function RoadmapContent() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 text-xs"
+                          className="text-xs"
                           onClick={() => setEditing(true)}
                         >
                           <PencilLine className="mr-1 h-3.5 w-3.5" /> Edit steps
@@ -1071,7 +1060,7 @@ function RoadmapContent() {
             Selected interest {selectedEntry.categoryName}, {selectedEntry.percent}% complete.
           </span>
         ) : null}
-      </div>
+      </Page>
 
       <StepDrawer
         open={!!drawerStep}

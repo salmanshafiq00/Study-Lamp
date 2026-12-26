@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAdmin } from "@/components/auth/RequireAuth";
@@ -189,11 +190,8 @@ function AdminAiSettingsContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Default AI Connection</h1>
-          <p className="text-sm text-muted-foreground">Manage the shared system AI connections and the default daily quota — used by any user who hasn&apos;t added their own API key. Other users never see this page or its keys.</p>
-        </div>
+      <Page width="content">
+        <PageHeader title="Default AI connection" info={<p>Manage the shared system AI connections and the default daily quota, used by any user who hasn’t added their own API key. Other users never see this page or its keys.</p>} />
 
         <Card>
           <CardContent className="space-y-4 p-4">
@@ -279,7 +277,7 @@ function AdminAiSettingsContent() {
             <Button onClick={handleSaveDefaults} disabled={savingDefaults}> {savingDefaults ? "Saving…" : "Save default"} </Button>
           </CardContent>
         </Card>
-      </div>
+      </Page>
 
       <AiConnectionDialog
         open={dialogOpen}

@@ -104,7 +104,7 @@ export function RoadmapPanel({
               <Button
                 size="sm"
                 variant={display === "plan" ? "secondary" : "ghost"}
-                className="h-7 px-2 text-xs"
+                className="px-2 text-xs"
                 aria-pressed={display === "plan"}
                 onClick={() => setDisplay("plan")}
               >
@@ -113,7 +113,7 @@ export function RoadmapPanel({
               <Button
                 size="sm"
                 variant={display === "diagram" ? "secondary" : "ghost"}
-                className="h-7 px-2 text-xs"
+                className="px-2 text-xs"
                 aria-pressed={display === "diagram"}
                 onClick={() => setDisplay("diagram")}
               >

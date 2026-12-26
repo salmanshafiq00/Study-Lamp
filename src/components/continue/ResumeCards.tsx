@@ -173,7 +173,7 @@ export function ResumeVideoCard({ video }: { video: VideoWithState }) {
           sizes="(max-width: 640px) 50vw, (max-width: 1280px) 25vw, 20vw"
         >
           {video.durationSeconds ? (
-            <span className="absolute bottom-3 right-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-white">
+            <span className="absolute bottom-3 right-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-xs text-white">
               {formatDuration(video.durationSeconds)}
             </span>
           ) : null}

@@ -109,7 +109,7 @@ export function VideoCard({
               )}
             </div>
             {video.durationSeconds ? (
-              <span className="absolute bottom-3 right-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-white">{formatDuration(video.durationSeconds)}</span>
+              <span className="absolute bottom-3 right-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-xs text-white">{formatDuration(video.durationSeconds)}</span>
             ) : null}
             {completed && (
               <span className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition-opacity group-hover:opacity-100">
@@ -126,7 +126,7 @@ export function VideoCard({
         <div className="space-y-1">
           <h3 className="line-clamp-2 text-sm font-medium leading-snug">{video.title}</h3>
           <p className="truncate text-xs text-muted-foreground">{creator}</p>
-          <p className="truncate text-[11px] text-muted-foreground">{video.playlistTitle || "User library"} · Added {addedAt}</p>
+          <p className="truncate text-xs text-muted-foreground">{video.playlistTitle || "User library"} · Added {addedAt}</p>
         </div>
 
         {completed && (
@@ -139,7 +139,7 @@ export function VideoCard({
           <div className="mt-2 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); window.location.href = watchHref; }}>
+                <Button variant="outline" size="sm" className="w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); window.location.href = watchHref; }}>
                   <Play className="h-3.5 w-3.5" /> Watch
                 </Button>
               </TooltipTrigger>
@@ -147,7 +147,7 @@ export function VideoCard({
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant={completed ? "accent" : "outline"} size="sm" className="h-8 w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onToggleWatched?.(); }}>
+                <Button variant={completed ? "accent" : "outline"} size="sm" className="w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onToggleWatched?.(); }}>
                   <CheckCircle2 className="h-3.5 w-3.5" /> {completed ? "Watched" : "Mark"}
                 </Button>
               </TooltipTrigger>
@@ -155,7 +155,7 @@ export function VideoCard({
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant={video.state?.isFavorite ? "accent" : "outline"} size="sm" className="h-8 w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onToggleFavorite?.(); }}>
+                <Button variant={video.state?.isFavorite ? "accent" : "outline"} size="sm" className="w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onToggleFavorite?.(); }}>
                   <Star className={cn("h-3.5 w-3.5", video.state?.isFavorite && "fill-current")} /> Favorite
                 </Button>
               </TooltipTrigger>
@@ -163,7 +163,7 @@ export function VideoCard({
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant={video.state?.isWatchLater ? "accent" : "outline"} size="sm" className="h-8 w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onToggleWatchLater?.(); }}>
+                <Button variant={video.state?.isWatchLater ? "accent" : "outline"} size="sm" className="w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onToggleWatchLater?.(); }}>
                   <Clock className="h-3.5 w-3.5" /> Later
                 </Button>
               </TooltipTrigger>
@@ -174,7 +174,7 @@ export function VideoCard({
                 <DropdownMenu>
                   <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
-                      <Button variant={video.state?.priority ? "accent" : "outline"} size="sm" className="h-8 w-full px-2.5 sm:w-auto">
+                      <Button variant={video.state?.priority ? "accent" : "outline"} size="sm" className="w-full px-2.5 sm:w-auto">
                         <Flag className="h-3.5 w-3.5" /> Priority
                       </Button>
                     </DropdownMenuTrigger>
@@ -189,7 +189,7 @@ export function VideoCard({
             {onAddToPlaylist && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onAddToPlaylist(); }}>
+                  <Button variant="outline" size="sm" className="w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onAddToPlaylist(); }}>
                     <Plus className="h-3.5 w-3.5" /> Add
                   </Button>
                 </TooltipTrigger>
@@ -199,7 +199,7 @@ export function VideoCard({
             {onShare && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onShare(); }}>
+                  <Button variant="outline" size="sm" className="w-full px-2.5 sm:w-auto" onClick={(e) => { e.preventDefault(); onShare(); }}>
                     <Share2 className="h-3.5 w-3.5" /> Share
                   </Button>
                 </TooltipTrigger>
@@ -209,7 +209,7 @@ export function VideoCard({
             {onDelete && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 w-full px-2.5 text-destructive sm:w-auto" onClick={(e) => { e.preventDefault(); onDelete(); }}>
+                  <Button variant="outline" size="sm" className="w-full px-2.5 text-destructive sm:w-auto" onClick={(e) => { e.preventDefault(); onDelete(); }}>
                     <Trash2 className="h-3.5 w-3.5" /> Delete
                   </Button>
                 </TooltipTrigger>

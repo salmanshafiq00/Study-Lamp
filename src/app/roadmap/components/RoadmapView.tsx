@@ -104,7 +104,7 @@ export function RoadmapView({
             >
               <div className="flex gap-2">
                 <span
-                  className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                  className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                     status === "done" ? "bg-accent/20 text-accent" : "bg-accent/10 text-accent"
                   }`}
                 >
@@ -119,7 +119,7 @@ export function RoadmapView({
                       </span>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${STATUS_BADGE_CLASS[status]}`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium ${STATUS_BADGE_CLASS[status]}`}
                     >
                       <StatusIcon status={status} />
                       {STATUS_LABEL[status]}
@@ -140,7 +140,7 @@ export function RoadmapView({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-7 px-2 text-xs"
+                          className="px-2 text-xs"
                           disabled={busy}
                           onClick={() => void setStatus(step, "learning")}
                         >
@@ -149,7 +149,7 @@ export function RoadmapView({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-7 px-2 text-xs"
+                          className="px-2 text-xs"
                           disabled={busy}
                           onClick={() => void setStatus(step, "done")}
                         >
@@ -158,7 +158,7 @@ export function RoadmapView({
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 px-2 text-xs"
+                          className="px-2 text-xs"
                           disabled={busy}
                           onClick={() => void setStatus(step, "skipped")}
                         >
@@ -171,7 +171,7 @@ export function RoadmapView({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-7 px-2 text-xs"
+                          className="px-2 text-xs"
                           disabled={busy}
                           onClick={() => void setStatus(step, "done")}
                         >
@@ -180,7 +180,7 @@ export function RoadmapView({
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 px-2 text-xs"
+                          className="px-2 text-xs"
                           disabled={busy}
                           onClick={() => void setStatus(step, "skipped")}
                         >
@@ -192,7 +192,7 @@ export function RoadmapView({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 px-2 text-xs"
+                        className="px-2 text-xs"
                         disabled={busy}
                         onClick={() => void setStatus(step, "todo")}
                       >
@@ -225,7 +225,7 @@ export function RoadmapView({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 px-2 text-xs"
+                        className="px-2 text-xs"
                         onClick={() => setGoalStepIndex(index)}
                         data-tour="r-step-goal"
                       >

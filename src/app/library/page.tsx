@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -107,13 +108,12 @@ function LibraryContent() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl space-y-5">
-        <div>
-          <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold">
-            Library <OfflineCopyBadge fromCache={fromCache} />
-          </h1>
-          <p className="text-sm text-muted-foreground">Search and discover videos you can access. Manage them from Playlists or Shared.</p>
-        </div>
+      <Page width="full">
+        <PageHeader
+          title="Library"
+          info={<p>Search and discover videos you can access. Manage them from Playlists or Shared.</p>}
+          badge={<OfflineCopyBadge fromCache={fromCache} />}
+        />
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
           <div className="flex flex-col gap-2 md:flex-row">
             <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, creator, or playlist" className="flex-1" />
@@ -133,7 +133,7 @@ function LibraryContent() {
             <Button variant="outline" size="sm" onClick={loadMore}>Show more ({filtered.length - visible.length} left)</Button>
           </div>
         )}
-      </div>
+      </Page>
     </AppShell>
   );
 }

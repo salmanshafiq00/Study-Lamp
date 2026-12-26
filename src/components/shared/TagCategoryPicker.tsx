@@ -110,7 +110,7 @@ export function TagCategoryPicker({
       <div className="space-y-1.5">
         <Label>Category (optional)</Label>
         <div className="relative">
-          <button type="button" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-sm" onClick={() => setCategoryOpen((open) => !open)}>
+          <button type="button" className="flex h-(--control-h) w-full items-center justify-between rounded-md border border-input bg-background px-2.5 text-(length:--control-text)" onClick={() => setCategoryOpen((open) => !open)}>
             <span className={selectedCategory ? "text-foreground" : "text-muted-foreground"}>{selectedCategory?.name || "Choose or create a category"}</span><ChevronDown className="h-4 w-4" />
           </button>
           {categoryOpen && <div className="absolute z-20 mt-1 w-full rounded-md border border-border bg-popover p-2 shadow-md">
@@ -141,7 +141,7 @@ export function TagCategoryPicker({
 }
 
 /**
- * Closed control is ONE row (h-10) that never grows: "All tags", one tag name, or "N tags".
+ * Closed control is ONE row (control height) that never grows: "All tags", one tag name, or "N tags".
  * Selected tags are shown as removable chips by the parent through <SelectedTagChips />,
  * so a long selection can never push neighbouring filters around.
  */
@@ -180,7 +180,7 @@ export function SearchableTagMultiSelect({
     >
       <button
         type="button"
-        className="flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm"
+        className="flex h-(--control-h) w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-2.5 text-(length:--control-text)"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Filter by tags: ${summary}`}
@@ -190,7 +190,7 @@ export function SearchableTagMultiSelect({
         <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
       </button>
       {open && <div className="absolute z-30 mt-1 w-full min-w-[12rem] rounded-md border border-border bg-popover p-1 shadow-md">
-        <Input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tags" aria-label="Search tags" className="h-8" />
+        <Input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tags" aria-label="Search tags" />
         <div className="mt-1 max-h-48 overflow-y-auto">
           <button type="button" className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-secondary" onClick={() => onChange([])}>All tags{selectedTagIds.length === 0 && <Check className="h-4 w-4" />}</button>
           {matches.map((tag) => <button key={tag.id} type="button" className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-secondary" onClick={() => toggleTag(tag.id)}><span className="truncate">{tag.name}</span>{selectedTagIds.includes(tag.id) && <Check className="h-4 w-4 shrink-0" />}</button>)}

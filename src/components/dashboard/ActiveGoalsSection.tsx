@@ -37,7 +37,7 @@ export function ActiveGoalsSection({ rows }: { rows: GoalPaceRow[] }) {
               </div>
               <div className="mt-2 space-y-1">
                 <Progress value={goal.progressPercent} className="h-1.5" />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {goal.watched} of {goal.total} watched{goal.videosRemaining > 0 ? ` · ${goal.videosRemaining} to go` : " · complete"}
                 </p>
               </div>

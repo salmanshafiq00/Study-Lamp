@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileMenuButton } from "@/components/layout/MobileMenuButton";
+import { Page } from "@/components/layout/PageHeader";
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -389,11 +391,12 @@ function VideoPageContent() {
   if (!mounted || loading) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-4xl space-y-4">
+      <MobileMenuButton className="mb-1" />
+        <Page width="content">
           <Skeleton className="aspect-video w-full rounded-lg" />
           <Skeleton className="h-6 w-1/2" />
           <Skeleton className="h-10 w-full" />
-        </div>
+        </Page>
       </AppShell>
     );
   }
@@ -401,7 +404,8 @@ function VideoPageContent() {
   if (!video) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-lg space-y-3 py-12 text-center">
+      <MobileMenuButton className="mb-1" />
+        <Page width="narrow" className="py-12 text-center">
           <p className="font-display text-lg font-medium">
             {isOnline ? "Video not found." : "This video is not available offline yet"}
           </p>
@@ -413,7 +417,7 @@ function VideoPageContent() {
           <Button asChild variant="outline" size="sm">
             <Link href={playlistId ? `/playlists/${playlistId}` : "/library"}>Back to Library</Link>
           </Button>
-        </div>
+        </Page>
       </AppShell>
     );
   }
@@ -432,6 +436,7 @@ function VideoPageContent() {
 
   return (
     <AppShell>
+      <MobileMenuButton className="mb-1" />
       <PlanSuggestions max={1} className="mx-auto mb-2 max-w-4xl" />
       <WatchLayout
         backHref={backToPlaylistHref}
