@@ -165,6 +165,12 @@ export class YouTubeShortsProvider implements VideoUrlProvider {
 //      normalize() reports them valid-but-unresolved so the paste-a-URL
 //      flow doesn't reject them outright.
 const FACEBOOK_SHORT_LINK_HOSTS = new Set(["fb.watch"]);
+const FACEBOOK_WEB_HOSTS = new Set([
+  "facebook.com",
+  "www.facebook.com",
+  "m.facebook.com",
+  "web.facebook.com",
+]);
 
 export class FacebookVideoProvider implements VideoUrlProvider {
   platform: VideoPlatform = "facebook";
@@ -172,7 +178,7 @@ export class FacebookVideoProvider implements VideoUrlProvider {
   private isShortShareLink(parsed: URL): boolean {
     const host = parsed.hostname.toLowerCase();
     if (FACEBOOK_SHORT_LINK_HOSTS.has(host)) return true;
-    if (host !== "facebook.com" && host !== "www.facebook.com" && host !== "m.facebook.com") return false;
+    if (!FACEBOOK_WEB_HOSTS.has(host)) return false;
     const pathname = parsed.pathname.toLowerCase();
     return pathname.startsWith("/share/v/") || pathname.startsWith("/share/r/");
   }
@@ -183,40 +189,30 @@ export class FacebookVideoProvider implements VideoUrlProvider {
     const host = parsed.hostname.toLowerCase();
 
     if (FACEBOOK_SHORT_LINK_HOSTS.has(host)) return true;
-    if (host !== "facebook.com" && host !== "www.facebook.com" && host !== "m.facebook.com") return false;
+    if (!FACEBOOK_WEB_HOSTS.has(host)) return false;
 
-    const pathname = parsed.pathname.toLowerCase();
-    const hasVideoQuery = parsed.searchParams.get("v");
-    return (
-      pathname.includes("/videos/") ||
-      pathname.includes("/watch/") ||
-      pathname.includes("/video.php") ||
-      pathname.startsWith("/reel/") ||
-      pathname.startsWith("/share/v/") ||
-      pathname.startsWith("/share/r/") ||
-      Boolean(hasVideoQuery)
-    );
+    return this.isShortShareLink(parsed) || this.extractVideoId(url) !== null;
   }
 
   extractVideoId(url: string): string | null {
     const parsed = parseVideoUrl(url);
     if (!parsed) return null;
 
+    const host = parsed.hostname.toLowerCase();
+    if (!FACEBOOK_WEB_HOSTS.has(host) && !FACEBOOK_SHORT_LINK_HOSTS.has(host)) return null;
+
     if (this.isShortShareLink(parsed)) return null;
 
     const videoQuery = parsed.searchParams.get("v");
     if (videoQuery && /^\d{5,}$/.test(videoQuery)) return videoQuery;
 
-    const pathMatch = parsed.pathname.match(/\/videos\/(\d+)/i) || parsed.pathname.match(/\/watch\/?$/i) && parsed.searchParams.get("v");
-    if (pathMatch) return pathMatch[1] ?? parsed.searchParams.get("v");
+    // Matches /videos/{id}/, /{page}/videos/{id}/, and slugged /{page}/videos/{title}/{id}/
+    // while excluding collection URLs (/{page}/videos/collection/{collectionId}).
+    const pathMatch = parsed.pathname.match(/\/videos\/(?:(?!collection\/)[^/]+\/)?(\d+)(?:\/|$)/i);
+    if (pathMatch) return pathMatch[1];
 
-    const reelMatch = parsed.pathname.match(/\/reel\/(\d+)/i);
+    const reelMatch = parsed.pathname.match(/\/reel\/(\d+)(?:\/|$)/i);
     if (reelMatch) return reelMatch[1];
-
-    if (parsed.pathname.toLowerCase().includes("/video.php")) {
-      const id = parsed.searchParams.get("v");
-      if (id) return id;
-    }
 
     const hrefMatch = parsed.searchParams.get("href");
     if (hrefMatch) {
@@ -491,7 +487,7 @@ function isKnownVideoHost(hostname: string): boolean {
     host.includes("youtube.com") ||
     host === "youtu.be" ||
     host.includes("facebook.com") ||
-    host === "fb.watch" ||
+    host.includes("fb.watch") ||
     host.includes("vimeo.com")
   );
 }

@@ -4,6 +4,7 @@ import type { NormalizedVideoUrl } from "./types";
 
 export * from "./providers";
 export * from "./types";
+export { isAllowedFacebookUrl } from "./facebookUrl";
 
 export function detectVideoPlatform(url: string): VideoPlatform | null {
   const provider = detectVideoProvider(url);
@@ -24,6 +25,13 @@ export function extractExternalVideoId(url: string): string | null {
   const provider = detectVideoProvider(url);
   if (!provider) return null;
   return provider.extractVideoId(url);
+}
+
+export function extractYouTubeVideoId(url: string): string | null {
+  const platform = detectVideoPlatform(url);
+  return platform === "youtube" || platform === "youtube-shorts"
+    ? extractExternalVideoId(url)
+    : null;
 }
 
 export function generateCanonicalUrl(url: string): string | null {

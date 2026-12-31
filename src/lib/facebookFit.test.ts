@@ -3,61 +3,104 @@ import assert from "node:assert/strict";
 import {
   FACEBOOK_MAX_DISPLAY_HEIGHT,
   FACEBOOK_MAX_DISPLAY_WIDTH,
-  computeFacebookScale,
-  facebookDisplayBox,
+  FACEBOOK_MIN_EMBED_WIDTH,
+  computePostPlayScale,
+  facebookMaxHeight,
+  facebookTargetWidth,
+  guessRatio,
+  shouldRedraw,
 } from "./facebookFit";
 
-describe("facebookDisplayBox", () => {
-  it("caps the width on wide columns and follows narrow ones", () => {
-    assert.equal(facebookDisplayBox({ available: 1200 }).width, FACEBOOK_MAX_DISPLAY_WIDTH);
-    assert.equal(facebookDisplayBox({ available: 390 }).width, 390);
-  });
-
-  it("takes the smallest of the absolute cap, the viewport and the page max-height", () => {
-    assert.equal(facebookDisplayBox({ available: 800, viewportHeight: 2000 }).height, FACEBOOK_MAX_DISPLAY_HEIGHT);
-    assert.equal(facebookDisplayBox({ available: 800, viewportHeight: 500 }).height, 436);
-    assert.equal(facebookDisplayBox({ available: 800, viewportHeight: 2000, maxHeight: 600 }).height, 600);
-    assert.equal(facebookDisplayBox({ available: 800, viewportHeight: 100 }).height, 200);
+describe("guessRatio", () => {
+  it("guesses 9:16 for Reels and 16:9 for other Facebook videos", () => {
+    assert.equal(guessRatio("https://www.facebook.com/reel/9876543210/"), 9 / 16);
+    assert.equal(guessRatio("https://www.facebook.com/watch/?v=1234567890"), 16 / 9);
+    assert.equal(guessRatio("https://web.facebook.com/Page/videos/title/1234567890/"), 16 / 9);
   });
 });
 
-describe("computeFacebookScale", () => {
-  it("shrinks a wide landscape drawing so its controls stay moderate", () => {
-    // Drawn 850x478 in an 850px column: shown at 640 wide.
-    const scale = computeFacebookScale({ available: 850, width: 850, height: 478, viewportHeight: 1000 });
-    assert.equal(scale, 640 / 850);
+describe("facebookMaxHeight", () => {
+  it("takes the smallest of the 720 cap, viewport minus 64, and page max-height", () => {
+    assert.equal(facebookMaxHeight({ viewportHeight: 2000 }), FACEBOOK_MAX_DISPLAY_HEIGHT);
+    assert.equal(facebookMaxHeight({ viewportHeight: 500 }), 436);
+    assert.equal(facebookMaxHeight({ viewportHeight: 2000, maxHeight: 600 }), 600);
+    assert.equal(facebookMaxHeight({ viewportHeight: 100 }), 200);
+  });
+});
+
+describe("facebookTargetWidth", () => {
+  it("caps wide 16:9 videos at 1024 and follows narrower parent widths", () => {
+    for (const parentWidth of [248, 320, 375, 390, 430, 768, 1024]) {
+      assert.equal(facebookTargetWidth({ parentWidth, ratio: 16 / 9, viewportHeight: 1080 }), parentWidth);
+    }
+    for (const parentWidth of [1280, 1440, 1920]) {
+      assert.equal(
+        facebookTargetWidth({ parentWidth, ratio: 16 / 9, viewportHeight: 1080 }),
+        FACEBOOK_MAX_DISPLAY_WIDTH,
+      );
+    }
   });
 
-  it("fits a tall 9:16 Reel by height", () => {
-    // Drawn 850x1511: height is the limit.
-    const scale = computeFacebookScale({ available: 850, width: 850, height: 1511, viewportHeight: 1200 });
-    assert.equal(scale, 720 / 1511);
+  it("caps 9:16 Reels by height on desktop and follows phone width on mobile", () => {
+    assert.equal(facebookTargetWidth({ parentWidth: 1200, ratio: 9 / 16, viewportHeight: 1080 }), 405);
+    assert.equal(facebookTargetWidth({ parentWidth: 390, ratio: 9 / 16, viewportHeight: 844 }), 390);
+    assert.equal(facebookTargetWidth({ parentWidth: 248, ratio: 9 / 16, viewportHeight: 800 }), 248);
   });
 
-  it("leaves a phone-width video at 1:1", () => {
-    assert.equal(computeFacebookScale({ available: 390, width: 390, height: 220, viewportHeight: 800 }), 1);
-    assert.equal(computeFacebookScale({ available: 390, width: 390, height: 693, viewportHeight: 800 }), 1);
+  it("handles 1:1 square and 4:5 portrait ratios", () => {
+    assert.equal(facebookTargetWidth({ parentWidth: 900, ratio: 1, viewportHeight: 1200 }), 720);
+    assert.equal(facebookTargetWidth({ parentWidth: 900, ratio: 4 / 5, viewportHeight: 1200 }), 576);
   });
 
-  it("fits square and 4:5 videos in both directions", () => {
-    assert.equal(computeFacebookScale({ available: 900, width: 900, height: 900, viewportHeight: 1200 }), 640 / 900);
-    const portrait45 = computeFacebookScale({ available: 900, width: 900, height: 1125, viewportHeight: 1200 })!;
-    assert.ok(900 * portrait45 <= 640 && 1125 * portrait45 <= 720);
+  it("shrinks width on short landscape viewports and enforces the 220px floor", () => {
+    // 390px viewport height -> maxHeight = 326 -> 16:9 width = 580
+    assert.equal(facebookTargetWidth({ parentWidth: 844, ratio: 16 / 9, viewportHeight: 390 }), 580);
+    // 9:16 on short landscape -> 326 * 9/16 = 183 -> clamped to 220
+    assert.equal(
+      facebookTargetWidth({ parentWidth: 844, ratio: 9 / 16, viewportHeight: 390 }),
+      FACEBOOK_MIN_EMBED_WIDTH,
+    );
+    assert.equal(
+      facebookTargetWidth({ parentWidth: 180, ratio: 16 / 9, viewportHeight: 800 }),
+      FACEBOOK_MIN_EMBED_WIDTH,
+    );
   });
 
-  it("can scale up when the column grew after the player was drawn", () => {
-    assert.equal(computeFacebookScale({ available: 900, width: 400, height: 225, viewportHeight: 1000 }), 640 / 400);
+  it("returns null for zero or invalid dimensions", () => {
+    assert.equal(facebookTargetWidth({ parentWidth: 0, ratio: 16 / 9 }), null);
+    assert.equal(facebookTargetWidth({ parentWidth: 400, ratio: 0 }), null);
+    assert.equal(facebookTargetWidth({ parentWidth: Number.NaN, ratio: 16 / 9 }), null);
+  });
+});
+
+describe("shouldRedraw", () => {
+  it("never redraws after playback starts", () => {
+    assert.equal(shouldRedraw({ currentWidth: 640, targetWidth: 390, hasPlayed: true }), false);
+    assert.equal(
+      shouldRedraw({ currentWidth: 640, targetWidth: 500, hasPlayed: true, renderedHeight: 900, maxHeight: 720 }),
+      false,
+    );
   });
 
-  it("obeys a short viewport and a page max-height", () => {
-    assert.equal(computeFacebookScale({ available: 800, width: 800, height: 450, viewportHeight: 300 }), 236 / 450);
-    assert.equal(computeFacebookScale({ available: 800, width: 800, height: 450, maxHeight: 300, viewportHeight: 1000 }), 300 / 450);
+  it("redraws when shrinking or when a tall unplayed video overflows maxHeight", () => {
+    assert.equal(shouldRedraw({ currentWidth: 640, targetWidth: 390, hasPlayed: false }), true);
+    assert.equal(
+      shouldRedraw({ currentWidth: 640, targetWidth: 576, hasPlayed: false, renderedHeight: 800, maxHeight: 720 }),
+      true,
+    );
   });
 
-  it("ignores zero or missing sizes", () => {
-    assert.equal(computeFacebookScale({ available: 0, width: 600, height: 400 }), null);
-    assert.equal(computeFacebookScale({ available: 600, width: 0, height: 400 }), null);
-    assert.equal(computeFacebookScale({ available: 600, width: 600, height: 0 }), null);
-    assert.equal(computeFacebookScale({ available: Number.NaN, width: 600, height: 400 }), null);
+  it("redraws on growth only when gain exceeds 15%", () => {
+    assert.equal(shouldRedraw({ currentWidth: 400, targetWidth: 440, hasPlayed: false }), false); // +10%
+    assert.equal(shouldRedraw({ currentWidth: 400, targetWidth: 460, hasPlayed: false }), false); // +15% exact
+    assert.equal(shouldRedraw({ currentWidth: 400, targetWidth: 461, hasPlayed: false }), true); // >15%
+  });
+});
+
+describe("computePostPlayScale", () => {
+  it("scales down only when shrinking below the drawn size and never scales up", () => {
+    assert.equal(computePostPlayScale({ parentWidth: 320, drawnWidth: 640, drawnHeight: 360, viewportHeight: 800 }), 0.5);
+    assert.equal(computePostPlayScale({ parentWidth: 900, drawnWidth: 400, drawnHeight: 225, viewportHeight: 1000 }), 1);
+    assert.equal(computePostPlayScale({ parentWidth: 800, drawnWidth: 220, drawnHeight: 391, viewportHeight: 390 }), 326 / 391);
   });
 });

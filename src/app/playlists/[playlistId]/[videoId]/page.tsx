@@ -18,6 +18,7 @@ import { PlaylistSidebar } from "@/components/video/PlaylistSidebar";
 import { WatchLayout } from "@/components/video/WatchLayout";
 import { CollapsibleTitle } from "@/components/video/CollapsibleTitle";
 import { useWatchLink } from "@/hooks/useWatchLink";
+import { detectVideoPlatform } from "@/lib/video-platforms";
 import { SummaryPane } from "@/components/video/SummaryPane";
 import { AiLanguagePicker } from "@/components/ai/AiLanguagePicker";
 import { useAiLanguage } from "@/hooks/useAiLanguage";
@@ -452,12 +453,16 @@ function PersonalVideoContent() {
   ) : null;
   const videoShare = getShare("video", video.id);
 
+  const urlPlatform = detectVideoPlatform(video.videoUrl);
+  const isYouTube = urlPlatform === "youtube" || urlPlatform === "youtube-shorts" || (!urlPlatform && !!video.youtubeVideoId);
+  const effectiveYoutubeId = isYouTube ? video.youtubeVideoId : null;
+
   return (
     <AppShell>
       <PlanSuggestions max={1} className="mx-auto mb-2 max-w-4xl" />
       <WatchLayout
         backHref={backToPlaylistHref}
-        stickyPlayer={!!video.youtubeVideoId || video.platform === "google_drive"}
+        stickyPlayer={isYouTube || video.platform === "google_drive"}
         player={
           isOnline ? (
             <VideoPlayer
@@ -565,7 +570,7 @@ function PersonalVideoContent() {
               </>
             ),
           },
-          ...((!video?.youtubeVideoId || transcriptPrompt !== null)
+          ...((!effectiveYoutubeId || transcriptPrompt !== null)
             ? [{
                 value: "transcript",
                 label: "Transcript",

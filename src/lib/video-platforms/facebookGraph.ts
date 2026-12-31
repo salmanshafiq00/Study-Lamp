@@ -48,6 +48,10 @@
  * ─────────────────────────────────────────────────────────────────────────
  */
 
+import { isAllowedFacebookUrl } from "./facebookUrl";
+
+export { isAllowedFacebookUrl };
+
 export interface FacebookVideoMetadata {
   title: string;
   authorName: string | null;
@@ -71,22 +75,6 @@ export interface FacebookCollectionPreview {
   thumbnailUrl: string | null;
   totalVideos: number;
   videos: FacebookCollectionVideo[];
-}
-
-const FACEBOOK_HOSTS = ["facebook.com", "fb.watch", "fb.com"];
-
-export function isAllowedFacebookUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    const host = url.hostname.toLowerCase();
-    return url.protocol === "https:" &&
-      !url.username &&
-      !url.password &&
-      (!url.port || url.port === "443") &&
-      FACEBOOK_HOSTS.some((root) => host === root || host.endsWith(`.${root}`));
-  } catch {
-    return false;
-  }
 }
 
 /**

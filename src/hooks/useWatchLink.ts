@@ -11,5 +11,6 @@ export function useWatchLink(videoUrl: string, youtubeVideoId?: string | null, s
   const os = React.useSyncExternalStore(subscribe, readOS, serverOS);
   const action = getExternalWatchAction(videoUrl);
   const platform = detectVideoPlatform(videoUrl);
-  return { label: action.label, platform, ...buildWatchLink({ fallbackHref: action.href, youtubeVideoId, startSeconds, os }) };
+  const safeYouTubeId = platform === "youtube" || platform === "youtube-shorts" ? youtubeVideoId : null;
+  return { label: action.label, platform, ...buildWatchLink({ fallbackHref: action.href, youtubeVideoId: safeYouTubeId, startSeconds, os }) };
 }
