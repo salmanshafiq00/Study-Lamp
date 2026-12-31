@@ -94,6 +94,9 @@ const buildId = (() => {
 
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    turbopackPluginRuntimeStrategy: "workerThreads",
+  },
   env: {
     NEXT_PUBLIC_PDFIUM_WASM_VERSION: pdfiumVersion,
     NEXT_PUBLIC_BUILD_ID: buildId,
