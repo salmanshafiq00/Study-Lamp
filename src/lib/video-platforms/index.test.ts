@@ -4,10 +4,12 @@ import { describe, it } from "node:test";
 import {
   detectVideoPlatform,
   extractExternalVideoId,
+  extractYouTubeVideoId,
   generateCanonicalUrl,
   generateEmbedUrl,
   generateOriginalWatchUrl,
   getExternalWatchAction,
+  isAllowedFacebookUrl,
   normalizeVideoUrl,
   validateVideoUrl,
 } from "./index";
@@ -61,13 +63,51 @@ describe("video platform detection and URL normalization", () => {
     assert.match(result?.embedUrl ?? "", /facebook\.com\/plugins\/video\.php/i);
   });
 
-  it("detects facebook reel and /videos/ URLs", () => {
+  it("detects facebook reel, web.facebook.com, and slugged /videos/ URLs", () => {
     assert.equal(detectVideoPlatform("https://www.facebook.com/reel/9876543210"), "facebook");
     assert.equal(extractExternalVideoId("https://www.facebook.com/reel/9876543210"), "9876543210");
+
+    assert.equal(detectVideoPlatform("https://web.facebook.com/watch/?v=1234567890"), "facebook");
+    assert.equal(detectVideoPlatform("https://web.facebook.com/reel/9876543210/"), "facebook");
+    assert.equal(detectVideoPlatform("https://web.facebook.com/share/v/aBcDeFg/"), "facebook");
 
     const videosResult = normalizeVideoUrl("https://www.facebook.com/SomePage/videos/1122334455/");
     assert.ok(videosResult);
     assert.equal(videosResult?.canonicalUrl, "https://www.facebook.com/watch/?v=1122334455");
+
+    const sluggedResult = normalizeVideoUrl("https://web.facebook.com/SomePage/videos/my-cool-video-title/9988776655/");
+    assert.ok(sluggedResult);
+    assert.equal(sluggedResult?.platform, "facebook");
+    assert.equal(sluggedResult?.externalVideoId, "9988776655");
+    assert.equal(sluggedResult?.canonicalUrl, "https://www.facebook.com/watch/?v=9988776655");
+  });
+
+  it("rejects non-numeric ?v=, rejected hosts, and look-alike Facebook domains", () => {
+    assert.equal(detectVideoPlatform("https://www.facebook.com/watch/?v=abc"), null);
+    assert.equal(validateVideoUrl("https://www.facebook.com/watch/?v=abc"), false);
+    assert.equal(detectVideoPlatform("https://www.facebook.com/video.php?v=notnumeric"), null);
+    assert.equal(extractExternalVideoId("https://www.facebook.com/watch/?v=abc"), null);
+
+    assert.equal(detectVideoPlatform("https://notfacebook.com/watch/?v=1234567890"), null);
+    assert.equal(detectVideoPlatform("https://facebook.com.evil.com/watch/?v=1234567890"), null);
+    assert.equal(detectVideoPlatform("https://fb.watch.evil.com/abc123/"), null);
+    assert.equal(detectVideoPlatform("https://developers.facebook.com/watch/?v=1234567890"), null);
+
+    assert.equal(isAllowedFacebookUrl("https://www.facebook.com/watch/?v=1234567890"), true);
+    assert.equal(isAllowedFacebookUrl("https://web.facebook.com/reel/9876543210/"), true);
+    assert.equal(isAllowedFacebookUrl("https://fb.watch/abC123xyz/"), true);
+    assert.equal(isAllowedFacebookUrl("http://www.facebook.com/watch/?v=1234567890"), false);
+    assert.equal(isAllowedFacebookUrl("https://user@facebook.com/watch/?v=1234567890"), false);
+    assert.equal(isAllowedFacebookUrl("https://notfacebook.com/watch/?v=1234567890"), false);
+    assert.equal(isAllowedFacebookUrl("https://facebook.com.evil.com/watch/?v=1234567890"), false);
+  });
+
+  it("extractYouTubeVideoId returns an ID only for YouTube and null for Facebook or Vimeo", () => {
+    assert.equal(extractYouTubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+    assert.equal(extractYouTubeVideoId("https://www.youtube.com/shorts/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+    assert.equal(extractYouTubeVideoId("https://www.facebook.com/watch/?v=1234567890"), null);
+    assert.equal(extractYouTubeVideoId("https://www.facebook.com/reel/9876543210/"), null);
+    assert.equal(extractYouTubeVideoId("https://vimeo.com/123456789"), null);
   });
 
   it("keeps facebook Reel URLs in /reel/ shape end-to-end instead of collapsing to /watch/?v=", () => {

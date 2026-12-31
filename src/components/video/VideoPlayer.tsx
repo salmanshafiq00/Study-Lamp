@@ -381,11 +381,16 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
   // uncaught console error.
   const isMountedRef = React.useRef(true);
   const { text: flashText, flash } = useFlash();
+  const urlPlatform = detectVideoPlatform(videoUrl);
+  const effectiveYouTubeId =
+    urlPlatform && urlPlatform !== "youtube" && urlPlatform !== "youtube-shorts"
+      ? null
+      : youtubeVideoId;
 
   // Keyboard shortcuts for the YouTube iframe (only when the page itself has focus: once the user clicks
   // inside the iframe, YouTube's own identical keys take over). Every call is guarded like safeReadTime.
   React.useEffect(() => {
-    if (!youtubeVideoId) return;
+    if (!effectiveYouTubeId) return;
     async function withPlayer(action: (player: YouTubePlayer) => Promise<void>) {
       const player = playerRef.current;
       if (!player || !isMountedRef.current) return;
@@ -463,7 +468,7 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
         });
       },
     });
-  }, [youtubeVideoId, flash]);
+  }, [effectiveYouTubeId, flash]);
 
   const clearPoll = () => intervalRef.current && clearInterval(intervalRef.current);
 
@@ -487,8 +492,8 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
   // one tick too late and hand the memo the previous video's position).
   const lastVideoIdRef = React.useRef<string | null | undefined>(undefined);
   const resumeSecondsRef = React.useRef(startSeconds);
-  if (lastVideoIdRef.current !== youtubeVideoId) {
-    lastVideoIdRef.current = youtubeVideoId;
+  if (lastVideoIdRef.current !== effectiveYouTubeId) {
+    lastVideoIdRef.current = effectiveYouTubeId;
     resumeSecondsRef.current = startSeconds;
   }
 
@@ -504,7 +509,7 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
       playsinline: 1,
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [youtubeVideoId]);
+  }), [effectiveYouTubeId]);
 
   async function handleReady(e: { target: YouTubePlayer }) {
     playerRef.current = e.target;
@@ -589,18 +594,18 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!youtubeVideoId) {
-    if (detectVideoPlatform(videoUrl) === "facebook") {
-      // Re-derive the canonical (Reel- or Watch-shaped) URL from whatever
-      // videoUrl actually is, rather than assuming it's already in that
-      // shape — defensive against any pre-fix record that slipped through
-      // storage with a raw/unnormalized URL. generateCanonicalUrl() is
-      // idempotent for an already-canonical URL, so this is a no-op for
-      // every normal record.
-      const href = generateCanonicalUrl(videoUrl) || videoUrl;
-      return <FacebookEmbed key={href} href={href} videoUrl={videoUrl} className={className} />;
-    }
+  if (urlPlatform === "facebook") {
+    // Re-derive the canonical (Reel- or Watch-shaped) URL from whatever
+    // videoUrl actually is, rather than assuming it's already in that
+    // shape — defensive against any pre-fix record that slipped through
+    // storage with a raw/unnormalized URL. generateCanonicalUrl() is
+    // idempotent for an already-canonical URL, so this is a no-op for
+    // every normal record.
+    const href = generateCanonicalUrl(videoUrl) || videoUrl;
+    return <FacebookEmbed key={href} href={href} videoUrl={videoUrl} className={className} />;
+  }
 
+  if (!effectiveYouTubeId) {
     const embedUrl = generateEmbedUrl(videoUrl);
 
     if (embedUrl) {
@@ -630,7 +635,7 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
   return (
     <div className={['yt-frame relative z-0 aspect-video w-full overflow-hidden rounded-xl bg-black shadow-sm', LANDSCAPE_FIT, className].filter(Boolean).join(' ')}>
       <YouTube
-        videoId={youtubeVideoId}
+        videoId={effectiveYouTubeId}
         opts={opts}
         onReady={handleReady}
         onStateChange={handleStateChange}

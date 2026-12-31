@@ -19,7 +19,7 @@ import { ShareSyncNotice } from "@/components/share/ShareSyncNotice";
 import { createCategoryIfMissing } from "@/lib/firestore/categoriesTags";
 import { bulkAddVideosToPersonalPlaylist, createPersonalPlaylist, listPersonalPlaylists } from "@/lib/firestore/personalPlaylists";
 import { isNetworkOrUnavailableError, isPermissionDeniedError, READ_TIMEOUT_MS } from "@/lib/firestore/readThrough";
-import { detectVideoPlatform, extractExternalVideoId, getExternalWatchAction } from "@/lib/video-platforms";
+import { detectVideoPlatform, extractYouTubeVideoId, getExternalWatchAction } from "@/lib/video-platforms";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { formatDuration } from "@/lib/utils";
@@ -178,7 +178,7 @@ function SharedMediaPage() {
         const added = await bulkAddVideosToPersonalPlaylist(user.uid, targetId, await Promise.all(readyShare.videos.map(async (video) => ({
           title: video.title,
           videoUrl: video.videoUrl,
-          youtubeVideoId: extractExternalVideoId(video.videoUrl || ""),
+          youtubeVideoId: extractYouTubeVideoId(video.videoUrl || ""),
           thumbnailUrl: video.thumbnailUrl || "",
           durationSeconds: video.durationSeconds || undefined,
           categoryId: video.categoryName ? await createCategoryIfMissing(video.categoryName, user.uid) : null,
@@ -329,7 +329,7 @@ function SharedMediaPage() {
 
   if (share.entityType === "video") {
     const externalWatchAction = getExternalWatchAction(share.videoUrl || "");
-    const youtubeVideoId = extractExternalVideoId(share.videoUrl || "");
+    const youtubeVideoId = extractYouTubeVideoId(share.videoUrl || "");
 
     return (
       <ShareShell authenticated={authenticated}>
@@ -410,7 +410,7 @@ function SharedMediaPage() {
               <div className="space-y-2">
                 <p className="text-sm font-medium">Now playing: {share.videos[selectedVideoIndex].title}</p>
                 <VideoPlayer
-                  youtubeVideoId={extractExternalVideoId(share.videos[selectedVideoIndex].videoUrl || "")}
+                  youtubeVideoId={extractYouTubeVideoId(share.videos[selectedVideoIndex].videoUrl || "")}
                   videoUrl={share.videos[selectedVideoIndex].videoUrl || ""}
                   onProgress={() => { }}
                   onPause={() => { }}

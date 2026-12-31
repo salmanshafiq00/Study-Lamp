@@ -1,53 +1,133 @@
-export interface FacebookFitInput {
-  /** Width of the box the player sits in (the page column). */
-  available: number;
-  /** Size Facebook actually drew its iframe at (layout size, unaffected by our scaling). */
-  width: number;
-  height: number;
-  /** The page's own max-height for the player (e.g. `xl:max-h-[72vh]`), if any. */
-  maxHeight?: number;
-  viewportHeight?: number;
-}
-
 /**
- * Facebook sizes its whole player UI (play button, volume, seek bar, "More in Video" cards) in
- * proportion to the width it is drawn at, so a wide player gets huge controls. We cannot change
- * that inside Facebook's iframe, so the only lever is how large we SHOW the player.
- *
- * Tuning knobs:
- *  - FACEBOOK_MAX_DISPLAY_WIDTH: the widest a player is shown, whatever the column width. Lower it
- *    (try 560) if controls still look too big on desktop; raise it (try 720) if the video looks
- *    too small. Phones are narrower than this, so they are not affected.
- *  - FACEBOOK_MAX_DISPLAY_HEIGHT: the tallest a player is shown (tall Reels).
+ * Tuning knobs for Meta's Embedded Video Player (`fb-video`):
+ *  - FACEBOOK_MAX_DISPLAY_WIDTH: widest a player is shown regardless of column width
+ *    (matches WatchLayout's max-w-5xl column so landscape videos size like YouTube
+ *    without growing oversized controls on ultra-wide screens).
+ *  - FACEBOOK_MAX_DISPLAY_HEIGHT: tallest a player is shown (tall Reels, 4:5, 1:1).
+ *  - FACEBOOK_MIN_EMBED_WIDTH: Meta's minimum supported `data-width` (220px).
+ *  - FACEBOOK_REDRAW_GROWTH_THRESHOLD: minimum relative width gain (>15%) required to
+ *    redraw an unplayed embed when the column widens.
  */
-export const FACEBOOK_MAX_DISPLAY_WIDTH = 640;
+export const FACEBOOK_MAX_DISPLAY_WIDTH = 1024;
 export const FACEBOOK_MAX_DISPLAY_HEIGHT = 720;
+export const FACEBOOK_MIN_EMBED_WIDTH = 220;
+export const FACEBOOK_REDRAW_GROWTH_THRESHOLD = 0.15;
 
 function isPositive(n: number | undefined): n is number {
   return n !== undefined && Number.isFinite(n) && n > 0;
 }
 
-/** The box (width, height) the player may occupy on screen. */
-export function facebookDisplayBox({
-  available,
-  maxHeight,
-  viewportHeight,
-}: Pick<FacebookFitInput, "available" | "maxHeight" | "viewportHeight">): { width: number; height: number } {
-  const width = Math.min(available, FACEBOOK_MAX_DISPLAY_WIDTH);
-  const fromViewport = isPositive(viewportHeight) ? Math.max(200, viewportHeight - 64) : Infinity;
-  const fromPage = isPositive(maxHeight) ? maxHeight : Infinity;
-  return { width, height: Math.min(FACEBOOK_MAX_DISPLAY_HEIGHT, fromViewport, fromPage) };
+/**
+ * Guesses the width / height aspect ratio from the Facebook URL before the iframe
+ * is rendered: 9/16 for Reels, 16/9 for all other videos.
+ */
+export function guessRatio(href: string): number {
+  try {
+    const pathname = new URL(href).pathname.toLowerCase();
+    if (pathname.startsWith("/reel/")) return 9 / 16;
+  } catch {
+    if (/\/reel\//i.test(href)) return 9 / 16;
+  }
+  return 16 / 9;
 }
 
 /**
- * Scale for Facebook's fixed-size drawing so it fits the display box in both directions. Landscape
- * (16:9), square, 4:5 and portrait (9:16) all end up as the largest size that fits, with the same
- * relative control size. Can be above 1 when the box grew after the player was drawn.
- * Returns null when a measured size is missing/zero so callers can skip the layout update.
+ * Returns the maximum allowed player height from the absolute cap (720px),
+ * the viewport height minus 64px (clamped to at least 200px), and any page max-height.
  */
-export function computeFacebookScale(input: FacebookFitInput): number | null {
-  const { available, width, height } = input;
-  if (!isPositive(available) || !isPositive(width) || !isPositive(height)) return null;
-  const box = facebookDisplayBox(input);
-  return Math.min(box.width / width, box.height / height);
+export function facebookMaxHeight({
+  maxHeight,
+  viewportHeight,
+}: {
+  maxHeight?: number;
+  viewportHeight?: number;
+}): number {
+  const fromViewport = isPositive(viewportHeight) ? Math.max(200, viewportHeight - 64) : Infinity;
+  const fromPage = isPositive(maxHeight) ? maxHeight : Infinity;
+  return Math.min(FACEBOOK_MAX_DISPLAY_HEIGHT, fromViewport, fromPage);
+}
+
+/**
+ * Computes Meta's `data-width` target for the Facebook embed:
+ * `max(220, min(parentWidth, 640, maxHeight * ratio))`.
+ * Returns null when `parentWidth` or `ratio` is missing/non-positive.
+ */
+export function facebookTargetWidth({
+  parentWidth,
+  ratio,
+  maxHeight,
+  viewportHeight,
+}: {
+  parentWidth: number;
+  ratio: number;
+  maxHeight?: number;
+  viewportHeight?: number;
+}): number | null {
+  if (!isPositive(parentWidth) || !isPositive(ratio)) return null;
+  const maxH = facebookMaxHeight({ maxHeight, viewportHeight });
+  const raw = Math.max(FACEBOOK_MIN_EMBED_WIDTH, Math.min(parentWidth, FACEBOOK_MAX_DISPLAY_WIDTH, maxH * ratio));
+  return Math.round(raw);
+}
+
+/**
+ * Decides whether to remount/redraw the `fb-video` embed at `targetWidth`.
+ * Never redraws after playback has started (`hasPlayed === true`), always redraws
+ * when shrinking (or when a tall video overflows `maxHeight` before play), and
+ * redraws on growth only when the width gain exceeds 15%.
+ */
+export function shouldRedraw({
+  currentWidth,
+  targetWidth,
+  hasPlayed,
+  renderedHeight,
+  maxHeight,
+}: {
+  currentWidth: number;
+  targetWidth: number;
+  hasPlayed: boolean;
+  renderedHeight?: number;
+  maxHeight?: number;
+}): boolean {
+  if (hasPlayed) return false;
+  if (!isPositive(currentWidth) || !isPositive(targetWidth)) return false;
+  if (targetWidth === currentWidth) return false;
+
+  if (
+    isPositive(renderedHeight) &&
+    isPositive(maxHeight) &&
+    renderedHeight > maxHeight + 2 &&
+    targetWidth < currentWidth
+  ) {
+    return true;
+  }
+
+  if (targetWidth < currentWidth) return true;
+
+  return (targetWidth - currentWidth) / currentWidth > FACEBOOK_REDRAW_GROWTH_THRESHOLD;
+}
+
+/**
+ * Computes a downscale-only CSS scale factor (`<= 1`) when an already-playing
+ * embed (or one at the 220px minimum width) would otherwise overflow its box.
+ * Never scales up.
+ */
+export function computePostPlayScale({
+  parentWidth,
+  drawnWidth,
+  drawnHeight,
+  maxHeight,
+  viewportHeight,
+}: {
+  parentWidth: number;
+  drawnWidth: number;
+  drawnHeight?: number;
+  maxHeight?: number;
+  viewportHeight?: number;
+}): number {
+  if (!isPositive(parentWidth) || !isPositive(drawnWidth)) return 1;
+  const maxW = Math.min(parentWidth, FACEBOOK_MAX_DISPLAY_WIDTH);
+  const maxH = facebookMaxHeight({ maxHeight, viewportHeight });
+  const scaleW = maxW / drawnWidth;
+  const scaleH = isPositive(drawnHeight) ? maxH / drawnHeight : 1;
+  return Math.min(1, scaleW, scaleH);
 }

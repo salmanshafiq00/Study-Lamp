@@ -14,7 +14,7 @@ import { SharedBadge } from "@/components/share/SharedBadge";
 import { ShareDialog } from "@/components/share/ShareDialog";
 import { useMyShares } from "@/components/share/MySharesProvider";
 import { useWatchLink } from "@/hooks/useWatchLink";
-import { detectVideoPlatform, extractExternalVideoId } from "@/lib/video-platforms";
+import { detectVideoPlatform, extractYouTubeVideoId } from "@/lib/video-platforms";
 import { getVideoWatchHref } from "@/lib/videoRoutes";
 import { cn, formatDuration } from "@/lib/utils";
 import type { PriorityLevel, VideoWithState } from "@/types";
@@ -51,7 +51,10 @@ export function VideoCard({
   const watchHref = getVideoWatchHref(video);
   const completed = video.state?.status === "completed";
   const platform = detectVideoPlatform(video.videoUrl) || video.platform || "generic";
-  const youtubeVideoId = video.youtubeVideoId || extractExternalVideoId(video.videoUrl);
+  const youtubeVideoId =
+    platform === "youtube" || platform === "youtube-shorts"
+      ? (video.youtubeVideoId || extractYouTubeVideoId(video.videoUrl))
+      : null;
   const watch = useWatchLink(video.videoUrl, youtubeVideoId, completed ? 0 : video.state?.currentPositionSeconds || 0);
   const creator = video.creatorName || "Unknown creator";
   const addedAt = video.createdAt && typeof video.createdAt.toDate === "function"
