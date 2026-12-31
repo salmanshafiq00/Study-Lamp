@@ -9,14 +9,14 @@ Keep them close; each Firestore round trip from a distant region adds latency to
 
 ## Node.js version
 
-Study Lamp targets **Node 26** (`package.json` `engines.node`: `26.x` and `.nvmrc`: `26`). The installed Firebase packages (`@firebase/app`, `@firebase/util`, `@firebase/database-compat` and others pulled in by `firebase-admin`) declare `node >=24.12.0`; older Node versions only warn with `EBADENGINE` but are unsupported.
+Study Lamp requires **Node 24.12 or newer** (`package.json` `engines.node`: `24.x` and `.nvmrc`: `24`). The installed Firebase packages (`@firebase/app`, `@firebase/util`, `@firebase/database-compat` and others pulled in by `firebase-admin`) declare `node >=24.12.0`; older Node versions only warn with `EBADENGINE` but are unsupported.
 
 Set the runtime on **both** hosts:
 
-- **Vercel:** Project Settings → General → Node.js Version → **26.x**, for Production and Preview.
-- **Hostinger:** Node app settings → Node.js version → **26.x**, then restart.
+- **Vercel:** Project Settings → General → Node.js Version → **24.x** (24.12 or newer), for Production and Preview.
+- **Hostinger:** Node app settings → Node.js version → **24.x** (24.12 or newer), then restart.
 
-Before deploying, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build` locally on Node 26. Deploy a preview first and test sign-in, Firestore reads, Drive import, AI summary and Note encryption on both hosts.
+Before deploying, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build` locally on Node 24.12+. Deploy a preview first and test sign-in, Firestore reads, Drive import, AI summary and Note encryption on both hosts.
 
 ## Environment variables
 
