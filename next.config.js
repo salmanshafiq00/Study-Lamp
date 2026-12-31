@@ -174,10 +174,6 @@ const nextConfig = {
       },
     ];
   },
-  experimental: {
-    // ...any existing experimental options
-    turbopackPluginRuntimeStrategy: 'workerThreads',
-  },
   // This app runs on the standard Next.js server runtime for its hosting platform, so no
   // special output target or platform-specific override is required here.
 };
