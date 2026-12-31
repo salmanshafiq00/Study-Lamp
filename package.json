@@ -9,7 +9,7 @@
     "predev": "node scripts/syncPdfiumWasm.cjs",
     "dev": "next dev",
     "prebuild": "node scripts/syncPdfiumWasm.cjs",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
