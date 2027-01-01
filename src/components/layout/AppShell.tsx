@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { Sidebar } from "./Sidebar";
-// The top header was replaced by the sidebar footer (SidebarFooter). Kept for reference:
-// import { Header } from "./Header";
+// The top header was replaced by the sidebar footer (SidebarFooter).
 import { QuickActions } from "./QuickActions";
 import { useScrollRestoration } from "./useScrollRestoration";
 import { RouteProgressBar } from "./RouteProgressBar";
@@ -245,7 +244,6 @@ function AppShellInner({
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col print:block print:overflow-visible">
         <div className="contents print:hidden">
-          {/* {!chromeHidden && <Header onMenuClick={openMenu} onSearch={onSearch} />} */}
           {!chromeHidden && <VerifyEmailBanner />}
         </div>
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">

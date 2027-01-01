@@ -166,7 +166,7 @@
 
   --radius: 0.5rem;
 
-  /* One control height and text size for the whole app (see docs/ui-guidelines.md). */
+  /* One control height and text size for the whole app (see docs/APP_STANDARDS.md). */
   --control-h: 1.75rem;
   --control-text: 0.8125rem;
 
@@ -325,7 +325,7 @@
   }
 }
 
-/* Touch screens get the larger controls described in docs/ui-guidelines.md. */
+/* Touch screens get the larger controls described in docs/APP_STANDARDS.md. */
 @media (pointer: coarse) {
   :root {
     --control-h: 2.5rem;

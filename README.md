@@ -149,7 +149,7 @@ src/
     api/drive/             Drive OAuth, import, upload, streaming, backup
     api/documents/         Study Materials summary/quiz endpoints
     dashboard/, goals/, roadmap/, library/, playlists/, video/, ...
-    settings/               AI Connections, Interests, Drive, account settings
+    settings/               AI Connections, Interests, Google, account settings
     study-materials/        PDF/Office document viewer + AI tools
   components/
     auth/                  AuthProvider, RequireAuth
@@ -173,7 +173,7 @@ firestore.indexes.json     Composite index definitions
 
 ```bash
 npm install
-cp .env.local.example .env.local   # fill in the values below
+cp .env.example .env.local   # fill in the values below
 npm run dev
 ```
 
@@ -253,8 +253,8 @@ Drive support is split across Google Cloud Console setup and app config:
 2. Create an OAuth client for the server-side flow
    (`GOOGLE_DRIVE_CLIENT_ID`/`SECRET`) and, separately, a browser API key
    for the Picker (`NEXT_PUBLIC_GOOGLE_PICKER_API_KEY`).
-3. Users connect their own Drive account from **Settings → Drive**
-   (`src/app/settings/drive/page.tsx`); connections are per-user and can
+3. Users connect their own Drive account from **Settings → Google**
+   (`src/app/settings/google/page.tsx`); connections are per-user and can
    be a different Google account than the one they log into Study Lamp
    with.
 4. Imported videos/documents are never copied off Drive — Study Lamp

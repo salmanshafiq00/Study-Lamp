@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -9,7 +10,26 @@ function findTestFiles(directory) {
     if (entry.isDirectory()) files.push(...findTestFiles(path));
     else if (entry.isFile() && entry.name.endsWith(".test.ts")) files.push(path);
   }
-  return files;
+  return files.sort();
+}
+
+function batchByArgLength(files, maxChars = 16000) {
+  const batches = [];
+  let current = [];
+  let chars = 0;
+  for (const file of files) {
+    // Keep each invocation well below Windows' 32 KiB CreateProcess command-line limit.
+    const argCost = file.length + 3;
+    if (current.length > 0 && chars + argCost > maxChars) {
+      batches.push(current);
+      current = [];
+      chars = 0;
+    }
+    current.push(file);
+    chars += argCost;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
 }
 
 const testFiles = findTestFiles("src");
@@ -19,14 +39,16 @@ if (testFiles.length === 0) {
   process.exit(1);
 }
 
-const npxCommand = process.platform === "win32" ? "npx.cmd" : "npx";
-const result = spawnSync(npxCommand, ["tsx", "--test", ...testFiles], {
-  stdio: "inherit",
-  shell: process.platform === "win32",
-});
+const require = createRequire(import.meta.url);
+const tsxCli = require.resolve("tsx/cli");
 
-if (result.error) throw result.error;
-if ((result.status ?? 1) !== 0) process.exit(result.status ?? 1);
+for (const batch of batchByArgLength(testFiles)) {
+  const result = spawnSync(process.execPath, [tsxCli, "--test", ...batch], {
+    stdio: "inherit",
+  });
+  if (result.error) throw result.error;
+  if ((result.status ?? 1) !== 0) process.exit(result.status ?? 1);
+}
 
 const iconCheck = spawnSync(process.execPath, ["scripts/checkIcons.mjs"], {
   stdio: "inherit",
