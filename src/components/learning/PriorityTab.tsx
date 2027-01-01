@@ -92,45 +92,47 @@ export function PriorityTab() {
       {loading ? (
         <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[68px] w-full rounded-lg" />)}</div>
       ) : (
-        LEVELS.map(({ key, label, color }) => {
-          const playlistGroups = groups[key] || [];
-          const count = playlistGroups.reduce((sum, g) => sum + g.videos.length, 0);
-          return (
-            <section key={key} className="space-y-3">
-              <h2 className="font-display text-base font-semibold flex items-center gap-2">
-                <Flag className={cn("h-4 w-4 fill-current", color)} aria-hidden="true" />
-                {label} <span className="text-sm font-normal text-muted-foreground">({count})</span>
-              </h2>
-              {count === 0 ? (
-                <p className="rounded-lg border border-dashed border-border py-6 text-center text-sm text-muted-foreground">No videos here.</p>
-              ) : (
-                <div className="space-y-4">
-                  {playlistGroups.map((pg) => (
-                    <div key={pg.playlistId ?? "other"} className="space-y-2">
-                      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        {pg.playlistTitle} ({pg.videos.length})
-                      </h3>
-                      <SortableList
-                        items={pg.videos}
-                        getId={(v) => v.id}
-                        onReorder={(newOrder) => handleReorder(key, pg.playlistId, newOrder)}
-                        className="space-y-2"
-                        renderItem={(v, dragHandleProps) => (
-                          <VideoListRow
-                            video={v}
-                            dragHandleProps={dragHandleProps}
-                            onMarkWatched={() => handleMarkWatched(v)}
-                            onSetPriority={(p) => handleChangeLevel(v, p)}
-                          />
-                        )}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })
+        <div className="sl-content-fade space-y-8">
+          {LEVELS.map(({ key, label, color }) => {
+            const playlistGroups = groups[key] || [];
+            const count = playlistGroups.reduce((sum, g) => sum + g.videos.length, 0);
+            return (
+              <section key={key} className="space-y-3">
+                <h2 className="font-display text-base font-semibold flex items-center gap-2">
+                  <Flag className={cn("h-4 w-4 fill-current", color)} aria-hidden="true" />
+                  {label} <span className="text-sm font-normal text-muted-foreground">({count})</span>
+                </h2>
+                {count === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border py-6 text-center text-sm text-muted-foreground">No videos here.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {playlistGroups.map((pg) => (
+                      <div key={pg.playlistId ?? "other"} className="space-y-2">
+                        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                          {pg.playlistTitle} ({pg.videos.length})
+                        </h3>
+                        <SortableList
+                          items={pg.videos}
+                          getId={(v) => v.id}
+                          onReorder={(newOrder) => handleReorder(key, pg.playlistId, newOrder)}
+                          className="space-y-2"
+                          renderItem={(v, dragHandleProps) => (
+                            <VideoListRow
+                              video={v}
+                              dragHandleProps={dragHandleProps}
+                              onMarkWatched={() => handleMarkWatched(v)}
+                              onSetPriority={(p) => handleChangeLevel(v, p)}
+                            />
+                          )}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
     </div>
   );

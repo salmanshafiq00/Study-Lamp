@@ -7,6 +7,7 @@ import { Plus, X } from "lucide-react";
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AppTooltip } from "@/components/ui/tooltip";
+import { useBottomSheetDrag } from "@/hooks/useBottomSheetDrag";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { SLASH_GROUPS, filterCommands, type SlashCommandDef } from "@/lib/notes/slashCommands";
 import { isVisibleChromeElement, TOOLBAR_DOCK_CHANGED_EVENT } from "@/lib/notes/toolbarPosition";
@@ -427,6 +428,8 @@ export function InsertPlusButton({ editor }: { editor: Editor }) {
     [editor],
   );
 
+  const { sheetRef, dragHandlers } = useBottomSheetDrag(isPhone, () => handleOpenChange(false));
+
   const groupedItems = React.useMemo(() => {
     let flatIndex = 0;
     return SLASH_GROUPS.map((group) => {
@@ -582,6 +585,8 @@ export function InsertPlusButton({ editor }: { editor: Editor }) {
           <DialogPortal>
             <DialogOverlay className="md:hidden" />
             <DialogPrimitive.Content
+              ref={sheetRef}
+              {...dragHandlers}
               onCloseAutoFocus={(event) => {
                 if (preventCloseFocusRef.current) {
                   preventCloseFocusRef.current = false;
@@ -596,9 +601,11 @@ export function InsertPlusButton({ editor }: { editor: Editor }) {
                   ? { bottom: `${vvSheetStyle.bottom}px`, maxHeight: `${vvSheetStyle.maxHeight}px` }
                   : undefined
               }
-              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[75dvh] flex-col rounded-t-2xl border-t border-border bg-popover px-3 pt-2 pb-2 text-popover-foreground shadow-2xl outline-none md:hidden"
+              className="sl-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[75dvh] flex-col rounded-t-2xl border-t border-border bg-popover px-3 pt-2 pb-2 text-popover-foreground shadow-2xl outline-none md:hidden"
             >
-              <div className="mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden />
+              <div data-sheet-handle className="mx-auto mb-2 flex w-14 shrink-0 cursor-grab justify-center py-1" aria-hidden>
+                <span className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+              </div>
               <div className="mb-2 flex shrink-0 items-center justify-between gap-2 px-1">
                 <DialogPrimitive.Title className="font-display text-base font-semibold">
                   Insert block

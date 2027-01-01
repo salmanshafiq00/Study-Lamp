@@ -695,7 +695,7 @@ function UnifiedSettingsContent({ defaultGroupId }: { defaultGroupId: string }) 
               )}
 
               {!aiLoading && connections.length > 0 && (
-                <div data-tour="ai-list">
+                <div data-tour="ai-list" className="sl-content-fade">
                   <SortableList
                     items={connections}
                     getId={(c) => c.id}

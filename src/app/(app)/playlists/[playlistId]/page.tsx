@@ -966,7 +966,7 @@ export default function PersonalPlaylistEditorPage() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="sl-content-fade overflow-hidden rounded-xl border border-border bg-card shadow-sm">
             <div className="grid sm:grid-cols-[200px_1fr] lg:grid-cols-[300px_1fr]" data-tour="pd-hero">
               <div className="mx-auto w-full max-w-md p-3 pb-0 sm:p-4 sm:pr-0">
                 <PlaylistCover playlist={heroPlaylist} showChip={false} priority sizes="(max-width: 640px) 100vw, 300px" />
@@ -1148,7 +1148,7 @@ export default function PersonalPlaylistEditorPage() {
               setSelectedIds([]);
               handleReorder(newOrder);
             }}
-            className="space-y-1.5"
+            className="sl-content-fade space-y-1.5"
             renderItem={(v, dragHandleProps, index) => (
               <PlaylistVideoRow
                 tourAnchor={index === 0 ? "pd-first-row" : undefined}

@@ -47,7 +47,7 @@ export function ProgressRing({
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={`${dash} ${circumference - dash}`}
-          className="text-primary transition-[stroke-dasharray] duration-300"
+          className="text-primary transition-[stroke-dasharray] duration-(--motion-slow) ease-(--ease-enter) motion-reduce:transition-none"
         />
       </svg>
       <span className="absolute text-xs font-semibold tabular-nums">{Math.round(clamped)}%</span>

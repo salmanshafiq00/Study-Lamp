@@ -120,7 +120,7 @@ export function BarChart({
               {totalPercent !== null && (
                 <div className="absolute inset-y-0 left-0 rounded-full bg-border" style={{ width: `${totalPercent}%` }} />
               )}
-              <div className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-500" style={{ width: `${percent}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-(--motion-slow) ease-(--ease-enter) motion-reduce:transition-none" style={{ width: `${percent}%` }} />
             </div>
           </div>
         );

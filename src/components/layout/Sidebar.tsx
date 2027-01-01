@@ -116,9 +116,7 @@ export function Sidebar({
   const renderContent = (rail: boolean, showClose: boolean) => {
     // The phone drawer leaves out the bottom-bar destinations while the bar is on screen.
     const studentItems = showClose ? drawerStudentNav(!bottomNavHidden) : studentNav;
-    const sectionTransitionClass = animate
-      ? "transition-[grid-template-rows] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      : "";
+    const sectionAnimateAttr = animate ? "true" : undefined;
 
     return (
       <div className="flex h-full min-h-0 flex-col">
@@ -210,7 +208,7 @@ export function Sidebar({
                 </span>
                 <ChevronDown
                   className={cn(
-                    "sl-sidebar-label h-[var(--nav-icon)] w-[var(--nav-icon)] shrink-0 transition-transform",
+                    "sl-sidebar-label h-[var(--nav-icon)] w-[var(--nav-icon)] shrink-0 transition-transform duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none",
                     settingsOpen && "rotate-180",
                   )}
                 />
@@ -220,13 +218,11 @@ export function Sidebar({
               id="settings-navigation"
               inert={rail || !settingsOpen || undefined}
               aria-hidden={rail || !settingsOpen || undefined}
-              className={cn(
-                "grid",
-                sectionTransitionClass,
-                !rail && settingsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-              )}
+              data-open={!rail && settingsOpen ? "true" : "false"}
+              data-animate={sectionAnimateAttr}
+              className="sl-submenu"
             >
-              <div className="min-h-0 overflow-hidden">
+              <div className="sl-submenu-inner">
                 <div className="ml-4 mt-1 flex flex-col gap-0.5 border-l border-border pl-2">
                   {settingsNav.filter((item) => !item.adminOnly || isAdmin).map((item) => (
                     <SidebarLink
@@ -269,7 +265,7 @@ export function Sidebar({
                   </span>
                   <ChevronDown
                     className={cn(
-                      "sl-sidebar-label h-[var(--nav-icon)] w-[var(--nav-icon)] shrink-0 transition-transform",
+                      "sl-sidebar-label h-[var(--nav-icon)] w-[var(--nav-icon)] shrink-0 transition-transform duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none",
                       adminOpen && "rotate-180",
                     )}
                   />
@@ -279,13 +275,11 @@ export function Sidebar({
                 id="admin-navigation"
                 inert={!adminOpen || undefined}
                 aria-hidden={!adminOpen || undefined}
-                className={cn(
-                  "grid",
-                  sectionTransitionClass,
-                  adminOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-                )}
+                data-open={adminOpen ? "true" : "false"}
+                data-animate={sectionAnimateAttr}
+                className="sl-submenu"
               >
-                <div className="min-h-0 overflow-hidden">
+                <div className="sl-submenu-inner">
                   <div className="flex flex-col gap-3 pt-1">
                     {adminNav.map((group, index) => (
                       <div key={group.section} className="flex flex-col gap-0.5">

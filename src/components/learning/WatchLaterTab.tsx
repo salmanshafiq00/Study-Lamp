@@ -89,29 +89,31 @@ export function WatchLaterTab() {
           Nothing saved yet — tap &quot;Watch Later&quot; on any video to add it here.
         </p>
       ) : (
-        groups.map((group) => (
-          <section key={group.playlistId ?? "other"} className="space-y-2">
-            <h2 className="font-display text-base font-semibold">
-              {group.playlistTitle}{" "}
-              <span className="text-sm font-normal text-muted-foreground">({group.videos.length})</span>
-            </h2>
-            <SortableList
-              items={group.videos}
-              getId={(v) => v.id}
-              onReorder={(newOrder) => handleReorder(group.playlistId, newOrder)}
-              className="space-y-2"
-              renderItem={(v, dragHandleProps) => (
-                <VideoListRow
-                  video={v}
-                  dragHandleProps={dragHandleProps}
-                  onMarkWatched={() => handleMarkWatched(v)}
-                  onRemove={() => handleRemove(v)}
-                  onSetPriority={(p) => handlePriority(v, p)}
-                />
-              )}
-            />
-          </section>
-        ))
+        <div className="sl-content-fade space-y-6">
+          {groups.map((group) => (
+            <section key={group.playlistId ?? "other"} className="space-y-2">
+              <h2 className="font-display text-base font-semibold">
+                {group.playlistTitle}{" "}
+                <span className="text-sm font-normal text-muted-foreground">({group.videos.length})</span>
+              </h2>
+              <SortableList
+                items={group.videos}
+                getId={(v) => v.id}
+                onReorder={(newOrder) => handleReorder(group.playlistId, newOrder)}
+                className="space-y-2"
+                renderItem={(v, dragHandleProps) => (
+                  <VideoListRow
+                    video={v}
+                    dragHandleProps={dragHandleProps}
+                    onMarkWatched={() => handleMarkWatched(v)}
+                    onRemove={() => handleRemove(v)}
+                    onSetPriority={(p) => handlePriority(v, p)}
+                  />
+                )}
+              />
+            </section>
+          ))}
+        </div>
       )}
     </div>
   );

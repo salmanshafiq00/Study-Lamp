@@ -413,7 +413,7 @@ export default function DashboardPage() {
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div
-                  className="h-full rounded-full bg-accent transition-[width] duration-500"
+                  className="h-full rounded-full bg-accent transition-[width] duration-(--motion-slow) ease-(--ease-enter) motion-reduce:transition-none"
                   style={{ width: `${Math.round((stats.watched / stats.videos) * 100)}%` }}
                 />
               </div>
@@ -600,7 +600,7 @@ function StatTile({ icon: Icon, label, value, loading }: { icon: React.Component
         <Icon className="h-4.5 w-4.5 text-primary" />
       </span>
       <div className="min-w-0">
-        {loading ? <Skeleton className="h-6 w-8" /> : <p className="text-xl font-semibold leading-none">{value}</p>}
+        {loading ? <Skeleton className="h-6 w-8" /> : <p className="sl-content-fade text-xl font-semibold leading-none">{value}</p>}
         <p className="truncate text-xs text-muted-foreground">{label}</p>
       </div>
     </div>

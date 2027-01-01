@@ -14,15 +14,16 @@ const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, collisionPadding = 8, ...props }, ref) => (
+>(({ className, sideOffset = 4, collisionPadding = 8, style, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}
+      style={{ "--sl-origin": "var(--radix-dropdown-menu-content-transform-origin)", ...style } as React.CSSProperties}
       className={cn(
         // Never taller or wider than the screen: long menus scroll instead of being cut off.
-        "z-50 min-w-[10rem] max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height,80vh)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md animate-fade-in",
+        "sl-popover z-50 min-w-[10rem] max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height,80vh)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
         className
       )}
       {...props}
@@ -125,12 +126,13 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, ...props }, ref) => (
+>(({ className, style, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.SubContent
       ref={ref}
+      style={{ "--sl-origin": "var(--radix-dropdown-menu-content-transform-origin)", ...style } as React.CSSProperties}
       className={cn(
-        "z-50 min-w-[10rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md animate-fade-in",
+        "sl-popover z-50 min-w-[10rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
         className
       )}
       {...props}

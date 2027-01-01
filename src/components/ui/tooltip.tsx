@@ -29,14 +29,15 @@ TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName;
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content> & { touch?: boolean }
->(({ className, sideOffset = 8, collisionPadding = 8, touch = false, ...props }, ref) => (
+>(({ className, sideOffset = 8, collisionPadding = 8, touch = false, style, ...props }, ref) => (
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}
+      style={{ "--sl-origin": "var(--radix-tooltip-content-transform-origin)", ...style } as React.CSSProperties}
       className={cn(
-        "z-50 max-w-xs break-words whitespace-normal overflow-hidden rounded-lg border border-border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-md animate-fade-in",
+        "sl-tooltip z-50 max-w-xs break-words whitespace-normal overflow-hidden rounded-lg border border-border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-md",
         !touch && "[@media(hover:none)]:hidden",
         className,
       )}

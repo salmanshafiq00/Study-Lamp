@@ -60,7 +60,7 @@ export function NoteExportSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="left-0 top-auto bottom-0 w-full max-w-none translate-x-0 translate-y-0 gap-2 rounded-b-none rounded-t-2xl border-b-0 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto sm:p-5 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <DialogContent sheet className="gap-2 sm:p-5 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <DialogHeader>
           <DialogTitle>Export &amp; print</DialogTitle>
           <DialogDescription>Choose where to send this note.</DialogDescription>

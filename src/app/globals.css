@@ -168,6 +168,15 @@
 
   --radius: 0.5rem;
 
+  /* Motion tokens (docs/APP_STANDARDS.md). Exit is ~2/3 of enter. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 280ms;
+  --motion-exit: 135ms;
+  --motion-exit-slow: 185ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
   /* One control height and text size for the whole app (see docs/APP_STANDARDS.md). */
   --control-h: 1.75rem;
   --control-text: 0.8125rem;
@@ -426,7 +435,7 @@
 /* Fluid desktop sidebar: icons stay at fixed x while labels fade out ahead of collapse
    and fade back in once the width is mostly open. */
 .sl-sidebar-desktop[data-animate="true"] {
-  transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width var(--motion-slow) var(--ease-enter);
 }
 .sl-sidebar-label {
   opacity: 1;
@@ -440,13 +449,44 @@
 }
 .sl-sidebar-desktop[data-animate="true"][data-collapsed="true"] .sl-sidebar-label,
 .sl-sidebar-desktop[data-animate="true"][data-hidden="true"] .sl-sidebar-label {
-  transition: opacity 120ms ease-out 0ms;
+  transition: opacity var(--motion-fast) ease-out 0ms;
+}
+.sl-submenu {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.sl-submenu[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.sl-submenu[data-animate="true"] {
+  transition: grid-template-rows var(--motion-exit) var(--ease-exit);
+}
+.sl-submenu[data-animate="true"][data-open="true"] {
+  transition: grid-template-rows var(--motion-base) var(--ease-enter);
+}
+.sl-submenu-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+.sl-submenu[data-open="true"] > .sl-submenu-inner {
+  opacity: 1;
+}
+.sl-submenu[data-animate="true"] > .sl-submenu-inner {
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
+.sl-submenu[data-animate="true"][data-open="true"] > .sl-submenu-inner {
+  transition: opacity var(--motion-base) var(--ease-enter);
 }
 @media (prefers-reduced-motion: reduce) {
   .sl-sidebar-desktop[data-animate="true"],
   .sl-sidebar-desktop[data-animate="true"] .sl-sidebar-label,
   .sl-sidebar-desktop[data-animate="true"][data-collapsed="true"] .sl-sidebar-label,
-  .sl-sidebar-desktop[data-animate="true"][data-hidden="true"] .sl-sidebar-label {
+  .sl-sidebar-desktop[data-animate="true"][data-hidden="true"] .sl-sidebar-label,
+  .sl-submenu[data-animate="true"],
+  .sl-submenu[data-animate="true"][data-open="true"],
+  .sl-submenu[data-animate="true"] > .sl-submenu-inner,
+  .sl-submenu[data-animate="true"][data-open="true"] > .sl-submenu-inner {
     transition: none;
   }
 }
@@ -1016,6 +1056,128 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .animate-fade-in { animation: none !important; }
+}
+
+/* Unified overlay motion: Radix drives enter/exit via data-state. */
+@keyframes sl-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sl-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes sl-dialog-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes sl-dialog-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+@keyframes sl-popover-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes sl-popover-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.96); }
+}
+@keyframes sl-sheet-in {
+  from { opacity: 0; transform: translate3d(0, 100%, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes sl-sheet-out {
+  from { opacity: 1; transform: translate3d(0, var(--sheet-drag-y, 0px), 0); }
+  to { opacity: 0; transform: translate3d(0, 100%, 0); }
+}
+
+.sl-overlay[data-state="open"] {
+  animation: sl-overlay-in var(--motion-base) var(--ease-enter) both;
+}
+.sl-overlay[data-state="closed"] {
+  animation: sl-overlay-out var(--motion-exit) var(--ease-exit) both;
+  pointer-events: none;
+}
+
+.sl-dialog[data-state="open"] {
+  animation: sl-dialog-in var(--motion-base) var(--ease-enter) both;
+}
+.sl-dialog[data-state="closed"] {
+  animation: sl-dialog-out var(--motion-exit) var(--ease-exit) both;
+  pointer-events: none;
+}
+
+.sl-sheet[data-state="open"] {
+  animation: sl-sheet-in var(--motion-slow) var(--ease-enter) both;
+}
+.sl-sheet[data-state="closed"] {
+  animation: sl-sheet-out var(--motion-exit-slow) var(--ease-exit) both;
+  pointer-events: none;
+}
+
+.sl-popover {
+  transform-origin: var(--sl-origin, center);
+}
+.sl-popover[data-state="open"] {
+  animation: sl-popover-in var(--motion-base) var(--ease-enter) both;
+}
+.sl-popover[data-state="closed"] {
+  animation: sl-popover-out var(--motion-exit) var(--ease-exit) both;
+  pointer-events: none;
+}
+
+.sl-tooltip {
+  transform-origin: var(--sl-origin, center);
+}
+.sl-tooltip[data-state="open"] {
+  animation: sl-overlay-in var(--motion-fast) var(--ease-enter) both;
+}
+.sl-tooltip[data-state="closed"] {
+  animation: sl-overlay-out 90ms var(--ease-exit) both;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-overlay[data-state="open"],
+  .sl-dialog[data-state="open"],
+  .sl-sheet[data-state="open"],
+  .sl-popover[data-state="open"],
+  .sl-tooltip[data-state="open"] {
+    animation: sl-overlay-in var(--motion-fast) ease-out both !important;
+    transform: none !important;
+  }
+  .sl-overlay[data-state="closed"],
+  .sl-dialog[data-state="closed"],
+  .sl-sheet[data-state="closed"],
+  .sl-popover[data-state="closed"],
+  .sl-tooltip[data-state="closed"] {
+    animation: sl-overlay-out 80ms ease-in both !important;
+    transform: none !important;
+  }
+}
+
+/* Tabs: sliding active indicator pill + opacity-only panel transition. */
+.sl-tab-indicator {
+  transition:
+    transform var(--motion-base) var(--ease-enter),
+    width var(--motion-base) var(--ease-enter),
+    opacity var(--motion-fast) ease-out;
+}
+.sl-tab-panel {
+  animation: sl-overlay-in var(--motion-base) var(--ease-enter) both;
+}
+.sl-content-fade {
+  animation: sl-overlay-in 150ms var(--ease-enter) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-tab-indicator {
+    transition: none !important;
+  }
+  .sl-tab-panel,
+  .sl-content-fade {
+    animation: none !important;
+  }
 }
 
 /* Document reader: on every screen the viewer takes the height left under the title row,

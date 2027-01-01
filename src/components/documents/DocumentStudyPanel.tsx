@@ -125,7 +125,7 @@ export function DocumentStudyMobileSheet(props: DocumentStudyPanelProps) {
         <BookOpenText className="h-4 w-4" /> Summary, quiz, and notes
       </Button>
       <Dialog open={mobileStudyOpen} onOpenChange={changeOpen}>
-        <DialogContent className={`${full ? "h-[92dvh]" : "h-[55dvh]"} content-start bottom-0 left-0 top-auto max-h-[92dvh] max-w-none translate-x-0 translate-y-0 overflow-y-auto w-full rounded-b-none rounded-t-lg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden`}>
+        <DialogContent sheet className={`${full ? "h-[92dvh] max-h-[92dvh]" : "h-[55dvh]"} content-start p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden`}>
           <DialogHeader className="flex-row items-center justify-between pr-8">
             <DialogTitle>Study panel</DialogTitle>
             <Button type="button" variant="ghost" size="icon" aria-label={full ? "Make the study panel smaller" : "Make the study panel full height"} onClick={() => setFull((value) => !value)}>

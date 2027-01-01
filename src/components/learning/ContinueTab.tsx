@@ -91,10 +91,14 @@ export function ContinueTab() {
         </div>
       )}
 
-      {!loading && hero && <ResumeHero video={hero} />}
+      {!loading && hero && (
+        <div className="sl-content-fade">
+          <ResumeHero video={hero} />
+        </div>
+      )}
 
       {!documentsLoading && documents.length > 0 && (
-        <section aria-label="Continue reading" className="space-y-4">
+        <section aria-label="Continue reading" className="sl-content-fade space-y-4">
           <h2 className="font-display text-lg font-semibold">Continue Reading</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {documents.map((document) => {
@@ -127,7 +131,7 @@ export function ContinueTab() {
       )}
 
       {!loading && showGrid && (
-        <section aria-label="Playlists in progress" className="space-y-4">
+        <section aria-label="Playlists in progress" className="sl-content-fade space-y-4">
           {groups.length > 1 && <h2 className="font-display text-lg font-semibold">Your playlists</h2>}
           <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {groups.map((group, index) => (

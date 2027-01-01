@@ -55,7 +55,8 @@ const TONE_ICONS = {
 } as const;
 
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
-  const [pending, setPending] = React.useState<Pending | null>(null);
+  // Keep `item` rendered while `open` flips false so exit animations don't shrink an empty card.
+  const [dialogState, setDialogState] = React.useState<{ item: Pending; open: boolean } | null>(null);
   const [inputValue, setInputValue] = React.useState("");
   const pendingRef = React.useRef<Pending | null>(null);
   const timerRef = React.useRef<number | null>(null);
@@ -79,7 +80,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     if (!current) return;
     if (current.kind === "confirm") current.resolve(false);
     else current.resolve(null);
-    setPending(null);
+    setDialogState((prev) => (prev ? { ...prev, open: false } : null));
   }, [clearTimer]);
 
   const open = React.useCallback((item: Pending) => {
@@ -91,7 +92,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       timerRef.current = null;
       if (pendingRef.current !== item) return;
       if (item.kind === "prompt") setInputValue(item.options.defaultValue ?? "");
-      setPending(item);
+      setDialogState({ item, open: true });
     }, 0);
   }, [clearTimer]);
 
@@ -134,11 +135,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     const current = pendingRef.current;
     pendingRef.current = null;
     if (!current) return;
-    setPending(null);
+    setDialogState((prev) => (prev ? { ...prev, open: false } : null));
     if (current.kind === "confirm") current.resolve(true);
     else current.resolve(inputValue);
   }
 
+  const pending = dialogState?.item ?? null;
   const tone = getConfirmTone(pending?.options.tone);
   const labels = resolveConfirmLabels(pending?.options ?? {});
   const ToneIcon = TONE_ICONS[tone.icon];
@@ -202,13 +204,13 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   return (
     <ConfirmContext.Provider value={value}>
       {children}
-      <Popover open={pending?.kind === "confirm"} onOpenChange={(next) => {
+      <Popover open={Boolean(dialogState?.open && dialogState.item.kind === "confirm")} onOpenChange={(next) => {
         if (!next && pendingRef.current?.kind === "confirm") cancelActive();
       }}>
         <PopoverAnchor virtualRef={anchorRef} />
         <PopoverContent
           align="center"
-          className="w-80 space-y-4 rounded-xl border-border/80 bg-popover p-4 pb-2 shadow-xl animate-in fade-in-0 zoom-in-95"
+          className="w-80 space-y-4 rounded-xl border-border/80 bg-popover p-4 pb-2 shadow-xl"
           aria-labelledby={confirmTitleId}
           aria-describedby={confirmDescriptionId}
           onOpenAutoFocus={(event) => {
@@ -225,7 +227,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           </PopoverArrow>
         </PopoverContent>
       </Popover>
-      <Dialog open={pending?.kind === "prompt"} onOpenChange={(next) => {
+      <Dialog open={Boolean(dialogState?.open && dialogState.item.kind === "prompt")} onOpenChange={(next) => {
         if (!next && pendingRef.current?.kind === "prompt") cancelActive();
       }}>
         <DialogContent

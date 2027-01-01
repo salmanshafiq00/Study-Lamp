@@ -321,7 +321,7 @@ export default function MyPlaylistsPage() {
             <Button variant="outline" size="sm" className="mt-3" onClick={clearFilters}>Clear filters</Button>
           </div>
         ) : (
-          <div className={view === "grid" ? "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "space-y-3"}>
+          <div className={view === "grid" ? "sl-content-fade grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "sl-content-fade space-y-3"}>
             {filteredPlaylists.map((p, index) => (
               <PlaylistStackCard
                 key={p.id}

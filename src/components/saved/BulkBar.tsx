@@ -188,7 +188,7 @@ export function BulkBar({
       </div>
 
       <Dialog open={sheet !== null} onOpenChange={(next) => { if (!next) setSheet(null); }}>
-        <DialogContent className="fixed inset-x-0 bottom-0 left-0 top-auto z-50 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-3 rounded-b-none rounded-t-xl border-x-0 border-b-0 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <DialogContent sheet className="gap-3">
           {sheet === "category" && (
             <>
               <DialogHeader>
