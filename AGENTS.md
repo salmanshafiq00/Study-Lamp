@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project rules
+- UI and behaviour: `docs/APP_STANDARDS.md` (follow it without being asked).
+- Setup and overview: `README.md`.
+- Operations: `docs/deploy.md`, `docs/security.md`, `docs/google-workspace.md`, `docs/firestore-budget.md`.
+- Shortcuts: `docs/keyboard-shortcuts.md`.
+- Read existing code first, make the smallest change, run typecheck, lint, test and build, report real output.
