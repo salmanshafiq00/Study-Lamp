@@ -30,6 +30,12 @@ export function QuickActions({ children }: { children?: React.ReactNode }) {
   const uid = user?.uid;
   const [videoOpen, setVideoOpen] = React.useState(false);
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
+  const [prevPathname, setPrevPathname] = React.useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (videoOpen) setVideoOpen(false);
+    if (playlistOpen) setPlaylistOpen(false);
+  }
   const [playlists, setPlaylists] = React.useState<PersonalPlaylist[]>([]);
 
   const loadPlaylists = React.useCallback(async () => {

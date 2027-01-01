@@ -2,13 +2,11 @@
 
 import * as React from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { redirect } from "next/navigation";
 import { NotesProvider } from "./notesStore";
 import { NotesWorkspace } from "./NotesWorkspace";
-import { AppShell } from "@/components/layout/AppShell";
 import { parseDynamicRouteFromUrl } from "@/lib/offline/offlineRouter";
 
-/** Shared shell for /notes and /notes/[pageId]; resolves dynamic id on the client so cached /notes HTML serves any /notes/<id> offline. */
+/** Shared route body for /notes and /notes/[pageId]; resolves dynamic id on the client so cached /notes HTML serves any /notes/<id> offline. */
 export function NotesRoute({ initialPageId = null }: { initialPageId?: string | null }) {
   const { user, loading } = useAuth();
   const [mounted, setMounted] = React.useState(false);
@@ -20,36 +18,28 @@ export function NotesRoute({ initialPageId = null }: { initialPageId?: string | 
     setMounted(true);
   }, []);
 
-  if (loading || !mounted) {
+  if (loading || !mounted || !user) {
     return (
-      <AppShell flush>
-        <div className="flex h-full items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        </div>
-      </AppShell>
+      <div className="flex h-full items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
     );
-  }
-
-  if (!user) {
-    redirect("/auth");
   }
 
   const effectivePageId =
     initialPageId && initialPageId !== "__shell" ? initialPageId : clientPageId;
 
   return (
-    <AppShell flush>
-      <NotesProvider uid={user.uid} initialPageId={effectivePageId}>
-        <React.Suspense
-          fallback={
-            <div className="flex h-full items-center justify-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            </div>
-          }
-        >
-          <NotesWorkspace uid={user.uid} />
-        </React.Suspense>
-      </NotesProvider>
-    </AppShell>
+    <NotesProvider uid={user.uid} initialPageId={effectivePageId}>
+      <React.Suspense
+        fallback={
+          <div className="flex h-full items-center justify-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+        }
+      >
+        <NotesWorkspace uid={user.uid} />
+      </React.Suspense>
+    </NotesProvider>
   );
 }

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { createCategory } from "@/lib/firestore/categoriesTags";
 import { validateCustomInterestName } from "@/lib/defaultTaxonomy";
-import { ClarifyInterestOptions } from "@/app/roadmap/components/ClarifyInterestOptions";
+import { ClarifyInterestOptions } from "@/app/(app)/roadmap/components/ClarifyInterestOptions";
 import type { Category } from "@/types";
 
 interface ClarifyOption {

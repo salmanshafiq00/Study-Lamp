@@ -1,0 +1,121 @@
+"use client";
+
+import { Page, PageHeader } from "@/components/layout/PageHeader";
+import * as React from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getAdminUserCounts, listRecentSignups, type AdminUserCounts } from "@/lib/firestore/users";
+import { computeSignupsPerDay, type SignupsPerDay } from "@/lib/adminAnalytics";
+import type { UserProfile } from "@/types";
+// AdminUserCounts has the same shape as ActiveUserCounts.
+import { Users, UserCheck, UserX, ShieldCheck, TrendingUp } from "lucide-react";
+
+export default function AdminDashboardPage() {
+  const [users, setUsers] = React.useState<UserProfile[]>([]);
+  const [counts, setCounts] = React.useState<AdminUserCounts | null>(null);
+  const [loading, setLoading] = React.useState(true);
+
+  // P2: totals come from aggregate COUNT queries and the chart from last-30-days signups only (both cached 10 min),
+  // instead of reading every user document.
+  React.useEffect(() => {
+    Promise.all([getAdminUserCounts(), listRecentSignups(30)])
+      .then(([totals, recent]) => { setCounts(totals); setUsers(recent); })
+      .catch(() => { setCounts(null); setUsers([]); })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const signups: SignupsPerDay[] = loading ? [] : computeSignupsPerDay(users, 30);
+
+  return (
+      <Page width="content">
+        <PageHeader title="Admin dashboard" info={<p>Platform-wide activity at a glance. For individual users, see <a href="/admin" className="text-accent underline">All users</a>.</p>} />
+
+        {loading || !counts ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <StatCard icon={Users} label="Total users" value={counts.totalUsers} />
+              <StatCard icon={UserCheck} label="Active today" value={counts.activeToday} sub={`${counts.activeThisWeek} this week`} />
+              <StatCard icon={ShieldCheck} label="Admins" value={counts.adminCount} sub={`${counts.studentCount} students`} />
+              <StatCard icon={UserX} label="Disabled" value={counts.disabledCount} sub={counts.neverLoggedIn ? `${counts.neverLoggedIn} never logged in` : undefined} />
+            </div>
+
+            <Card>
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-accent" />
+                  <h2 className="font-display text-base font-semibold">Signups — last 30 days</h2>
+                </div>
+                <SignupsChart data={signups} />
+              </CardContent>
+            </Card>
+
+            <p className="text-xs text-muted-foreground">
+              Activity-based signup and login trends only — topic/category popularity and per-video engagement
+              require a heavier aggregation pass across every user&apos;s activity log and aren&apos;t included here yet.
+            </p>
+          </>
+        )}
+      </Page>
+  );
+}
+
+function StatCard({ icon: Icon, label, value, sub }: { icon: any; label: string; value: number; sub?: string }) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Icon className="h-4 w-4" />
+          <span className="text-xs uppercase tracking-wide">{label}</span>
+        </div>
+        <p className="mt-1 font-display text-2xl font-semibold">{value}</p>
+        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Dependency-free inline SVG bar chart — no chart library is set up in
+ *  this project yet, so this avoids requiring an `npm install` before the
+ *  dashboard even builds. Swap for Recharts later if richer charts
+ *  (tooltips, multiple series) are needed. */
+function SignupsChart({ data }: { data: SignupsPerDay[] }) {
+  if (data.length === 0) return <p className="text-sm text-muted-foreground">No signup data yet.</p>;
+
+  const max = Math.max(1, ...data.map((d) => d.count));
+  const width = 600;
+  const height = 120;
+  const barWidth = width / data.length;
+
+  return (
+    <div className="overflow-x-auto">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-32 w-full min-w-[500px]" preserveAspectRatio="none">
+        {data.map((d, i) => {
+          const barHeight = (d.count / max) * (height - 20);
+          return (
+            <g key={d.date}>
+              <rect
+                x={i * barWidth + 1}
+                y={height - barHeight - 16}
+                width={Math.max(1, barWidth - 2)}
+                height={barHeight}
+                className="fill-accent/70"
+                rx={1}
+              >
+                <title>{`${d.date}: ${d.count} signup${d.count === 1 ? "" : "s"}`}</title>
+              </rect>
+            </g>
+          );
+        })}
+        <line x1={0} y1={height - 16} x2={width} y2={height - 16} className="stroke-border" strokeWidth={1} />
+      </svg>
+      <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+        <span>{data[0]?.date}</span>
+        <span>{data[data.length - 1]?.date}</span>
+      </div>
+    </div>
+  );
+}

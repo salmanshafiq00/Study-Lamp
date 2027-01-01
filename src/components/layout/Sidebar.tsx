@@ -48,6 +48,11 @@ export function Sidebar({
   const { bottomNavHidden } = useAppChrome();
   const settingsActive = pathname === "/settings" || pathname.startsWith("/settings/");
   const [settingsOpen, setSettingsOpen] = React.useState(settingsActive);
+  const [prevSettingsActive, setPrevSettingsActive] = React.useState(settingsActive);
+  if (settingsActive !== prevSettingsActive) {
+    setPrevSettingsActive(settingsActive);
+    if (settingsActive) setSettingsOpen(true);
+  }
   const [adminOpen, setAdminOpen] = React.useState(true);
   // Width and section transitions are enabled after the first paint so route changes never animate.
   const [animate, setAnimate] = React.useState(false);

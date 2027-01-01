@@ -15,6 +15,7 @@ import { ConfirmProvider } from "@/components/ui/confirm-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ScrollbarHover } from "@/components/layout/ScrollbarHover";
 import { PersistentBottomNav } from "@/components/layout/PersistentBottomNav";
+import { RouteProgressBar } from "@/components/layout/RouteProgressBar";
 import { PwaManager } from "@/components/pwa/PwaManager";
 import { DraftSyncManager } from "@/components/notes/DraftSyncManager";
 import { OfflineNotesManager } from "@/components/notes/OfflineNotesManager";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ScrollbarHover />
         <PwaManager />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <RouteProgressBar />
           <TooltipProvider delayDuration={250} skipDelayDuration={120}>
             <ConfirmProvider>
               <AuthProvider>

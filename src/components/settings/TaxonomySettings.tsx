@@ -2,7 +2,6 @@
 
 import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
-import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -82,7 +81,6 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
   }
 
   return (
-    <AppShell>
       <Page width="form">
         <PageHeader title={isCategories ? "Categories" : "Tags"} guideId={mode} info={<>
               {isCategories ? (
@@ -184,6 +182,5 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
           </CardContent>
         </Card>
       </Page>
-    </AppShell>
   );
 }

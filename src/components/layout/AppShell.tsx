@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
 // The top header was replaced by the sidebar footer (SidebarFooter).
 import { QuickActions } from "./QuickActions";
 import { useScrollRestoration } from "./useScrollRestoration";
-import { RouteProgressBar } from "./RouteProgressBar";
 import { AppChromeProvider, useAppChrome } from "./AppChromeContext";
 import { BottomFab } from "./BottomNav";
 import {
@@ -57,12 +57,19 @@ export function AppShell({
   flush?: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = React.useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (mobileOpen) setMobileOpen(false);
+  }
+  const derivedFlush = flush || pathname === "/notes" || pathname.startsWith("/notes/");
   const openMenu = React.useCallback(() => setMobileOpen(true), []);
   return (
     <AppChromeProvider initialFocus={focusMode} onOpenMenu={openMenu}>
       <QuickActions>
         <CreateSheetProvider>
-          <AppShellInner mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} focusMode={focusMode} flush={flush}>
+          <AppShellInner mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} focusMode={focusMode} flush={derivedFlush}>
             {children}
           </AppShellInner>
         </CreateSheetProvider>
@@ -231,7 +238,6 @@ function AppShellInner({
     // sidebar and header included — out of view.
     <div className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-hidden print:block print:h-auto print:overflow-visible">
       <div className="contents print:hidden">
-        <RouteProgressBar />
         <React.Suspense fallback={null}>
           <Sidebar
             mobileOpen={mobileOpen}

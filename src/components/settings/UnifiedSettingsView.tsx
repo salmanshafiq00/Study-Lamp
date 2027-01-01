@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { AppShell } from "@/components/layout/AppShell";
 import { Page, PageHeader } from "@/components/layout/PageHeader";
-import { RequireAuth } from "@/components/auth/RequireAuth";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useAiLanguageContext } from "@/components/ai/AiLanguageProvider";
 import { useGeneralPrefs } from "@/components/settings/GeneralPrefsProvider";
@@ -172,20 +170,16 @@ function ViewerRow({ prefKey, title, previewKind, previewLabel }: {
 
 export function UnifiedSettingsView({ defaultGroupId = "appearance" }: { defaultGroupId?: string }) {
   return (
-    <RequireAuth>
-      <AppShell>
-        <React.Suspense
-          fallback={
-            <Page width="content">
-              <Skeleton className="h-9 w-48" />
-              <Skeleton className="h-64 w-full rounded-xl" />
-            </Page>
-          }
-        >
-          <UnifiedSettingsContent defaultGroupId={defaultGroupId} />
-        </React.Suspense>
-      </AppShell>
-    </RequireAuth>
+    <React.Suspense
+      fallback={
+        <Page width="content">
+          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+        </Page>
+      }
+    >
+      <UnifiedSettingsContent defaultGroupId={defaultGroupId} />
+    </React.Suspense>
   );
 }
 
