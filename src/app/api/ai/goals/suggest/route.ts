@@ -39,7 +39,7 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
     });
 
     return NextResponse.json({ suggestions }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (err: any) {
+  } catch (err: unknown) {
     return aiErrorResponse(err, { fallbackMessage: "Something went wrong suggesting goals.", logLabel: "Failed to generate goal suggestions" });
   }
 });

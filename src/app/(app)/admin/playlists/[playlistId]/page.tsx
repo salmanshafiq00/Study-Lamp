@@ -54,7 +54,17 @@ export default function AdminPlaylistEditorPage() {
     setLoading(false);
   }, [playlistId]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    let active = true;
+    void (async () => {
+      const [p, vids] = await Promise.all([getPlaylist(playlistId), listVideos(playlistId)]);
+      if (!active) return;
+      setPlaylist(p);
+      setVideos(vids);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, [playlistId]);
 
   async function handleReorder(newOrder: Video[]) {
     setVideos(newOrder);
@@ -113,21 +123,21 @@ export default function AdminPlaylistEditorPage() {
     load();
   }
 
-  React.useEffect(() => {
-    if (!newUrl.trim()) return;
+  function handleNewUrlChange(nextUrl: string) {
+    setNewUrl(nextUrl);
+    const ytId = extractYouTubeId(nextUrl);
+    if (ytId && !newThumb) setNewThumb(youtubeThumbnail(ytId));
+  }
 
-    const ytId = extractYouTubeId(newUrl);
-    if (ytId) {
-      if (!newThumb) setNewThumb(youtubeThumbnail(ytId));
-      return;
-    }
+  React.useEffect(() => {
+    const candidate = newUrl.trim();
+    if (!candidate || extractYouTubeId(candidate)) return;
 
     // Facebook has no client-side thumbnail derivation the way YouTube's
     // video-id-based thumbnail URL works — it needs the Graph API oEmbed
     // call (see video-metadata.ts / facebookGraph.ts), so it's only
     // attempted here, behind the same auth token every other Facebook
     // metadata lookup in the app already requires.
-    const candidate = newUrl.trim();
     if (detectVideoProvider(candidate)?.platform !== "facebook") return;
 
     let isActive = true;
@@ -200,7 +210,7 @@ export default function AdminPlaylistEditorPage() {
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label>Video URL</Label>
-              <Input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="YouTube or Facebook video URL" />
+              <Input value={newUrl} onChange={(e) => handleNewUrlChange(e.target.value)} placeholder="YouTube or Facebook video URL" />
             </div>
             <div className="space-y-1.5">
               <Label>Title</Label>

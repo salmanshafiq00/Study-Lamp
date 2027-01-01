@@ -50,10 +50,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   });
 }
 
-function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
-}
+import { errorMessage } from "@/lib/errorMessage";
 
 type LoadState =
   | { kind: "loading" }

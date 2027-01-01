@@ -46,7 +46,7 @@ import { PlaylistVideoRow } from "@/components/video/PlaylistVideoRow";
 import { TagCategoryPicker } from "@/components/shared/TagCategoryPicker";
 import { isShareSyncError, syncShareChecked } from "@/lib/firestore/shares";
 import { summarizeShareBadge } from "@/lib/shareSummary";
-import { fetchVideoMetadata, type VideoMetadata } from "@/lib/video-metadata";
+import { clampVideoTitle, fetchVideoMetadata, type VideoMetadata, VIDEO_TITLE_MAX } from "@/lib/video-metadata";
 import {
   detectVideoProvider,
   extractExternalVideoId,
@@ -96,7 +96,8 @@ export default function PersonalPlaylistEditorPage() {
   const [playlist, setPlaylist] = React.useState<PersonalPlaylist | null>(null);
   const [videos, setVideos] = React.useState<PersonalVideo[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [addOpen, setAddOpen] = React.useState(false);  const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [addOpen, setAddOpen] = React.useState(() => searchParams.get("add") === "1");
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<PersonalVideo | null>(null);
   const [detailTitle, setDetailTitle] = React.useState("");
   const [detailDescription, setDetailDescription] = React.useState("");
@@ -127,10 +128,14 @@ export default function PersonalPlaylistEditorPage() {
   const [newDescription, setNewDescription] = React.useState("");
   const [newCategoryId, setNewCategoryId] = React.useState<string | null>(null);
   const [newTagIds, setNewTagIds] = React.useState<string[]>([]);
-  const [urlStatus, setUrlStatus] = React.useState<"idle" | "checking" | "valid" | "invalid" | "manual">("idle");
-  const [metadataPreview, setMetadataPreview] = React.useState<VideoMetadata | null>(null);
+  const [urlLookup, setUrlLookup] = React.useState<{
+    url: string;
+    status: "valid" | "manual";
+    preview: VideoMetadata | null;
+    error: string | null;
+  } | null>(null);
   const [saveLoading, setSaveLoading] = React.useState(false);
-  const [urlError, setUrlError] = React.useState<string | null>(null);
+  const [saveUrlError, setSaveUrlError] = React.useState<string | null>(null);
 
   const catchSyncFailure = React.useCallback((error: unknown): boolean => {
     if (!isShareSyncError(error)) return false;
@@ -152,6 +157,14 @@ export default function PersonalPlaylistEditorPage() {
     }
   }
 
+  const fetchPlaylistData = React.useCallback(async (targetOwnerId: string, targetPlaylistId: string) => {
+    return Promise.all([
+      getPersonalPlaylist(targetOwnerId, targetPlaylistId),
+      listPersonalVideos(targetOwnerId, targetPlaylistId),
+      listPersonalPlaylists(targetOwnerId),
+    ]);
+  }, []);
+
   const load = React.useCallback(async () => {
     if (!mounted) return;
     if (!ownerId || !playlistId) {
@@ -159,18 +172,26 @@ export default function PersonalPlaylistEditorPage() {
       return;
     }
     setLoading(true);
-    const [p, vids, allPlaylists] = await Promise.all([
-      getPersonalPlaylist(ownerId, playlistId),
-      listPersonalVideos(ownerId, playlistId),
-      listPersonalPlaylists(ownerId),
-    ]);
+    const [p, vids, allPlaylists] = await fetchPlaylistData(ownerId, playlistId);
     setPlaylist(p);
     setVideos(vids);
     setPersonalPlaylists(allPlaylists);
     setLoading(false);
-  }, [mounted, ownerId, playlistId]);
+  }, [mounted, ownerId, playlistId, fetchPlaylistData]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    if (!mounted || !ownerId || !playlistId) return;
+    let active = true;
+    void (async () => {
+      const [p, vids, allPlaylists] = await fetchPlaylistData(ownerId, playlistId);
+      if (!active) return;
+      setPlaylist(p);
+      setVideos(vids);
+      setPersonalPlaylists(allPlaylists);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, [mounted, ownerId, playlistId, fetchPlaylistData]);
 
   // Server-side writes (e.g. Drive import) are caught by syncing the shared
   // copy once when the owner next opens the playlist. Waiting for the share
@@ -210,23 +231,18 @@ export default function PersonalPlaylistEditorPage() {
     return () => { cancelled = true; };
   }, [loading, playlist, videos, user, ownerId]);
 
-  // Deep link from the Dashboard's "Add Video" button (?add=1) — opens the
-  // Add Video dialog immediately instead of landing on a page with no
-  // obvious next step.
-  React.useEffect(() => {
-    if (searchParams.get("add") === "1") setAddOpen(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  React.useEffect(() => {
-    if (!playlist) return;
-    setDetailTitle(playlist.title);
-    setDetailDescription(playlist.description || "");
-    setDetailCategoryId(playlist.categoryId || null);
-    setDetailTagIds(playlist.tagIds || []);
-    setSortMode(playlist.sortMode || "custom");
-    setSortKeywords(playlist.sortKeywords || []);
-  }, [playlist]);
+  const [prevPlaylist, setPrevPlaylist] = React.useState(playlist);
+  if (prevPlaylist !== playlist) {
+    setPrevPlaylist(playlist);
+    if (playlist) {
+      setDetailTitle(playlist.title);
+      setDetailDescription(playlist.description || "");
+      setDetailCategoryId(playlist.categoryId || null);
+      setDetailTagIds(playlist.tagIds || []);
+      setSortMode(playlist.sortMode || "custom");
+      setSortKeywords(playlist.sortKeywords || []);
+    }
+  }
 
   const sortedVideos = React.useMemo(() => {
     const source = [...videos];
@@ -312,28 +328,31 @@ export default function PersonalPlaylistEditorPage() {
   const allVisibleSelected = filteredVideos.length > 0 && filteredVideos.every((video) => selectedIds.includes(video.id));
   const allSelectedWatched = selectedVideos.length > 0 && selectedVideos.every((video) => video.status === "completed");
 
+  const candidateUrl = newUrl.trim();
+  const candidateProvider = candidateUrl ? detectVideoProvider(candidateUrl) : null;
+  const candidateValid = Boolean(candidateUrl && candidateProvider && validateVideoUrl(candidateUrl));
+
+  let urlStatus: "idle" | "checking" | "valid" | "invalid" | "manual" = "idle";
+  let metadataPreview: VideoMetadata | null = null;
+  let lookupError: string | null = null;
+  if (candidateUrl) {
+    if (!candidateValid) {
+      urlStatus = "invalid";
+      lookupError = "That URL could not be validated as a supported video link.";
+    } else if (urlLookup?.url === candidateUrl) {
+      urlStatus = urlLookup.status;
+      metadataPreview = urlLookup.preview;
+      lookupError = urlLookup.error;
+    } else {
+      urlStatus = "checking";
+    }
+  }
+  const urlError = saveUrlError ?? lookupError;
+
   React.useEffect(() => {
+    if (!candidateValid) return;
     let isActive = true;
-
-    if (!newUrl.trim()) {
-      setMetadataPreview(null);
-      setUrlStatus("idle");
-      setUrlError(null);
-      return;
-    }
-
-    const candidate = newUrl.trim();
-    const provider = detectVideoProvider(candidate);
-
-    if (!provider || !validateVideoUrl(candidate)) {
-      setUrlStatus("invalid");
-      setUrlError("That URL could not be validated as a supported video link.");
-      setMetadataPreview(null);
-      return;
-    }
-
-    setUrlStatus("checking");
-    setUrlError(null);
+    const candidate = candidateUrl;
 
     // Only Facebook's metadata lookup needs an auth token (it goes through
     // /api/facebook-video, a Graph API call that must run server-side —
@@ -346,8 +365,7 @@ export default function PersonalPlaylistEditorPage() {
       .then((meta) => {
         if (!isActive) return;
         if (meta) {
-          setMetadataPreview(meta);
-          setUrlStatus("valid");
+          setUrlLookup({ url: candidate, status: "valid", preview: meta, error: null });
           setNewTitle((current) => current || meta.title);
           setNewThumb((current) => current || (meta.thumbnailUrl || ""));
           setNewDescription((current) => current || (meta.description || ""));
@@ -365,22 +383,32 @@ export default function PersonalPlaylistEditorPage() {
               ).then((data) => {
                 const seconds = data?.durations?.[ytId];
                 if (isActive && typeof seconds === "number") {
-                  setMetadataPreview((current) => (current ? { ...current, durationSeconds: seconds } : current));
+                  setUrlLookup((current) => (
+                    current && current.url === candidate && current.preview
+                      ? { ...current, preview: { ...current.preview, durationSeconds: seconds } }
+                      : current
+                  ));
                 }
               }).catch(() => {});
             }
           }
         } else {
-          setMetadataPreview(null);
-          setUrlStatus("manual");
-          setUrlError("Metadata could not be fetched automatically, but you can still save this URL manually.");
+          setUrlLookup({
+            url: candidate,
+            status: "manual",
+            preview: null,
+            error: "Metadata could not be fetched automatically, but you can still save this URL manually.",
+          });
         }
       })
       .catch(() => {
         if (!isActive) return;
-        setMetadataPreview(null);
-        setUrlStatus("manual");
-        setUrlError("Metadata could not be fetched automatically, but you can still save this URL manually.");
+        setUrlLookup({
+          url: candidate,
+          status: "manual",
+          preview: null,
+          error: "Metadata could not be fetched automatically, but you can still save this URL manually.",
+        });
       });
 
     return () => { isActive = false; };
@@ -389,7 +417,7 @@ export default function PersonalPlaylistEditorPage() {
     // re-run the whole metadata fetch on token refresh, not just when the
     // URL changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newUrl]);
+  }, [candidateUrl, candidateValid]);
 
   async function handleReorder(newOrder: PersonalVideo[]) {
     if (sortMode !== "custom") return;
@@ -514,22 +542,22 @@ export default function PersonalPlaylistEditorPage() {
   async function handleAddVideo() {
     const candidate = newUrl.trim();
     if (!candidate) {
-      setUrlError("Paste a video URL first.");
+      setSaveUrlError("Paste a video URL first.");
       return;
     }
 
     if (!validateVideoUrl(candidate)) {
-      setUrlError("That URL is not valid for a supported video platform.");
+      setSaveUrlError("That URL is not valid for a supported video platform.");
       return;
     }
 
     const duplicate = await findDuplicatePersonalVideoUrl(ownerId, playlistId, candidate);
     if (duplicate) {
-      setUrlError("This video is already in this playlist.");
+      setSaveUrlError("This video is already in this playlist.");
       return;
     }
 
-    const title = newTitle.trim() || metadataPreview?.title || "Untitled video";
+    const title = clampVideoTitle(newTitle.trim() || metadataPreview?.title);
     const normalized = normalizeVideoUrl(candidate) ?? { canonicalUrl: candidate, originalWatchUrl: candidate, externalVideoId: extractExternalVideoId(candidate), embedUrl: null, platform: detectVideoProvider(candidate)?.platform || "generic" };
     // Short Facebook share links (fb.watch, /share/v/) normalize client-side
     // to the raw pasted URL, since resolving them needs a server round trip
@@ -558,12 +586,12 @@ export default function PersonalPlaylistEditorPage() {
       } catch (error) {
         if (!catchSyncFailure(error)) throw error;
       }
-      setNewUrl(""); setNewTitle(""); setNewThumb(""); setNewDescription(""); setNewCategoryId(null); setNewTagIds([]); setMetadataPreview(null); setUrlStatus("idle"); setUrlError(null); setAddOpen(false);
+      setNewUrl(""); setNewTitle(""); setNewThumb(""); setNewDescription(""); setNewCategoryId(null); setNewTagIds([]); setUrlLookup(null); setSaveUrlError(null); setAddOpen(false);
       toast.success("Video added");
       load();
     } catch (error: unknown) {
       const message = error instanceof Error && error.message ? error.message : "Unable to save this video.";
-      setUrlError(message);
+      setSaveUrlError(message);
       toast.error(message);
     } finally {
       setSaveLoading(false);
@@ -576,7 +604,7 @@ export default function PersonalPlaylistEditorPage() {
     try {
       try {
         await updatePersonalVideoMeta(ownerId, playlistId, editing.id, {
-          title: editing.title, videoUrl: editing.videoUrl, thumbnailUrl: editing.thumbnailUrl,
+          title: clampVideoTitle(editing.title), videoUrl: editing.videoUrl, thumbnailUrl: editing.thumbnailUrl,
           categoryId: editing.categoryId || null, tagIds: editing.tagIds || [],
         });
       } catch (error) {
@@ -813,20 +841,22 @@ export default function PersonalPlaylistEditorPage() {
   }
 
   // Deep links from the Playlists page card menu: ?edit=1 opens the details dialog, ?share=1 the share dialog.
-  const deepLinkHandled = React.useRef(false);
+  const [modalDeepLinkDone, setModalDeepLinkDone] = React.useState(false);
+  const wantsEdit = searchParams.get("edit") === "1";
+  const wantsShare = searchParams.get("share") === "1";
+  if (!loading && playlist && !modalDeepLinkDone && (wantsEdit || wantsShare)) {
+    setModalDeepLinkDone(true);
+    if (wantsEdit) setDetailsOpen(true);
+    if (wantsShare) setShareOpen(true);
+  }
   React.useEffect(() => {
-    if (loading || !playlist || deepLinkHandled.current) return;
-    const wantsEdit = searchParams.get("edit") === "1";
-    const wantsShare = searchParams.get("share") === "1";
+    if (loading || !playlist) return;
     if (!wantsEdit && !wantsShare) return;
-    deepLinkHandled.current = true;
     const url = new URL(window.location.href);
     url.searchParams.delete("edit");
     url.searchParams.delete("share");
     window.history.replaceState(null, "", url.pathname + url.search);
-    if (wantsEdit) setDetailsOpen(true);
-    if (wantsShare) setShareOpen(true);
-  }, [loading, playlist, searchParams]);
+  }, [loading, playlist, wantsEdit, wantsShare]);
 
   const backHref = "/playlists";
 
@@ -1170,9 +1200,10 @@ export default function PersonalPlaylistEditorPage() {
           setNewTitle("");
           setNewThumb("");
           setNewDescription("");
-          setMetadataPreview(null);
-          setUrlStatus("idle");
-          setUrlError(null);
+          setNewCategoryId(null);
+          setNewTagIds([]);
+          setUrlLookup(null);
+          setSaveUrlError(null);
           setSaveLoading(false);
         }
       }}>
@@ -1181,7 +1212,7 @@ export default function PersonalPlaylistEditorPage() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>Video URL</Label>
-              <Input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
+              <Input value={newUrl} onChange={(e) => { setNewUrl(e.target.value); setSaveUrlError(null); }} placeholder="https://www.youtube.com/watch?v=..." />
               {urlStatus === "checking" && <p className="text-xs text-muted-foreground">Checking this video…</p>}
               {urlStatus === "valid" && metadataPreview && <p className="text-xs text-emerald-600">Metadata detected successfully.</p>}
               {urlStatus === "manual" && <p className="text-xs text-amber-600">Metadata unavailable; you can still save manually.</p>}
@@ -1209,7 +1240,7 @@ export default function PersonalPlaylistEditorPage() {
 
             <div className="space-y-1.5">
               <Label>Title</Label>
-              <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Video title" />
+              <Input maxLength={VIDEO_TITLE_MAX} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Video title" />
             </div>
 
             <div className="space-y-1.5">
@@ -1228,7 +1259,23 @@ export default function PersonalPlaylistEditorPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setNewUrl("");
+                setNewTitle("");
+                setNewThumb("");
+                setNewDescription("");
+                setNewCategoryId(null);
+                setNewTagIds([]);
+                setUrlLookup(null);
+                setSaveUrlError(null);
+                setSaveLoading(false);
+                setAddOpen(false);
+              }}
+            >
+              Cancel
+            </Button>
             <Button onClick={handleAddVideo} disabled={saveLoading || urlStatus === "checking" || !newUrl.trim()}>
               {saveLoading ? "Adding…" : "Add video"}
             </Button>
@@ -1269,7 +1316,7 @@ export default function PersonalPlaylistEditorPage() {
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label>Title</Label>
-                <Input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+                <Input maxLength={VIDEO_TITLE_MAX} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
               </div>
               <div className="space-y-1.5">
                 <Label>Video URL</Label>

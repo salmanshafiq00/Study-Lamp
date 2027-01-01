@@ -83,10 +83,33 @@ export function PdfReader({
   const [activeSourceUrl, setActiveSourceUrl] = React.useState(sourceUrl);
   const [reloadNonce, setReloadNonce] = React.useState(0);
   const [reloading, setReloading] = React.useState(false);
+  const [prevInitialError, setPrevInitialError] = React.useState(initialError);
+  if (prevInitialError !== initialError) {
+    setPrevInitialError(initialError);
+    setReaderError(initialError ?? null);
+  }
+  const [prevSourceUrl, setPrevSourceUrl] = React.useState(sourceUrl);
+  if (prevSourceUrl !== sourceUrl) {
+    setPrevSourceUrl(sourceUrl);
+    setActiveSourceUrl(sourceUrl);
+    if (sourceUrl) setReaderError(null);
+  }
+
   const [documentReady, setDocumentReady] = React.useState(false);
   const [download, setDownload] = React.useState<{ loaded: number; total: number | null } | null>(null);
   const [downloaded, setDownloaded] = React.useState(false);
-  const [slowLoad, setSlowLoad] = React.useState(false);
+  const downloadKey = activeSourceUrl ? `${activeSourceUrl}#${reloadNonce}` : "";
+  const [prevDownloadKey, setPrevDownloadKey] = React.useState(downloadKey);
+  if (prevDownloadKey !== downloadKey) {
+    setPrevDownloadKey(downloadKey);
+    if (activeSourceUrl) {
+      setDocumentReady(false);
+      setDownloaded(false);
+      setDownload({ loaded: 0, total: null });
+    }
+  }
+  const [slowLoadForKey, setSlowLoadForKey] = React.useState<string | null>(null);
+  const slowLoad = Boolean(downloadKey && !documentReady && !readerError && slowLoadForKey === downloadKey);
   const [currentPage, setCurrentPage] = React.useState(Math.max(1, initialPage));
   const latestRefresh = React.useRef(refreshSourceUrl);
   const latestProgress = React.useRef(onProgress);
@@ -133,14 +156,16 @@ export function PdfReader({
     tabBar: "never" as const,
   }), []);
 
-  latestRefresh.current = refreshSourceUrl;
-  latestProgress.current = onProgress;
-  latestAnnotationChange.current = onAnnotationsChange;
-  latestSavedAnnotations.current = savedAnnotations;
-  latestExplainPage.current = onExplainPage;
-  latestTitle.current = documentTitle;
   const latestBytes = React.useRef(onBytes);
-  latestBytes.current = onBytes;
+  React.useEffect(() => {
+    latestRefresh.current = refreshSourceUrl;
+    latestProgress.current = onProgress;
+    latestAnnotationChange.current = onAnnotationsChange;
+    latestSavedAnnotations.current = savedAnnotations;
+    latestExplainPage.current = onExplainPage;
+    latestTitle.current = documentTitle;
+    latestBytes.current = onBytes;
+  });
 
   React.useEffect(() => {
     const page = Math.max(1, initialPage);
@@ -154,15 +179,6 @@ export function PdfReader({
     restoringInitialPosition.current = true;
   }, [initialPage, initialZoom]);
 
-  React.useEffect(() => {
-    setReaderError(initialError ?? null);
-  }, [initialError]);
-
-  React.useEffect(() => {
-    setActiveSourceUrl(sourceUrl);
-    if (sourceUrl) setReaderError(null);
-  }, [sourceUrl]);
-
   function detachViewer() {
     eventUnsubscribers.current.forEach((unsubscribe) => unsubscribe());
     eventUnsubscribers.current = [];
@@ -173,13 +189,11 @@ export function PdfReader({
   React.useEffect(() => () => {
     detachViewer();
     if (annotationExportTimer.current) clearTimeout(annotationExportTimer.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // While the error panel is shown the viewer is unmounted, so its registry is gone.
   React.useEffect(() => {
     if (readerError) detachViewer();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readerError]);
 
   // The engine file is fetched by a worker that swallows its own failures, so check it here and say so out loud.
@@ -201,9 +215,6 @@ export function PdfReader({
     let cancelled = false;
     const controller = new AbortController();
     bytesRef.current = null;
-    setDocumentReady(false);
-    setDownloaded(false);
-    setDownload({ loaded: 0, total: null });
     let lastUiUpdate = 0;
 
     void (async () => {
@@ -251,17 +262,14 @@ export function PdfReader({
       cancelled = true;
       controller.abort();
     };
-    // openBytes only reads refs, so it is safe to leave out.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSourceUrl, reloadNonce]);
 
   // Never leave the person staring at a loading state with no explanation.
   React.useEffect(() => {
-    setSlowLoad(false);
-    if (documentReady || readerError) return;
-    const timer = setTimeout(() => setSlowLoad(true), SLOW_LOAD_MS);
+    if (!downloadKey || documentReady || readerError) return;
+    const timer = setTimeout(() => setSlowLoadForKey(downloadKey), SLOW_LOAD_MS);
     return () => clearTimeout(timer);
-  }, [documentReady, readerError, activeSourceUrl, reloadNonce]);
+  }, [downloadKey, documentReady, readerError]);
 
   React.useEffect(() => {
     if (!requestedPage || !documentReady || !registry.current) return;

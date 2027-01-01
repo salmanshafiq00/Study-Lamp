@@ -53,49 +53,53 @@ export default function LibraryPage() {
   const [tagId, setTagId] = React.useState("all");
   const [sources, setSources] = React.useState<Record<DiscoverySource, boolean>>({ personal: true, shared: true });
 
+  const urlCategory = searchParams.get("category");
+  const [prevUrlCategory, setPrevUrlCategory] = React.useState(urlCategory);
+  if (prevUrlCategory !== urlCategory) {
+    setPrevUrlCategory(urlCategory);
+    if (urlCategory) setCategoryId(urlCategory);
+  }
+
   React.useEffect(() => {
-    const category = searchParams.get("category");
-    if (category) setCategoryId(category);
-  }, [searchParams]);
-
-  const load = React.useCallback(async () => {
     if (!user) return;
-    setLoading(true);
-    try {
-      const sharedPromise: Promise<SharedWithMe[]> = user.emailVerified && user.email
-        ? listSharedWithMe(user.email).catch(() => [] as SharedWithMe[])
-        : Promise.resolve([] as SharedWithMe[]);
-      const [personalVideos, sharedWithMe, _states, nextCategories, nextTags] = await Promise.all([
-        listAllPersonalVideos(user.uid),
-        sharedPromise,
-        getAllUserVideoStates(user.uid),
-        listCategories(user.uid).catch(() => [] as Category[]),
-        listTags().catch(() => [] as Tag[]),
-      ]);
-      const personal = personalVideos.map(personalVideoToVideoWithState);
-      const shared: VideoWithState[] = [];
-      sharedWithMe.filter((item) => item.recipient.status === "accepted").forEach(({ share }) => {
-        if (share.entityType === "video" && share.videoUrl) shared.push(sharedVideoFromRecord(share));
-        else (share.videos || []).forEach((video) => shared.push(sharedVideoFromRecord(share, video)));
-      });
+    let active = true;
+    void (async () => {
+      try {
+        const sharedPromise: Promise<SharedWithMe[]> = user.emailVerified && user.email
+          ? listSharedWithMe(user.email).catch(() => [] as SharedWithMe[])
+          : Promise.resolve([] as SharedWithMe[]);
+        const [personalVideos, sharedWithMe, _states, nextCategories, nextTags] = await Promise.all([
+          listAllPersonalVideos(user.uid),
+          sharedPromise,
+          getAllUserVideoStates(user.uid),
+          listCategories(user.uid).catch(() => [] as Category[]),
+          listTags().catch(() => [] as Tag[]),
+        ]);
+        if (!active) return;
+        const personal = personalVideos.map(personalVideoToVideoWithState);
+        const shared: VideoWithState[] = [];
+        sharedWithMe.filter((item) => item.recipient.status === "accepted").forEach(({ share }) => {
+          if (share.entityType === "video" && share.videoUrl) shared.push(sharedVideoFromRecord(share));
+          else (share.videos || []).forEach((video) => shared.push(sharedVideoFromRecord(share, video)));
+        });
 
-      const priority: Record<DiscoverySource, number> = { personal: 2, shared: 1 };
-      const deduped = new Map<string, VideoWithState>();
-      [...shared, ...personal].forEach((video) => {
-        const key = video.videoUrl.trim().toLowerCase();
-        const current = deduped.get(key);
-        if (!current || priority[video.source || "shared"] > priority[current.source || "shared"]) deduped.set(key, video);
-      });
-      setVideos(Array.from(deduped.values()));
-      setCategoryList(nextCategories);
-      setTagList(nextTags);
-      setFromCache(getConnectivityState() !== "online");
-    } finally {
-      setLoading(false);
-    }
+        const priority: Record<DiscoverySource, number> = { personal: 2, shared: 1 };
+        const deduped = new Map<string, VideoWithState>();
+        [...shared, ...personal].forEach((video) => {
+          const key = video.videoUrl.trim().toLowerCase();
+          const current = deduped.get(key);
+          if (!current || priority[video.source || "shared"] > priority[current.source || "shared"]) deduped.set(key, video);
+        });
+        setVideos(Array.from(deduped.values()));
+        setCategoryList(nextCategories);
+        setTagList(nextTags);
+        setFromCache(getConnectivityState() !== "online");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, [user]);
-
-  React.useEffect(() => { load(); }, [load]);
 
   // Facebook thumbnail URLs are signed and expire. Refresh the ones that have
   // (or are about to) so tiles don't go blank — see lib/thumbnailHealing.ts.

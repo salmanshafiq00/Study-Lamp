@@ -1,3 +1,4 @@
+import { isAbortError } from "@/lib/errorMessage";
 import { AiServiceError } from "../errors";
 import type { AiConnectionCredentials, AiGenerateOptions } from "../types";
 import { resolveAiGenerateOptions } from "../generateOptions";
@@ -192,8 +193,8 @@ export async function generateWithGemini(
           body: JSON.stringify(buildGeminiRequestBody(credentials, prompt, options, includeThinkingConfig)),
         })
       );
-    } catch (err: any) {
-      if (err?.name === "AbortError") {
+    } catch (err: unknown) {
+      if (isAbortError(err)) {
         throw new AiServiceError("timeout", "Timed out waiting for Gemini.");
       }
       throw new AiServiceError("network", "Could not reach Gemini.");
@@ -296,8 +297,8 @@ export async function validateGeminiConnection(
       return { ok: false, message: "Gemini rejected this API key." };
     }
     return { ok: false, message: `Gemini returned an unexpected error (status ${res.status}).` };
-  } catch (err: any) {
-    if (err?.name === "AbortError") {
+  } catch (err: unknown) {
+    if (isAbortError(err)) {
       return { ok: false, message: "Timed out reaching Gemini." };
     }
     return { ok: false, message: "Could not reach Gemini." };

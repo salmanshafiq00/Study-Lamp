@@ -23,6 +23,7 @@ import { auth, db } from "@/lib/firebase";
 import { ensureUserHasDefaultCategories } from "@/lib/firestore/categoriesTags";
 import { hasCompletedOnboarding, normalizeUserInterests } from "@/lib/userInterests";
 import { shouldBlockUnverified } from "@/lib/emailVerification";
+import { errorCode } from "@/lib/errorMessage";
 import { clearLocalBlobs } from "@/lib/blobClientBrowser";
 import { clearNoteKey } from "@/lib/notes/keyCache";
 import { flushActiveEditors } from "@/lib/notes/drafts";
@@ -95,8 +96,9 @@ export class EmailNotVerifiedError extends Error {
 async function sendVerificationEmail(user: User): Promise<void> {
   try {
     await sendEmailVerification(user, { url: `${window.location.origin}/login?verified=1` });
-  } catch (error: any) {
-    if (error?.code === "auth/unauthorized-continue-uri" || error?.code === "auth/invalid-continue-uri") {
+  } catch (error: unknown) {
+    const code = errorCode(error);
+    if (code === "auth/unauthorized-continue-uri" || code === "auth/invalid-continue-uri") {
       await sendEmailVerification(user);
       return;
     }

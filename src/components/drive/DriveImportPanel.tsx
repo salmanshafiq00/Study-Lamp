@@ -12,6 +12,7 @@ import {
   startDriveUploadSession, uploadFileToDrive, type DriveImportTarget,
 } from "@/lib/driveClient";
 import { runDriveFileImport } from "@/lib/driveImportFlow";
+import { errorMessage } from "@/lib/errorMessage";
 import type { DriveConnectionSummary } from "@/types";
 import { toast } from "sonner";
 import { UploadCloud } from "lucide-react";
@@ -120,8 +121,8 @@ export function DriveImportPanel({
         }
       }
       onImported();
-    } catch (error: any) {
-      toast.error(error?.message || "Import from Drive failed.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Import from Drive failed."));
     } finally {
       setBusy(false);
     }
@@ -135,8 +136,8 @@ export function DriveImportPanel({
       const idToken = await user.getIdToken();
       await importFilesInOneRequest(idToken, picked.filter((file) => !file.isFolder).map((file) => file.id), { type: "new_playlist", title: folderName });
       onImported();
-    } catch (error: any) {
-      toast.error(error?.message || "Import from Drive failed.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Import from Drive failed."));
     } finally {
       setBusy(false);
     }
@@ -153,8 +154,8 @@ export function DriveImportPanel({
       await importDriveFile(idToken, { connectionId, fileId: uploaded.id, playlistId });
       toast.success(`Uploaded and saved "${file.name}".`);
       onImported();
-    } catch (error: any) {
-      toast.error(error?.message || "Upload to Drive failed.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Upload to Drive failed."));
     } finally {
       setBusy(false);
       setUploadPct(null);

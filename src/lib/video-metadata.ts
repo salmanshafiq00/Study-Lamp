@@ -6,6 +6,45 @@ import {
 } from "@/lib/video-platforms";
 import type { VideoPlatform } from "@/types";
 
+/** Matches `optionalString(data, 'title', 500)` in `firestore.rules`. */
+export const VIDEO_TITLE_MAX = 500;
+
+function sliceCodePoints(text: string, maxUnits: number): string {
+  if (text.length <= maxUnits) return text;
+  let out = "";
+  for (const ch of text) {
+    if (out.length + ch.length > maxUnits) break;
+    out += ch;
+  }
+  return out;
+}
+
+/**
+ * Clamps a video title to `VIDEO_TITLE_MAX` UTF-16 code units so social posts
+ * whose caption doubles as a page title never trip Firestore's 500-char rule.
+ * Preserves a trailing `" | Author"` suffix when shortening.
+ */
+export function clampVideoTitle(rawTitle: string | null | undefined, fallback = "Untitled video"): string {
+  const trimmed = (rawTitle ?? "").trim();
+  if (!trimmed) return fallback;
+  if (trimmed.length <= VIDEO_TITLE_MAX) return trimmed;
+
+  const normalized = trimmed.replace(/\s+/g, " ");
+  if (normalized.length <= VIDEO_TITLE_MAX) return normalized;
+
+  const sep = normalized.lastIndexOf(" | ");
+  if (sep > 0) {
+    const suffix = normalized.slice(sep);
+    if (suffix.length <= 120) {
+      const budget = VIDEO_TITLE_MAX - suffix.length - 1;
+      if (budget >= 40) {
+        return `${sliceCodePoints(normalized, budget).trimEnd()}…${suffix}`;
+      }
+    }
+  }
+  return `${sliceCodePoints(normalized, VIDEO_TITLE_MAX - 1).trimEnd()}…`;
+}
+
 export interface VideoMetadata {
   title: string;
   description: string | null;
@@ -68,7 +107,7 @@ export async function fetchVideoMetadata(rawUrl: string, options: FetchVideoMeta
       if (!oEmbed) return null;
 
       return {
-        title: oEmbed.title || "Untitled video",
+        title: clampVideoTitle(oEmbed.title),
         description: oEmbed.description ?? null,
         creator: oEmbed.author_name ?? null,
         thumbnailUrl: oEmbed.thumbnail_url ?? null,
@@ -89,7 +128,7 @@ export async function fetchVideoMetadata(rawUrl: string, options: FetchVideoMeta
       if (!oEmbed) return null;
 
       return {
-        title: oEmbed.title || "Untitled video",
+        title: clampVideoTitle(oEmbed.title),
         description: oEmbed.description ?? null,
         creator: oEmbed.author_name ?? null,
         thumbnailUrl: oEmbed.thumbnail_url ?? null,
@@ -121,7 +160,7 @@ export async function fetchVideoMetadata(rawUrl: string, options: FetchVideoMeta
       if (!data?.metadata) return null;
 
       return {
-        title: data.metadata.title || "Untitled video",
+        title: clampVideoTitle(data.metadata.title),
         description: null,
         creator: data.metadata.authorName ?? null,
         thumbnailUrl: data.metadata.thumbnailUrl ?? null,
@@ -160,7 +199,7 @@ export function fallbackTitleFromVideoUrl(rawUrl: string): string {
 export function summarizeVideoMetadata(rawUrl: string, metadata: VideoMetadata | null) {
   const videoId = extractExternalVideoId(rawUrl);
   return {
-    title: metadata?.title || "Untitled video",
+    title: clampVideoTitle(metadata?.title),
     thumbnailUrl: metadata?.thumbnailUrl || null,
     platform: detectVideoProvider(rawUrl)?.platform || "generic",
     externalVideoId: videoId,

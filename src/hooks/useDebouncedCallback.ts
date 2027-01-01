@@ -5,7 +5,9 @@ import * as React from "react";
  *  Firestore write on every keystroke. */
 export function useDebouncedCallback<T extends (...args: any[]) => void>(fn: T, delayMs = 800) {
   const fnRef = React.useRef(fn);
-  fnRef.current = fn;
+  React.useEffect(() => {
+    fnRef.current = fn;
+  }, [fn]);
   const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   return React.useCallback(

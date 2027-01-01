@@ -55,6 +55,26 @@ import { PlanSuggestions } from "@/components/plan/PlanSuggestions";
 // video's notes, even though both are keyed by videoId under the same user.
 const noteKey = (videoId: string) => `p_${videoId}`;
 
+const VIDEO_PLAYLIST_VISIBLE_KEY = "videoPlaylistVisible";
+const VIDEO_PLAYLIST_VISIBLE_EVENT = "sl:video-playlist-visible";
+
+function subscribePlaylistVisible(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(VIDEO_PLAYLIST_VISIBLE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(VIDEO_PLAYLIST_VISIBLE_EVENT, onChange);
+  };
+}
+
+function readPlaylistVisible(): boolean {
+  try {
+    return window.localStorage.getItem(VIDEO_PLAYLIST_VISIBLE_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
 export default function PersonalVideoPage() {
   const params = useParams<{ playlistId: string; videoId: string }>();
   const { mounted, primaryId, secondaryId } = useOfflineRouteParams();
@@ -94,28 +114,52 @@ export default function PersonalVideoPage() {
   // ?t=<seconds> from a Saved-page moment: seek there once and keep it out of resume progress.
   const startAtParam = React.useMemo(() => parseStartSeconds(searchParams.get("t")), [searchParams]);
   const [seekTarget, setSeekTarget] = React.useState<number | null>(startAtParam);
-  React.useEffect(() => { setSeekTarget(startAtParam); }, [videoId, startAtParam]);
-  const [playlistVisible, setPlaylistVisible] = React.useState(true);
+  const seekKey = `${videoId}:${startAtParam ?? ""}`;
+  const [prevSeekKey, setPrevSeekKey] = React.useState(seekKey);
+  if (prevSeekKey !== seekKey) {
+    setPrevSeekKey(seekKey);
+    setSeekTarget(startAtParam);
+  }
+  const [prevVideoId, setPrevVideoId] = React.useState(videoId);
+  if (prevVideoId !== videoId) {
+    setPrevVideoId(videoId);
+    setActiveTab((tab) => (tab === "playlist" ? tab : "summary"));
+    setTranscriptPrompt(null);
+  }
+  const storedPlaylistVisible = React.useSyncExternalStore(
+    subscribePlaylistVisible,
+    readPlaylistVisible,
+    () => true,
+  );
+  const [localPlaylistVisible, setLocalPlaylistVisible] = React.useState<boolean | null>(null);
+  const playlistVisible = localPlaylistVisible ?? storedPlaylistVisible;
+  const togglePlaylistVisible = React.useCallback(() => {
+    const next = !playlistVisible;
+    setLocalPlaylistVisible(next);
+    try {
+      window.localStorage.setItem(VIDEO_PLAYLIST_VISIBLE_KEY, String(next));
+      window.dispatchEvent(new Event(VIDEO_PLAYLIST_VISIBLE_EVENT));
+    } catch { /* ignore */ }
+  }, [playlistVisible]);
   const lastProgressSaveRef = React.useRef(0);
   const previousProgressRef = React.useRef(0);
   const transcriptInputRef = React.useRef<HTMLTextAreaElement>(null);
 
   React.useEffect(() => {
-    const saved = window.localStorage.getItem("videoPlaylistVisible");
-    if (saved !== null) setPlaylistVisible(saved === "true");
-  }, []);
-
-  React.useEffect(() => {
-    window.localStorage.setItem("videoPlaylistVisible", String(playlistVisible));
-  }, [playlistVisible]);
-
-  React.useEffect(() => {
     previousProgressRef.current = 0;
     lastProgressSaveRef.current = Date.now();
-    // Stay on the Playlist tab when the next video was picked from it.
-    setActiveTab((tab) => (tab === "playlist" ? tab : "summary"));
-    setTranscriptPrompt(null);
   }, [videoId]);
+
+  const fetchVideoBundle = React.useCallback(async (targetOwnerId: string, targetPlaylistId: string, targetVideoId: string) => {
+    return Promise.all([
+      getPersonalVideo(targetOwnerId, targetPlaylistId, targetVideoId),
+      listPersonalVideos(targetOwnerId, targetPlaylistId),
+      getNote(targetOwnerId, noteKey(targetVideoId)),
+      getSummary(targetOwnerId, noteKey(targetVideoId)),
+      getPersonalPlaylist(targetOwnerId, targetPlaylistId),
+      getTranscript(targetOwnerId, noteKey(targetVideoId)),
+    ]);
+  }, []);
 
   const load = React.useCallback(async () => {
     if (!mounted) return;
@@ -126,14 +170,7 @@ export default function PersonalVideoPage() {
     setLoading(true);
     let results;
     try {
-      results = await Promise.all([
-        getPersonalVideo(ownerId, playlistId, videoId),
-        listPersonalVideos(ownerId, playlistId),
-        getNote(ownerId, noteKey(videoId)),
-        getSummary(ownerId, noteKey(videoId)),
-        getPersonalPlaylist(ownerId, playlistId),
-        getTranscript(ownerId, noteKey(videoId)),
-      ]);
+      results = await fetchVideoBundle(ownerId, playlistId, videoId);
     } catch (error: unknown) {
       toast.error(error instanceof Error && error.message ? error.message : "Failed to load this video.");
       setLoading(false);
@@ -148,9 +185,31 @@ export default function PersonalVideoPage() {
     setAutoPlay(!!pl?.autoPlay);
     setTranscript(tr?.content || "");
     setLoading(false);
-  }, [mounted, ownerId, playlistId, videoId]);
+  }, [mounted, ownerId, playlistId, videoId, fetchVideoBundle]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    if (!mounted) return;
+    if (!ownerId || !playlistId || !videoId) return;
+    let active = true;
+    void (async () => {
+      try {
+        const [v, vids, n, sm, pl, tr] = await fetchVideoBundle(ownerId, playlistId, videoId);
+        if (!active) return;
+        setVideo(v);
+        setPlaylistVideos(vids);
+        setPlaylistTitle(pl?.title || "Current playlist");
+        setNote(n?.content || "");
+        setSummary(sm?.content || "");
+        setAutoPlay(!!pl?.autoPlay);
+        setTranscript(tr?.content || "");
+      } catch (error: unknown) {
+        if (active) toast.error(error instanceof Error && error.message ? error.message : "Failed to load this video.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [mounted, ownerId, playlistId, videoId, fetchVideoBundle]);
 
   async function handleSaveTranscript() {
     if (!ownerId) return;
@@ -508,7 +567,7 @@ export default function PersonalVideoPage() {
         playlist={playlist}
         playlistLabel={`${index + 1}/${playlistVideos.length}`}
         playlistVisible={playlistVisible}
-        onTogglePlaylist={() => setPlaylistVisible((value) => !value)}
+        onTogglePlaylist={togglePlaylistVisible}
         tabs={[
           {
             value: "summary",

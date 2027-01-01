@@ -3,11 +3,11 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { DEFAULT_GENERAL_PREFS, sanitizePartialPrefs, type GeneralPrefs } from "@/lib/generalPrefs";
+import { useConnectivity } from "@/hooks/useConnectivity";
+import { DEFAULT_GENERAL_PREFS, sanitizeGeneralPrefs, sanitizePartialPrefs, type GeneralPrefs } from "@/lib/generalPrefs";
 import {
-  getGeneralPrefsRemote, readCachedGeneralPrefs, updateGeneralPrefsRemote, writeCachedGeneralPrefs,
+  getGeneralPrefsRemote, updateGeneralPrefsRemote, writeCachedGeneralPrefs,
 } from "@/lib/generalPrefsClient";
-import { getConnectivityState } from "@/lib/offline/connectivity";
 
 export type PrefSaveState = "idle" | "saving" | "saved" | "error";
 
@@ -30,48 +30,80 @@ const GeneralPrefsContext = React.createContext<GeneralPrefsContextValue>({
   setPrefs: async () => undefined,
 });
 
+function subscribeGeneralPrefsStorage(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+function readCachedGeneralPrefsRaw(uid: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(`sl.generalPrefs.${uid}`);
+  } catch {
+    return null;
+  }
+}
+
 /** Loads users/{uid}.generalPrefs once per login (like AiLanguageProvider) and shares it with every page. */
 export function GeneralPrefsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const { isOnline } = useConnectivity();
   const uid = user?.uid;
-  const [prefs, setPrefsState] = React.useState<GeneralPrefs>(DEFAULT_GENERAL_PREFS);
-  const [ready, setReady] = React.useState(false);
-  const [saveState, setSaveState] = React.useState<PrefSaveState>("idle");
+  const rawCached = React.useSyncExternalStore(
+    subscribeGeneralPrefsStorage,
+    () => (uid ? readCachedGeneralPrefsRaw(uid) : null),
+    () => null,
+  );
+  const cachedPrefs = React.useMemo<GeneralPrefs | null>(() => {
+    if (!rawCached) return null;
+    try {
+      return sanitizeGeneralPrefs(JSON.parse(rawCached));
+    } catch {
+      return null;
+    }
+  }, [rawCached]);
+
+  const [stateByUid, setStateByUid] = React.useState<{
+    uid: string;
+    prefs?: GeneralPrefs;
+    ready: boolean;
+    saveState: PrefSaveState;
+  } | null>(null);
+
+  const currentForUid = uid && stateByUid?.uid === uid ? stateByUid : null;
+  const prefs = uid ? (currentForUid?.prefs ?? cachedPrefs ?? DEFAULT_GENERAL_PREFS) : DEFAULT_GENERAL_PREFS;
+  const ready = uid ? (currentForUid?.ready ?? !isOnline) : false;
+  const saveState: PrefSaveState = uid ? (currentForUid?.saveState ?? "idle") : "idle";
+
   const prefsRef = React.useRef(prefs);
-  prefsRef.current = prefs;
   const userRef = React.useRef(user);
-  userRef.current = user;
+  React.useEffect(() => {
+    prefsRef.current = prefs;
+    userRef.current = user;
+  }, [prefs, user]);
 
   React.useEffect(() => {
+    if (!user || !uid) return;
+    if (!isOnline || (typeof navigator !== "undefined" && !navigator.onLine)) return;
     let active = true;
-    setReady(false);
-    setSaveState("idle");
-    if (!user || !uid) {
-      setPrefsState(DEFAULT_GENERAL_PREFS);
-      return () => { active = false; };
-    }
-    const cached = readCachedGeneralPrefs(uid);
-    if (cached) setPrefsState(cached);
-    if (getConnectivityState() !== "online" || (typeof navigator !== "undefined" && !navigator.onLine)) {
-      setReady(true);
-      return () => { active = false; };
-    }
     void (async () => {
       try {
         const remote = await getGeneralPrefsRemote(await user.getIdToken());
         if (!active) return;
-        setPrefsState(remote);
         writeCachedGeneralPrefs(uid, remote);
+        setStateByUid({ uid, prefs: remote, ready: true, saveState: "idle" });
       } catch {
         // The cached or default values keep working; saving will retry the server.
-      } finally {
-        if (active) setReady(true);
+        if (active) {
+          setStateByUid((prev) => (prev?.uid === uid ? { ...prev, ready: true } : { uid, ready: true, saveState: "idle" }));
+        }
       }
     })();
     return () => { active = false; };
-    // Keyed on uid so token refreshes do not refetch.
+    // Keyed on uid/connectivity so token refreshes do not refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid]);
+  }, [uid, isOnline]);
 
   const setPrefs = React.useCallback(async (partial: Partial<GeneralPrefs>) => {
     const currentUser = userRef.current;
@@ -87,22 +119,19 @@ export function GeneralPrefsProvider({ children }: { children: React.ReactNode }
       (changedPartial as Record<string, unknown>)[key] = clean[key];
     }
     const optimistic = { ...previous, ...changedPartial };
-    setPrefsState(optimistic);
     writeCachedGeneralPrefs(currentUser.uid, optimistic);
-    setSaveState("saving");
+    setStateByUid({ uid: currentUser.uid, prefs: optimistic, ready: true, saveState: "saving" });
     try {
       const saved = await updateGeneralPrefsRemote(
         await currentUser.getIdToken(),
         changedPartial,
         currentUser.uid,
       );
-      setPrefsState(saved);
       writeCachedGeneralPrefs(currentUser.uid, saved);
-      setSaveState("saved");
+      setStateByUid({ uid: currentUser.uid, prefs: saved, ready: true, saveState: "saved" });
     } catch (error) {
-      setPrefsState(previous);
       writeCachedGeneralPrefs(currentUser.uid, previous);
-      setSaveState("error");
+      setStateByUid({ uid: currentUser.uid, prefs: previous, ready: true, saveState: "error" });
       toast.error(error instanceof Error ? error.message : "Couldn't save this setting.");
     }
   }, []);

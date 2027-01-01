@@ -33,9 +33,11 @@ export function useThumbnailHealing(
 ) {
   const inFlight = React.useRef<Set<string>>(new Set());
   const onHealedRef = React.useRef(onHealed);
-  onHealedRef.current = onHealed;
   const onShareSyncErrorRef = React.useRef(onShareSyncError);
-  onShareSyncErrorRef.current = onShareSyncError;
+  React.useEffect(() => {
+    onHealedRef.current = onHealed;
+    onShareSyncErrorRef.current = onShareSyncError;
+  }, [onHealed, onShareSyncError]);
   // Not a per-effect flag: the list grows while scrolling, and that must not drop results in flight.
   const mounted = React.useRef(true);
   React.useEffect(() => {

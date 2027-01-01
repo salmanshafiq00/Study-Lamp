@@ -33,7 +33,7 @@ export const PATCH = withAuthedRoute<RouteParams["params"]>(async ({ uid, req, p
       return NextResponse.json({ error: "Connection not found." }, { status: 404 });
     }
     return NextResponse.json({ connection }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (err: any) {
+  } catch (err: unknown) {
     logServerError("Failed to update AI connection", err);
     return NextResponse.json({ error: "Failed to update connection." }, { status: 500 });
   }
@@ -47,7 +47,7 @@ export const DELETE = withAuthedRoute<RouteParams["params"]>(async ({ uid, param
       return NextResponse.json({ error: "Connection not found." }, { status: 404 });
     }
     return NextResponse.json({ success: true }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (err: any) {
+  } catch (err: unknown) {
     logServerError("Failed to delete AI connection", err);
     return NextResponse.json({ error: "Failed to delete connection." }, { status: 500 });
   }

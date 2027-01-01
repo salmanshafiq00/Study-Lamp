@@ -20,15 +20,12 @@ import {
 import { createCategory } from "@/lib/firestore/categoriesTags";
 import { validateCustomInterestName } from "@/lib/defaultTaxonomy";
 import { ClarifyInterestOptions } from "@/app/(app)/roadmap/components/ClarifyInterestOptions";
+import { errorMessage } from "@/lib/errorMessage";
 import type { Category } from "@/types";
 
 interface ClarifyOption {
   label: string;
   description: string;
-}
-
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 /**
@@ -48,6 +45,32 @@ export function AddInterestDialog({
   onCreated?: (categoryId: string, categoryName: string, created: boolean) => void;
   initialName?: string;
 }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open ? (
+        <AddInterestDialogContent
+          key={initialName ?? ""}
+          onOpenChange={onOpenChange}
+          categories={categories}
+          onCreated={onCreated}
+          initialName={initialName}
+        />
+      ) : null}
+    </Dialog>
+  );
+}
+
+function AddInterestDialogContent({
+  onOpenChange,
+  categories,
+  onCreated,
+  initialName,
+}: {
+  onOpenChange: (open: boolean) => void;
+  categories: Category[];
+  onCreated?: (categoryId: string, categoryName: string, created: boolean) => void;
+  initialName?: string;
+}) {
   const { user } = useAuth();
   const plan = usePlan();
   const { languageForRequest } = useAiLanguage();
@@ -56,13 +79,6 @@ export function AddInterestDialog({
   const [pendingName, setPendingName] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!open) return;
-    setName(initialName ?? "");
-    setOptions(null);
-    setPendingName("");
-  }, [open, initialName]);
 
   async function createInterest(rawName: string) {
     if (!user) return;
@@ -158,7 +174,6 @@ export function AddInterestDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Add an interest</DialogTitle>
@@ -221,6 +236,5 @@ export function AddInterestDialog({
           </DialogFooter>
         </form>
       </DialogContent>
-    </Dialog>
   );
 }

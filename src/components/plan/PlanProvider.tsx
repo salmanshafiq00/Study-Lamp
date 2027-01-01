@@ -10,6 +10,7 @@ import { cleanupLinkStepRefs } from "@/lib/linkStepRef";
 import { selectPlanState, type PlanData, type PlanStateSnapshot } from "@/lib/planState";
 import { reducePlan, type PlanAction, type PlanEvent, type Proposal } from "@/lib/planSync";
 import { commitPlanMutations, loadPlanData } from "@/lib/firestore/plan";
+import { errorMessage } from "@/lib/errorMessage";
 
 const CACHE_TTL_MS = 2 * 60_000;
 
@@ -48,28 +49,52 @@ function isProposal(value: Proposal | PlanAction | PlanAction[]): value is Propo
   return !Array.isArray(value) && typeof value === "object" && "apply" in value && Array.isArray((value as Proposal).apply);
 }
 
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
+type PlanCacheMap = Map<string, { data: PlanData; fetchedAt: number }>;
 
 export function PlanProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const { prefs, setPrefs } = useGeneralPrefs();
   const activeUid = user?.uid;
-  const [data, setData] = React.useState<PlanData>(EMPTY_PLAN_DATA);
-  const [loading, setLoading] = React.useState(false);
-  const [loadedUid, setLoadedUid] = React.useState<string | null>(null);
+  const [cache] = React.useState<PlanCacheMap>(() => new Map());
+
+  return (
+    <PlanProviderSession key={activeUid ?? "anon"} activeUid={activeUid} user={user} cache={cache}>
+      {children}
+    </PlanProviderSession>
+  );
+}
+
+function PlanProviderSession({
+  activeUid,
+  user,
+  cache,
+  children,
+}: {
+  activeUid: string | undefined;
+  user: ReturnType<typeof useAuth>["user"];
+  cache: PlanCacheMap;
+  children: React.ReactNode;
+}) {
+  const { prefs, setPrefs } = useGeneralPrefs();
+  const initialCached = activeUid ? cache.get(activeUid) : undefined;
+  const [data, setData] = React.useState<PlanData>(() => {
+    if (!activeUid) return EMPTY_PLAN_DATA;
+    return initialCached ? initialCached.data : { ...EMPTY_PLAN_DATA, uid: activeUid };
+  });
+  const [loading, setLoading] = React.useState(() => Boolean(activeUid && !initialCached));
+  const [loadedUid, setLoadedUid] = React.useState<string | null>(() => (activeUid && initialCached ? activeUid : null));
   const [error, setError] = React.useState<string | null>(null);
   const [suggestions, setSuggestions] = React.useState<Proposal[]>([]);
 
   const dataRef = React.useRef<PlanData>(data);
   const activeUidRef = React.useRef<string | undefined>(activeUid);
   const prefsRef = React.useRef(prefs);
-  prefsRef.current = prefs;
-  activeUidRef.current = activeUid;
 
-  const cacheRef = React.useRef(new Map<string, { data: PlanData; fetchedAt: number }>());
-  const inFlightRef = React.useRef(new Map<string, Promise<void>>());
+  React.useEffect(() => {
+    prefsRef.current = prefs;
+    activeUidRef.current = activeUid;
+  }, [prefs, activeUid]);
+
+  const inFlightRef = React.useRef(new Map<string, Promise<PlanData>>());
   const dismissedRef = React.useRef(new Set<string>());
   const applyRef = React.useRef<PlanContextValue["apply"] | null>(null);
 
@@ -90,8 +115,25 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const fetchPlanData = React.useCallback(async (uid: string): Promise<PlanData> => {
+    const inFlight = inFlightRef.current.get(uid);
+    if (inFlight) return inFlight;
+
+    const request = (async () => {
+      try {
+        const next = await loadPlanData(uid);
+        cache.set(uid, { data: next, fetchedAt: Date.now() });
+        return next;
+      } finally {
+        inFlightRef.current.delete(uid);
+      }
+    })();
+    inFlightRef.current.set(uid, request);
+    return request;
+  }, [cache]);
+
   const load = React.useCallback(async (uid: string, force = false): Promise<void> => {
-    const cached = cacheRef.current.get(uid);
+    const cached = cache.get(uid);
     if (!force && cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
       if (activeUidRef.current === uid) {
         updateData(cached.data);
@@ -101,73 +143,64 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const inFlight = inFlightRef.current.get(uid);
-    if (inFlight) return inFlight;
-
     if (activeUidRef.current === uid) {
       if (cached) updateData(cached.data);
       setLoading(!cached);
     }
 
-    const request = (async () => {
-      try {
-        const next = await loadPlanData(uid);
-        cacheRef.current.set(uid, { data: next, fetchedAt: Date.now() });
-        if (activeUidRef.current === uid) {
-          updateData(next);
-          setLoadedUid(uid);
-          setError(null);
-        }
-      } catch (loadError) {
-        if (activeUidRef.current === uid) {
-          const fallback = cacheRef.current.get(uid);
-          if (fallback) updateData(fallback.data);
-          setError(errorMessage(loadError, "Failed to load your plan."));
-        }
-      } finally {
-        inFlightRef.current.delete(uid);
-        if (activeUidRef.current === uid) setLoading(false);
+    try {
+      const next = await fetchPlanData(uid);
+      if (activeUidRef.current === uid) {
+        updateData(next);
+        setLoadedUid(uid);
+        setError(null);
       }
-    })();
-    inFlightRef.current.set(uid, request);
-    return request;
-  }, [updateData]);
+    } catch (loadError) {
+      if (activeUidRef.current === uid) {
+        const fallback = cache.get(uid);
+        if (fallback) updateData(fallback.data);
+        setError(errorMessage(loadError, "Failed to load your plan."));
+      }
+    } finally {
+      if (activeUidRef.current === uid) setLoading(false);
+    }
+  }, [cache, fetchPlanData, updateData]);
 
   React.useEffect(() => {
-    if (!activeUid) {
-      updateData(EMPTY_PLAN_DATA);
-      setLoadedUid(null);
-      setLoading(false);
-      setError(null);
-      setSuggestions([]);
-      dismissedRef.current.clear();
-      return;
-    }
-    dismissedRef.current.clear();
-    setSuggestions([]);
-    const cached = cacheRef.current.get(activeUid);
-    if (cached) {
-      updateData(cached.data);
-      setLoadedUid(activeUid);
-    } else {
-      updateData({ ...EMPTY_PLAN_DATA, uid: activeUid });
-      setLoadedUid(null);
-      setLoading(true);
-    }
-    void load(activeUid, false);
-  }, [activeUid, load, updateData]);
+    if (!activeUid) return;
+    const cached = cache.get(activeUid);
+    if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return;
+    let active = true;
+    void (async () => {
+      try {
+        const next = await fetchPlanData(activeUid);
+        if (!active || activeUidRef.current !== activeUid) return;
+        updateData(next);
+        setLoadedUid(activeUid);
+        setError(null);
+      } catch (loadError) {
+        if (!active || activeUidRef.current !== activeUid) return;
+        const fallback = cache.get(activeUid);
+        if (fallback) updateData(fallback.data);
+        setError(errorMessage(loadError, "Failed to load your plan."));
+      } finally {
+        if (active && activeUidRef.current === activeUid) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [activeUid, cache, fetchPlanData, updateData]);
 
   React.useEffect(() => {
     if (!activeUid) return;
     const revalidateIfStale = () => {
-      const cached = cacheRef.current.get(activeUid);
+      const cached = cache.get(activeUid);
       if (!cached || Date.now() - cached.fetchedAt >= CACHE_TTL_MS) {
         void load(activeUid, false);
       }
     };
     window.addEventListener("focus", revalidateIfStale);
     return () => window.removeEventListener("focus", revalidateIfStale);
-  }, [activeUid, load]);
+  }, [activeUid, cache, load]);
 
   const refresh = React.useCallback(async () => {
     if (!activeUidRef.current) return;
@@ -237,7 +270,9 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
     return result.ok;
   }, [applyWithResult]);
 
-  applyRef.current = apply;
+  React.useEffect(() => {
+    applyRef.current = apply;
+  }, [apply]);
 
   const dismissSuggestion = React.useCallback((proposal: Proposal | string) => {
     const id = typeof proposal === "string" ? proposal : proposal.id;
@@ -298,7 +333,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
     emit,
     dismissSuggestion,
     hideSuggestion,
-  }), [activeUid, loadedUid, effectiveData, state, loading, error, suggestions, apply, refresh, emit, dismissSuggestion, hideSuggestion]);
+  }), [activeUid, loadedUid, effectiveData, state, loading, error, suggestions, apply, applyWithResult, refresh, emit, dismissSuggestion, hideSuggestion]);
 
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;
 }

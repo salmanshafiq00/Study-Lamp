@@ -32,7 +32,8 @@ export function DriveCard({ highlight = false }: { highlight?: boolean }) {
   const { user } = useAuth();
   const confirm = useConfirm();
   const [connections, setConnections] = React.useState<DriveConnectionSummary[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const [loadedUid, setLoadedUid] = React.useState<string | null>(null);
+  const [reloading, setReloading] = React.useState(false);
   const [connecting, setConnecting] = React.useState(false);
   const [disconnectingId, setDisconnectingId] = React.useState<string | null>(null);
   const [refreshingThumbnails, setRefreshingThumbnails] = React.useState(false);
@@ -45,27 +46,56 @@ export function DriveCard({ highlight = false }: { highlight?: boolean }) {
   const [cleanable, setCleanable] = React.useState(0);
   const [cleaning, setCleaning] = React.useState(false);
 
+  const fetchSnapshot = React.useCallback(async (currentUser: NonNullable<typeof user>) => {
+    const idToken = await currentUser.getIdToken();
+    const loaded = await listDriveConnections(idToken);
+    // Counts only when the card opens and there is a usable connection (aggregate count queries, cached 60 s).
+    const thumb = loaded.some((connection) => connection.status !== "invalid")
+      ? await getDriveThumbnailStatus(idToken).catch(() => null)
+      : null;
+    const migration = (await getDriveMigrationStatus(idToken).catch(() => ({ pending: 0 }))).pending;
+    const cleanup = (await getLegacyDriveCleanupStatus(idToken).catch(() => ({ deletable: 0, blocked: 0 }))).deletable;
+    return { loaded, thumb, migration, cleanup };
+  }, []);
+
+  React.useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (async () => {
+      try {
+        const result = await fetchSnapshot(user);
+        if (!active) return;
+        setConnections(result.loaded);
+        if (result.thumb !== null) setThumbnailStatus(result.thumb);
+        setPendingMigration(result.migration);
+        setCleanable(result.cleanup);
+      } catch (error) {
+        if (active) toast.error(errorMessage(error, "Failed to load your Google Drive connections."));
+      } finally {
+        if (active) setLoadedUid(user.uid);
+      }
+    })();
+    return () => { active = false; };
+  }, [user, fetchSnapshot]);
+
   const load = React.useCallback(async () => {
     if (!user) return;
-    setLoading(true);
+    setReloading(true);
     try {
-      const idToken = await user.getIdToken();
-      const loaded = await listDriveConnections(idToken);
-      setConnections(loaded);
-      // Counts only when the card opens and there is a usable connection (aggregate count queries, cached 60 s).
-      if (loaded.some((connection) => connection.status !== "invalid")) {
-        setThumbnailStatus(await getDriveThumbnailStatus(idToken).catch(() => null));
-      }
-      setPendingMigration((await getDriveMigrationStatus(idToken).catch(() => ({ pending: 0 }))).pending);
-      setCleanable((await getLegacyDriveCleanupStatus(idToken).catch(() => ({ deletable: 0, blocked: 0 }))).deletable);
+      const result = await fetchSnapshot(user);
+      setConnections(result.loaded);
+      if (result.thumb !== null) setThumbnailStatus(result.thumb);
+      setPendingMigration(result.migration);
+      setCleanable(result.cleanup);
     } catch (error) {
       toast.error(errorMessage(error, "Failed to load your Google Drive connections."));
     } finally {
-      setLoading(false);
+      setLoadedUid(user.uid);
+      setReloading(false);
     }
-  }, [user]);
+  }, [user, fetchSnapshot]);
 
-  React.useEffect(() => { load(); }, [load]);
+  const loading = Boolean(user && loadedUid !== user.uid) || reloading;
 
   async function handleConnect() {
     if (!user) return;

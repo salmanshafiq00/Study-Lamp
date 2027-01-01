@@ -17,7 +17,7 @@ import { usePathname } from "next/navigation";
  */
 export function RouteProgressBar() {
   const pathname = usePathname();
-  const [visible, setVisible] = React.useState(false);
+  const [navigatingFrom, setNavigatingFrom] = React.useState<string | null>(null);
   const [width, setWidth] = React.useState(0);
   const timersRef = React.useRef<number[]>([]);
 
@@ -28,24 +28,25 @@ export function RouteProgressBar() {
 
   const start = React.useCallback(() => {
     clearTimers();
-    setVisible(true);
+    setNavigatingFrom(window.location.pathname);
     setWidth(8);
     timersRef.current.push(window.setTimeout(() => setWidth(35), 60));
     timersRef.current.push(window.setTimeout(() => setWidth(58), 250));
     timersRef.current.push(window.setTimeout(() => setWidth(75), 700));
   }, [clearTimers]);
 
+  const arrived = navigatingFrom !== null && navigatingFrom !== pathname;
+
   // Route changed -> whatever navigation was in flight is done.
   React.useEffect(() => {
+    if (!arrived) return;
     clearTimers();
-    setWidth((w) => (w > 0 ? 100 : w));
     const hide = window.setTimeout(() => {
-      setVisible(false);
+      setNavigatingFrom(null);
       setWidth(0);
     }, 200);
     timersRef.current.push(hide);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [arrived, clearTimers]);
 
   React.useEffect(() => {
     function onClick(event: MouseEvent) {
@@ -81,13 +82,15 @@ export function RouteProgressBar() {
     };
   }, [start, clearTimers]);
 
-  if (!visible) return null;
+  if (navigatingFrom === null) return null;
+
+  const displayWidth = arrived ? 100 : width;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5">
       <div
         className="h-full bg-accent transition-[width] duration-300 ease-out"
-        style={{ width: `${width}%` }}
+        style={{ width: `${displayWidth}%` }}
       />
     </div>
   );

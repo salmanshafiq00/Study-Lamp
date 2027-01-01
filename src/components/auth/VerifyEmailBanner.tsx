@@ -6,9 +6,24 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { errorCode } from "@/lib/errorMessage";
 import { resendCooldownRemaining } from "@/lib/emailVerification";
 
 const DISMISS_KEY = "sl:verify-banner-dismissed";
+const DISMISS_EVENT = "sl:verify-banner-dismissed";
+
+function subscribeVerifyDismissed(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(DISMISS_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(DISMISS_EVENT, onChange);
+  };
+}
+
+function readVerifyDismissed(): boolean {
+  try { return window.sessionStorage.getItem(DISMISS_KEY) === "1"; } catch { return false; }
+}
 
 /**
  * Reminder for accounts created BEFORE email verification existed (they are allowed in, see
@@ -17,13 +32,11 @@ const DISMISS_KEY = "sl:verify-banner-dismissed";
  */
 export function VerifyEmailBanner() {
   const { user, emailVerified, hasPasswordProvider, sendVerificationToCurrentUser, refreshEmailVerified } = useAuth();
-  const [dismissed, setDismissed] = React.useState(true); // start hidden to avoid a flash
+  const storedDismissed = React.useSyncExternalStore(subscribeVerifyDismissed, readVerifyDismissed, () => true);
+  const [localDismissed, setLocalDismissed] = React.useState(false);
+  const dismissed = localDismissed || storedDismissed;
   const [busy, setBusy] = React.useState(false);
   const [lastSentAt, setLastSentAt] = React.useState(0);
-
-  React.useEffect(() => {
-    try { setDismissed(window.sessionStorage.getItem(DISMISS_KEY) === "1"); } catch { setDismissed(false); }
-  }, []);
 
   if (!user || emailVerified || !hasPasswordProvider || dismissed) return null;
 
@@ -34,8 +47,8 @@ export function VerifyEmailBanner() {
       await sendVerificationToCurrentUser();
       setLastSentAt(Date.now());
       toast.success(`Verification email sent to ${user?.email}`);
-    } catch (err: any) {
-      toast.error(friendlyAuthError(err?.code));
+    } catch (err: unknown) {
+      toast.error(friendlyAuthError(errorCode(err)));
     } finally {
       setBusy(false);
     }
@@ -46,8 +59,8 @@ export function VerifyEmailBanner() {
     try {
       const ok = await refreshEmailVerified();
       toast[ok ? "success" : "info"](ok ? "Email verified — thank you!" : "Not verified yet. Open the link in your email first.");
-    } catch (err: any) {
-      toast.error(friendlyAuthError(err?.code));
+    } catch (err: unknown) {
+      toast.error(friendlyAuthError(errorCode(err)));
     } finally {
       setBusy(false);
     }
@@ -62,7 +75,13 @@ export function VerifyEmailBanner() {
       <button
         type="button"
         aria-label="Dismiss"
-        onClick={() => { setDismissed(true); try { window.sessionStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ } }}
+        onClick={() => {
+          setLocalDismissed(true);
+          try {
+            window.sessionStorage.setItem(DISMISS_KEY, "1");
+            window.dispatchEvent(new Event(DISMISS_EVENT));
+          } catch { /* ignore */ }
+        }}
         className="rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="h-4 w-4" />

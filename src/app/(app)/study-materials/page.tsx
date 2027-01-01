@@ -129,14 +129,18 @@ function StudyMaterialsContent() {
   const [editTagIds, setEditTagIds] = React.useState<string[]>([]);
   const [savingClassification, setSavingClassification] = React.useState(false);
 
+  const fetchDocuments = React.useCallback(async (uid: string) => {
+    return listPersonalDocumentsLocalFirst(uid, (fresh) => {
+      setDocuments(fresh);
+      setFromCache(false);
+    });
+  }, []);
+
   const load = React.useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
-      const res = await listPersonalDocumentsLocalFirst(user.uid, (fresh) => {
-        setDocuments(fresh);
-        setFromCache(false);
-      });
+      const res = await fetchDocuments(user.uid);
       setDocuments(res.documents);
       setFromCache(res.fromCache);
     } catch (error: unknown) {
@@ -144,9 +148,25 @@ function StudyMaterialsContent() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, fetchDocuments]);
 
-  React.useEffect(() => { void load(); }, [load]);
+  React.useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetchDocuments(user.uid);
+        if (!active) return;
+        setDocuments(res.documents);
+        setFromCache(res.fromCache);
+      } catch (error: unknown) {
+        if (active) toast.error(errorMessage(error, "Failed to load your study materials."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [user, fetchDocuments]);
 
   React.useEffect(() => {
     if (searchParams.get("add") !== "1") return;
@@ -528,12 +548,12 @@ function DocumentThumbnail({ document, viewMode }: { document: PersonalDocument;
   const marker = document.thumbnailUrl
     || (document.driveFileId && document.driveConnectionId ? driveThumbnailMarker(document.driveFileId, document.driveConnectionId) : null);
   const signedSrc = useSignedDriveThumbnail(marker);
-  const [failed, setFailed] = React.useState(false);
-  React.useEffect(() => { setFailed(false); }, [marker]);
+  const [failedMarker, setFailedMarker] = React.useState<string | null>(null);
+  const failed = marker ? failedMarker === marker : false;
   return (
     <div className={className}>
       {signedSrc && !failed ? (
-        <Image src={signedSrc} alt="" fill unoptimized onError={() => setFailed(true)} sizes={viewMode === "grid" ? "(max-width: 640px) 100vw, 33vw" : "96px"} className="object-cover" />
+        <Image src={signedSrc} alt="" fill unoptimized onError={() => { if (marker) setFailedMarker(marker); }} sizes={viewMode === "grid" ? "(max-width: 640px) 100vw, 33vw" : "96px"} className="object-cover" />
       ) : (
         <div className="flex h-full items-center justify-center">{TYPE_ICON[document.fileType]}</div>
       )}

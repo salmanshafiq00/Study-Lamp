@@ -35,27 +35,46 @@ export function CalendarSyncCard({ connection, onChanged }: { connection: Google
   const { user } = useAuth();
   const hasCalendar = connection.grantedScopes.includes("calendar");
   const usable = hasCalendar && connection.status === "active";
-  const [enabled, setEnabled] = React.useState(connection.calendarEnabled);
-  const [status, setStatus] = React.useState<GoogleSyncStatus | null>(null);
-  const [statusError, setStatusError] = React.useState<string | null>(null);
+  const [enabledOverride, setEnabledOverride] = React.useState<{ id: string; prop: boolean; value: boolean } | null>(null);
+  const enabled = enabledOverride && enabledOverride.id === connection.id && enabledOverride.prop === connection.calendarEnabled
+    ? enabledOverride.value
+    : connection.calendarEnabled;
+  const [statusState, setStatusState] = React.useState<{ connectionId: string; status: GoogleSyncStatus | null; error: string | null } | null>(null);
   const [enableOpen, setEnableOpen] = React.useState(false);
   const [switching, setSwitching] = React.useState(false);
 
+  const fetchStatus = React.useCallback(async (currentUser: NonNullable<typeof user>) => {
+    try {
+      const nextStatus = await getGoogleSyncStatus(await currentUser.getIdToken(), connection.id);
+      return { connectionId: connection.id, status: nextStatus, error: null };
+    } catch (error) {
+      return {
+        connectionId: connection.id,
+        status: null,
+        error: error instanceof Error && error.message ? error.message : "Couldn't load the sync status.",
+      };
+    }
+  }, [connection.id]);
+
   const refreshStatus = React.useCallback(async () => {
     if (!user || !usable) return;
-    try {
-      setStatus(await getGoogleSyncStatus(await user.getIdToken(), connection.id));
-      setStatusError(null);
-    } catch (error) {
-      setStatus(null);
-      setStatusError(error instanceof Error && error.message ? error.message : "Couldn't load the sync status.");
-    }
-  }, [user, usable, connection.id]);
+    setStatusState(await fetchStatus(user));
+  }, [user, usable, fetchStatus]);
 
   const sync = useCalendarSync({ connectionId: connection.id, enabledOverride: enabled, onApplied: () => { void refreshStatus(); } });
 
-  React.useEffect(() => { setEnabled(connection.calendarEnabled); }, [connection.calendarEnabled]);
-  React.useEffect(() => { if (enabled) void refreshStatus(); else setStatus(null); }, [enabled, refreshStatus]);
+  React.useEffect(() => {
+    if (!enabled || !user || !usable) return;
+    let active = true;
+    void (async () => {
+      const next = await fetchStatus(user);
+      if (active) setStatusState(next);
+    })();
+    return () => { active = false; };
+  }, [enabled, user, usable, fetchStatus]);
+
+  const status = enabled && statusState?.connectionId === connection.id ? statusState.status : null;
+  const statusError = enabled && statusState?.connectionId === connection.id ? statusState.error : null;
 
   async function setCalendarEnabled(next: boolean) {
     if (!user) return;
@@ -64,7 +83,7 @@ export function CalendarSyncCard({ connection, onChanged }: { connection: Google
       await toggleGoogleCalendar(await user.getIdToken(), connection.id, next);
       writeCalendarFlag(user.uid, next);
       if (next) writeSyncConnectionId(user.uid, "calendar", connection.id);
-      setEnabled(next);
+      setEnabledOverride({ id: connection.id, prop: connection.calendarEnabled, value: next });
       toast.success(next ? "Calendar sync is on. Nothing has been written yet." : "Calendar sync is off. Nothing in Google was changed.");
       onChanged?.();
     } catch (error) {

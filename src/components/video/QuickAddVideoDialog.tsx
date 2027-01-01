@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { addPersonalVideo, addStandaloneVideo, createPersonalPlaylist, findDuplicatePersonalVideoUrl } from "@/lib/firestore/personalPlaylists";
 import { isShareSyncError, syncShareChecked } from "@/lib/firestore/shares";
 import { ShareSyncNotice } from "@/components/share/ShareSyncNotice";
-import { fallbackTitleFromVideoUrl, fetchVideoMetadata, type VideoMetadata } from "@/lib/video-metadata";
+import { clampVideoTitle, fallbackTitleFromVideoUrl, fetchVideoMetadata, type VideoMetadata, VIDEO_TITLE_MAX } from "@/lib/video-metadata";
 import { detectVideoProvider, extractExternalVideoId, normalizeVideoUrl, validateVideoUrl } from "@/lib/video-platforms";
 import { useConnectivity } from "@/hooks/useConnectivity";
 import { OfflineGuard } from "@/components/pwa/OfflineGuard";
@@ -37,11 +37,16 @@ export function QuickAddVideoDialog({
   const [playlistId, setPlaylistId] = React.useState(initialPlaylistId || "");
   const [newUrl, setNewUrl] = React.useState("");
   const [newTitle, setNewTitle] = React.useState("");
+  const titleTouchedRef = React.useRef(false);
   const [newThumb, setNewThumb] = React.useState("");
   const [newDescription, setNewDescription] = React.useState("");
-  const [metadataPreview, setMetadataPreview] = React.useState<VideoMetadata | null>(null);
-  const [urlStatus, setUrlStatus] = React.useState<"idle" | "checking" | "valid" | "manual">("idle");
-  const [urlError, setUrlError] = React.useState<string | null>(null);
+  const [urlLookup, setUrlLookup] = React.useState<{
+    url: string;
+    status: "valid" | "manual";
+    preview: VideoMetadata | null;
+    error: string | null;
+  } | null>(null);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [syncFailedPlaylistId, setSyncFailedPlaylistId] = React.useState<string | null>(null);
   const [retryingSync, setRetryingSync] = React.useState(false);
@@ -61,31 +66,48 @@ export function QuickAddVideoDialog({
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
   }, []);
 
+  const candidateUrl = newUrl.trim();
+  const candidateProvider = candidateUrl ? detectVideoProvider(candidateUrl) : null;
+  const candidateValid = Boolean(candidateUrl && candidateProvider && validateVideoUrl(candidateUrl));
+
+  let urlStatus: "idle" | "checking" | "valid" | "manual" = "idle";
+  let metadataPreview: VideoMetadata | null = null;
+  let lookupError: string | null = null;
+  if (candidateUrl) {
+    if (!candidateValid) {
+      lookupError = "That URL is not valid for a supported video platform.";
+    } else if (!isOnline) {
+      urlStatus = "manual";
+      lookupError = "Offline — using site host as title. You can rename it anytime.";
+    } else if (urlLookup?.url === candidateUrl) {
+      urlStatus = urlLookup.status;
+      metadataPreview = urlLookup.preview;
+      lookupError = urlLookup.error;
+    } else {
+      urlStatus = "checking";
+    }
+  }
+  const urlError = saveError ?? lookupError;
+
   React.useEffect(() => {
+    if (!candidateValid || !isOnline) return;
     let active = true;
-    if (!newUrl.trim()) {
-      setMetadataPreview(null); setUrlStatus("idle"); setUrlError(null); return;
-    }
-    const candidate = newUrl.trim();
-    const provider = detectVideoProvider(candidate);
-    if (!provider || !validateVideoUrl(candidate)) {
-      setMetadataPreview(null); setUrlStatus("idle"); setUrlError("That URL is not valid for a supported video platform."); return;
-    }
-    if (!isOnline) {
-      setMetadataPreview(null);
-      setUrlStatus("manual");
-      setUrlError("Offline — using site host as title. You can rename it anytime.");
-      setNewTitle((current) => current || fallbackTitleFromVideoUrl(candidate));
-      return;
-    }
-    setUrlStatus("checking"); setUrlError(null);
+    const candidate = candidateUrl;
     Promise.resolve(user?.getIdToken?.()).catch(() => null)
       .then((idToken) => fetchVideoMetadata(candidate, { idToken }))
       .then((meta) => {
         if (!active) return;
-        if (!meta) { setUrlStatus("manual"); setUrlError("Metadata unavailable; you can still save manually."); return; }
-        setMetadataPreview(meta); setUrlStatus("valid");
-        setNewTitle((current) => current || meta.title);
+        if (!meta) {
+          setUrlLookup({
+            url: candidate,
+            status: "manual",
+            preview: null,
+            error: "Metadata unavailable; you can still save manually.",
+          });
+          return;
+        }
+        setUrlLookup({ url: candidate, status: "valid", preview: meta, error: null });
+        if (!titleTouchedRef.current) setNewTitle((current) => current || meta.title);
         setNewThumb((current) => current || meta.thumbnailUrl || "");
         setNewDescription((current) => current || meta.description || "");
 
@@ -105,20 +127,43 @@ export function QuickAddVideoDialog({
               .then((data: { durations?: Record<string, number> } | null) => {
                 const seconds = data?.durations?.[ytId];
                 if (active && typeof seconds === "number" && seconds > 0) {
-                  setMetadataPreview((current) => (current ? { ...current, durationSeconds: seconds } : current));
+                  setUrlLookup((current) => (
+                    current && current.url === candidate && current.preview
+                      ? { ...current, preview: { ...current.preview, durationSeconds: seconds } }
+                      : current
+                  ));
                 }
               })
               .catch(() => {});
           }
         }
       })
-      .catch(() => { if (active) { setUrlStatus("manual"); setUrlError("Metadata unavailable; you can still save manually."); } });
+      .catch(() => {
+        if (active) {
+          setUrlLookup({
+            url: candidate,
+            status: "manual",
+            preview: null,
+            error: "Metadata unavailable; you can still save manually.",
+          });
+        }
+      });
     return () => { active = false; };
-  }, [newUrl, user, isOnline]);
+  }, [candidateUrl, candidateValid, user, isOnline]);
+
+  function handleUrlChange(nextUrl: string) {
+    setNewUrl(nextUrl);
+    setSaveError(null);
+    const trimmed = nextUrl.trim();
+    if (!isOnline && trimmed && detectVideoProvider(trimmed) && validateVideoUrl(trimmed)) {
+      setNewTitle((current) => current || fallbackTitleFromVideoUrl(trimmed));
+    }
+  }
 
   function reset() {
+    titleTouchedRef.current = false;
     setPlaylistId(""); setPlaylistQuery(""); setSelectOpen(false); setNewUrl(""); setNewTitle(""); setNewThumb(""); setNewDescription("");
-    setCreatePlaylistOpen(false); setNewPlaylistName(""); setMetadataPreview(null); setUrlStatus("idle"); setUrlError(null); setSaving(false);
+    setCreatePlaylistOpen(false); setNewPlaylistName(""); setUrlLookup(null); setSaveError(null); setSaving(false);
     setSyncFailedPlaylistId(null); setRetryingSync(false);
   }
 
@@ -193,13 +238,13 @@ export function QuickAddVideoDialog({
 
   async function handleSave() {
     const candidate = newUrl.trim();
-    if (!candidate || !validateVideoUrl(candidate)) { setUrlError("Paste a valid supported video URL first."); return; }
+    if (!candidate || !validateVideoUrl(candidate)) { setSaveError("Paste a valid supported video URL first."); return; }
     const normalized = normalizeVideoUrl(candidate) ?? {
       canonicalUrl: candidate, externalVideoId: extractExternalVideoId(candidate),
       platform: detectVideoProvider(candidate)?.platform || "generic",
     };
     const data = {
-      title: newTitle.trim() || metadataPreview?.title || "Untitled video",
+      title: clampVideoTitle(newTitle.trim() || metadataPreview?.title),
       videoUrl: metadataPreview?.canonicalUrl || normalized.canonicalUrl || candidate,
       youtubeVideoId: normalized.platform === "youtube" || normalized.platform === "youtube-shorts" ? normalized.externalVideoId : null,
       thumbnailUrl: newThumb.trim() || metadataPreview?.thumbnailUrl || "",
@@ -215,7 +260,7 @@ export function QuickAddVideoDialog({
     try {
       if (playlistId) {
         if (await findDuplicatePersonalVideoUrl(ownerId, playlistId, data.videoUrl)) {
-          setUrlError("This video is already in that playlist."); return;
+          setSaveError("This video is already in that playlist."); return;
         }
         await addPersonalVideo(ownerId, playlistId, data);
       } else {
@@ -231,7 +276,7 @@ export function QuickAddVideoDialog({
         setSyncFailedPlaylistId(error.playlistId || playlistId || null);
         onSaved?.();
       } else {
-        setUrlError(error instanceof Error ? error.message : "Unable to save this video.");
+        setSaveError(error instanceof Error ? error.message : "Unable to save this video.");
       }
     } finally { setSaving(false); }
   }
@@ -357,14 +402,14 @@ export function QuickAddVideoDialog({
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>Video URL</Label>
-            <Input value={newUrl} onChange={(event) => setNewUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
+            <Input value={newUrl} onChange={(event) => handleUrlChange(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
             {urlStatus === "checking" && <p className="text-xs text-muted-foreground">Checking this video...</p>}
             {urlStatus === "valid" && <p className="text-xs text-emerald-600">Metadata detected successfully.</p>}
             {urlStatus === "manual" && <p className="text-xs text-amber-600">Metadata unavailable; you can still save manually.</p>}
             {urlError && <p className="text-xs text-destructive">{urlError}</p>}
           </div>
           {metadataPreview && <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm"><div className="flex gap-3">{metadataPreview.thumbnailUrl && <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-md"><VideoThumbnail src={metadataPreview.thumbnailUrl} alt={metadataPreview.title} videoUrl={metadataPreview.canonicalUrl} sizes="128px" /></div>}<div className="min-w-0 space-y-1"><p className="font-medium">{metadataPreview.title}</p>{metadataPreview.creator && <p className="text-xs text-muted-foreground">By {metadataPreview.creator}</p>}{metadataPreview.durationSeconds && <p className="text-xs text-muted-foreground">Duration: {formatDuration(metadataPreview.durationSeconds)}</p>}</div></div></div>}
-          <div className="space-y-1.5"><Label>Title</Label><Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Video title" /></div>
+          <div className="space-y-1.5"><Label>Title</Label><Input maxLength={VIDEO_TITLE_MAX} value={newTitle} onFocus={() => { titleTouchedRef.current = true; }} onChange={(event) => { titleTouchedRef.current = true; setNewTitle(event.target.value); }} placeholder="Video title" /></div>
           <div className="space-y-1.5"><Label>Thumbnail URL</Label><Input value={newThumb} onChange={(event) => setNewThumb(event.target.value)} placeholder="https://..." /></div>
           <div className="space-y-1.5"><Label>Description (optional)</Label><textarea value={newDescription} onChange={(event) => setNewDescription(event.target.value)} className="min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></div>
         </div>
@@ -389,7 +434,7 @@ export function QuickAddVideoDialog({
         {syncFailedPlaylistId && (
           <ShareSyncNotice onRetry={handleRetrySync} retrying={retryingSync} />
         )}
-        <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={handleSave} disabled={saving || urlStatus === "checking" || !newUrl.trim()}>{saving ? "Adding..." : "Add video"}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button><Button onClick={handleSave} disabled={saving || urlStatus === "checking" || !newUrl.trim()}>{saving ? "Adding..." : "Add video"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -27,27 +27,46 @@ export function TasksSyncCard({ connection, onChanged }: { connection: GoogleCon
   const { user } = useAuth();
   const hasTasks = connection.grantedScopes.includes("tasks");
   const usable = hasTasks && connection.status === "active";
-  const [enabled, setEnabled] = React.useState(connection.tasksEnabled);
-  const [status, setStatus] = React.useState<GoogleTasksStatus | null>(null);
-  const [statusError, setStatusError] = React.useState<string | null>(null);
+  const [enabledOverride, setEnabledOverride] = React.useState<{ id: string; prop: boolean; value: boolean } | null>(null);
+  const enabled = enabledOverride && enabledOverride.id === connection.id && enabledOverride.prop === connection.tasksEnabled
+    ? enabledOverride.value
+    : connection.tasksEnabled;
+  const [statusState, setStatusState] = React.useState<{ connectionId: string; status: GoogleTasksStatus | null; error: string | null } | null>(null);
   const [enableOpen, setEnableOpen] = React.useState(false);
   const [switching, setSwitching] = React.useState(false);
 
+  const fetchStatus = React.useCallback(async (currentUser: NonNullable<typeof user>) => {
+    try {
+      const nextStatus = await getGoogleTasksStatus(await currentUser.getIdToken(), connection.id);
+      return { connectionId: connection.id, status: nextStatus, error: null };
+    } catch (error) {
+      return {
+        connectionId: connection.id,
+        status: null,
+        error: error instanceof Error && error.message ? error.message : "Couldn't load the sync status.",
+      };
+    }
+  }, [connection.id]);
+
   const refreshStatus = React.useCallback(async () => {
     if (!user || !usable) return;
-    try {
-      setStatus(await getGoogleTasksStatus(await user.getIdToken(), connection.id));
-      setStatusError(null);
-    } catch (error) {
-      setStatus(null);
-      setStatusError(error instanceof Error && error.message ? error.message : "Couldn't load the sync status.");
-    }
-  }, [user, usable, connection.id]);
+    setStatusState(await fetchStatus(user));
+  }, [user, usable, fetchStatus]);
 
   const sync = useTasksSync({ connectionId: connection.id, onApplied: () => { void refreshStatus(); } });
 
-  React.useEffect(() => { setEnabled(connection.tasksEnabled); }, [connection.tasksEnabled]);
-  React.useEffect(() => { if (enabled) void refreshStatus(); else setStatus(null); }, [enabled, refreshStatus]);
+  React.useEffect(() => {
+    if (!enabled || !user || !usable) return;
+    let active = true;
+    void (async () => {
+      const next = await fetchStatus(user);
+      if (active) setStatusState(next);
+    })();
+    return () => { active = false; };
+  }, [enabled, user, usable, fetchStatus]);
+
+  const status = enabled && statusState?.connectionId === connection.id ? statusState.status : null;
+  const statusError = enabled && statusState?.connectionId === connection.id ? statusState.error : null;
 
   async function setTasksEnabled(next: boolean) {
     if (!user) return;
@@ -56,7 +75,7 @@ export function TasksSyncCard({ connection, onChanged }: { connection: GoogleCon
       await toggleGoogleTasks(await user.getIdToken(), connection.id, next);
       writeTasksFlag(user.uid, next);
       if (next) writeSyncConnectionId(user.uid, "tasks", connection.id);
-      setEnabled(next);
+      setEnabledOverride({ id: connection.id, prop: connection.tasksEnabled, value: next });
       toast.success(next ? "Tasks sync is on. Nothing has been written yet." : "Tasks sync is off. Nothing in Google was changed.");
       onChanged?.();
     } catch (error) {

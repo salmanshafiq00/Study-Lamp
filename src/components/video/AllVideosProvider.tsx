@@ -40,33 +40,37 @@ const AllVideosContext = React.createContext<AllVideosContextValue | null>(null)
 export function AllVideosProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const activeUid = user?.uid;
-  const [snapshot, setSnapshot] = React.useState<VideoSnapshot>(EMPTY_SNAPSHOT);
+  return (
+    <AllVideosProviderSession key={activeUid ?? "anon"} activeUid={activeUid}>
+      {children}
+    </AllVideosProviderSession>
+  );
+}
+
+function AllVideosProviderSession({
+  activeUid,
+  children,
+}: {
+  activeUid: string | undefined;
+  children: React.ReactNode;
+}) {
+  const [snapshot, setSnapshot] = React.useState<VideoSnapshot>(() =>
+    activeUid ? { ...EMPTY_SNAPSHOT, uid: activeUid } : EMPTY_SNAPSHOT,
+  );
   const snapshotRef = React.useRef(snapshot);
   const activeUidRef = React.useRef(activeUid);
   const cacheRef = React.useRef(new Map<string, VideoSnapshot>());
   const inFlightRef = React.useRef(new Map<string, Promise<void>>());
 
-  activeUidRef.current = activeUid;
+  React.useLayoutEffect(() => {
+    activeUidRef.current = activeUid;
+  }, [activeUid]);
 
   const updateSnapshot = React.useCallback((next: VideoSnapshot) => {
     snapshotRef.current = next;
     setSnapshot(next);
     if (next.uid && next.fetchedAt) cacheRef.current.set(next.uid, next);
   }, []);
-
-  React.useEffect(() => {
-    if (!activeUid) {
-      cacheRef.current.clear();
-      inFlightRef.current.clear();
-      updateSnapshot(EMPTY_SNAPSHOT);
-      return;
-    }
-
-    if (snapshotRef.current.uid === activeUid) return;
-
-    const cached = cacheRef.current.get(activeUid);
-    updateSnapshot(cached ? { ...cached, loading: false } : { ...EMPTY_SNAPSHOT, uid: activeUid });
-  }, [activeUid, updateSnapshot]);
 
   const load = React.useCallback(async (uid: string, force = false) => {
     const cached = cacheRef.current.get(uid);

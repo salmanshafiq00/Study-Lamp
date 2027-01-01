@@ -36,6 +36,7 @@ import {
 import { phaseProgress } from "@/lib/roadmapModel";
 import type { PlanInterestState } from "@/lib/planState";
 import { DEVELOPER_ROADMAP_TOPICS, developerRoadmapUrl, resolveDeveloperRoadmapSlug } from "@/lib/roadmapReference";
+import { errorMessage } from "@/lib/errorMessage";
 import type { Category, RoadmapLevel, UserInterest } from "@/types";
 
 const LEVELS: RoadmapLevel[] = ["basic", "intermediate", "advanced"];
@@ -44,10 +45,6 @@ const LEVEL_LABELS: Record<RoadmapLevel, string> = {
   intermediate: "Intermediate",
   advanced: "Advanced",
 };
-
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
 
 function topicLabel(slug: string | null | undefined): string | null {
   if (!slug) return null;

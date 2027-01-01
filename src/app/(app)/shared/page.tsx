@@ -21,11 +21,7 @@ import { Check, Clock3, ExternalLink, Inbox, ListVideo, NotebookPen, Send, Setti
 import { toast } from "sonner";
 import { SharedNotesList } from "@/components/shared/SharedNotesList";
 import { cn } from "@/lib/utils";
-
-function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
-}
+import { errorMessage } from "@/lib/errorMessage";
 
 export default function SharedPage() {
   const { user } = useAuth();

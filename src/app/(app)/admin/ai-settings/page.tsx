@@ -12,6 +12,7 @@ import { AiConnectionDialog } from "@/components/settings/AiConnectionDialog";
 import { SortableList } from "@/components/dnd/SortableList";
 import { GripVertical, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 import type { AiConnectionSummary } from "@/types";
 import { listAiConnections, createAiConnection, updateAiConnection, deleteAiConnection, testAiConnection, type UpdateAiConnectionInput } from "@/lib/aiConnectionsClient";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -99,25 +100,46 @@ export default function AdminAiSettingsPage() {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<AiConnectionSummary | null>(null);
 
+  const fetchAll = React.useCallback(async (currentUser: NonNullable<typeof user>) => {
+    const idToken = await currentUser.getIdToken();
+    const [nextConnections, defaults] = await Promise.all([
+      fetchSystemConnections(idToken),
+      fetchSystemDefaults(idToken),
+    ]);
+    return { nextConnections, defaultDailyLimit: defaults.defaultDailyLimit };
+  }, []);
+
   const load = React.useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
-      const idToken = await user.getIdToken();
-      const [nextConnections, defaults] = await Promise.all([
-        fetchSystemConnections(idToken),
-        fetchSystemDefaults(idToken),
-      ]);
-      setConnections(nextConnections);
-      setDefaultDailyLimit(defaults.defaultDailyLimit);
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to load system AI settings.");
+      const result = await fetchAll(user);
+      setConnections(result.nextConnections);
+      setDefaultDailyLimit(result.defaultDailyLimit);
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to load system AI settings."));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, fetchAll]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (async () => {
+      try {
+        const result = await fetchAll(user);
+        if (!active) return;
+        setConnections(result.nextConnections);
+        setDefaultDailyLimit(result.defaultDailyLimit);
+      } catch (error: unknown) {
+        if (active) toast.error(errorMessage(error, "Failed to load system AI settings."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [user, fetchAll]);
 
   const handleSaved = (saved: AiConnectionSummary) => {
     setConnections((prev) => {
@@ -139,8 +161,8 @@ export default function AdminAiSettingsPage() {
       await deleteSystemConnection(idToken, connection.id);
       setConnections((prev) => prev.filter((c) => c.id !== connection.id));
       toast.success("System connection deleted");
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to delete system connection.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to delete system connection."));
     }
   }
 
@@ -156,8 +178,8 @@ export default function AdminAiSettingsPage() {
       } else {
         toast.error(result.message || "This connection isn’t working.");
       }
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to test connection.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to test connection."));
     } finally {
       setTestingId(null);
     }
@@ -171,8 +193,8 @@ export default function AdminAiSettingsPage() {
       const next = await updateSystemDefaults(idToken, defaultDailyLimit);
       setDefaultDailyLimit(next.defaultDailyLimit);
       toast.success("Default AI quota updated");
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to save the default quota.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to save the default quota."));
     } finally {
       setSavingDefaults(false);
     }

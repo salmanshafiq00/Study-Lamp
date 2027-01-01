@@ -15,27 +15,49 @@ import type { GoogleConnectionSummary, GoogleFeature, GoogleWorkspaceFeature } f
 export function useGoogleWorkspace() {
   const { user } = useAuth();
   const [connections, setConnections] = React.useState<GoogleConnectionSummary[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const [loadedUid, setLoadedUid] = React.useState<string | null>(null);
+  const [reloading, setReloading] = React.useState(false);
   const [connecting, setConnecting] = React.useState<GoogleWorkspaceFeature | "reconnect" | null>(null);
   const [disconnectTarget, setDisconnectTarget] = React.useState<GoogleConnectionSummary | null>(null);
 
+  const fetchConnections = React.useCallback(async (currentUser: NonNullable<typeof user>) => {
+    const idToken = await currentUser.getIdToken();
+    const list = await listGoogleConnections(idToken);
+    // Keep the cached "is Calendar / Tasks sync on, and for which connection?" state honest for the goals page.
+    cacheSyncStateFromConnections(currentUser.uid, list);
+    return list;
+  }, []);
+
+  React.useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (async () => {
+      try {
+        const list = await fetchConnections(user);
+        if (active) setConnections(list);
+      } catch (error) {
+        if (active) toast.error(errorMessage(error, "Failed to load your Google Calendar and Tasks connections."));
+      } finally {
+        if (active) setLoadedUid(user.uid);
+      }
+    })();
+    return () => { active = false; };
+  }, [user, fetchConnections]);
+
   const load = React.useCallback(async () => {
     if (!user) return;
-    setLoading(true);
+    setReloading(true);
     try {
-      const idToken = await user.getIdToken();
-      const list = await listGoogleConnections(idToken);
-      setConnections(list);
-      // Keep the cached "is Calendar / Tasks sync on, and for which connection?" state honest for the goals page.
-      cacheSyncStateFromConnections(user.uid, list);
+      setConnections(await fetchConnections(user));
     } catch (error) {
       toast.error(errorMessage(error, "Failed to load your Google Calendar and Tasks connections."));
     } finally {
-      setLoading(false);
+      setLoadedUid(user.uid);
+      setReloading(false);
     }
-  }, [user]);
+  }, [user, fetchConnections]);
 
-  React.useEffect(() => { load(); }, [load]);
+  const loading = Boolean(user && loadedUid !== user.uid) || reloading;
 
   /** Starts the flow for exactly one feature so access is granted incrementally. */
   const grant = React.useCallback(async (feature: GoogleWorkspaceFeature, label: string) => {

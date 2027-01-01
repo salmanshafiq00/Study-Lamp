@@ -35,7 +35,7 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
       { models: result.models },
       { headers: { "Cache-Control": "private, no-store" } }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     logServerError("Fetch AI models error", error);
     return NextResponse.json({ error: "Unable to fetch AI models." }, { status: 500 });
   }

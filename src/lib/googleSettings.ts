@@ -74,9 +74,7 @@ export function featureStatus(
   return granted.length > 0 ? "needs_reconnect" : "not_connected";
 }
 
-export function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
+export { errorMessage } from "@/lib/errorMessage";
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 

@@ -42,7 +42,16 @@ export default function AdminPlaylistsPage() {
     setLoading(false);
   }, []);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    let active = true;
+    void (async () => {
+      const loaded = await listPlaylists(true);
+      if (!active) return;
+      setPlaylists(loaded);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, []);
 
   async function handleCreate() {
     if (!user || !title.trim()) return;

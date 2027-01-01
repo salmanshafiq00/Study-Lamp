@@ -6,6 +6,7 @@ import { readDocLocalFirst, readLocalFirst } from "@/lib/firestore/readThrough";
 import { db } from "@/lib/firebase";
 import { mapWithConcurrency } from "@/lib/allVideosUtils";
 import { computePlaylistSummary, summaryNeedsWrite } from "@/lib/playlistSummary";
+import { clampVideoTitle } from "@/lib/video-metadata";
 import {
   cancelEntityShare, cancelSharesForEntities, cancelSharesInPlaylist, isShareSyncError, moveVideoShare,
   ShareSyncError, syncShareChecked,
@@ -285,6 +286,7 @@ export async function bulkAddVideosToPersonalPlaylist(
     refs.forEach((ref, i) => {
       batch.set(ref, {
         ...chunk[i],
+        title: clampVideoTitle(chunk[i].title),
         order: existing.length + start + i,
         status: "not_started" as WatchStatus,
         watchedPercentage: 0,
@@ -333,6 +335,7 @@ export async function addPersonalVideo(
   const existing = await getCountFromServer(videosCol(ownerId, playlistId));
   const ref = await addDoc(videosCol(ownerId, playlistId), {
     ...data,
+    title: clampVideoTitle(data.title),
     order: existing.data().count,
     status: "not_started" as WatchStatus,
     watchedPercentage: 0,
@@ -453,8 +456,9 @@ export async function updatePersonalVideoMeta(
     }
   }
 
+  const nextData = data.title !== undefined ? { ...data, title: clampVideoTitle(data.title) } : data;
   await updateDoc(videoRef, {
-    ...data, updatedAt: serverTimestamp(),
+    ...nextData, updatedAt: serverTimestamp(),
   });
   await syncShareChecked(ownerId, playlistId);
 }

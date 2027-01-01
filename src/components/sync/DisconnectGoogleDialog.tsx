@@ -22,33 +22,39 @@ export function DisconnectGoogleDialog({
   onDisconnected: (connection: GoogleConnectionSummary, removed: number) => void;
 }) {
   const { user } = useAuth();
-  const [counts, setCounts] = React.useState<Record<RemovalTarget, number>>({ calendar: 0, tasks: 0 });
-  const [loadingCounts, setLoadingCounts] = React.useState(false);
-  const [alsoRemove, setAlsoRemove] = React.useState(false);
+  const [countsState, setCountsState] = React.useState<{
+    connectionId: string;
+    counts: Record<RemovalTarget, number>;
+    done: boolean;
+  } | null>(null);
+  const [alsoRemoveState, setAlsoRemoveState] = React.useState<{ connectionId: string; value: boolean } | null>(null);
 
   const connectionId = connection?.id ?? null;
   const grantedScopes = connection?.grantedScopes;
+  const alsoRemove = connectionId !== null && alsoRemoveState?.connectionId === connectionId ? alsoRemoveState.value : false;
+  const counts = connectionId !== null && countsState?.connectionId === connectionId
+    ? countsState.counts
+    : { calendar: 0, tasks: 0 };
+  const loadingCounts = Boolean(
+    user && connectionId && grantedScopes && (countsState?.connectionId !== connectionId || !countsState.done)
+  );
 
   // Read-only: counts the mapped events/tasks so the checkbox can say how many there are.
   React.useEffect(() => {
-    setAlsoRemove(false);
-    setCounts({ calendar: 0, tasks: 0 });
     if (!user || !connectionId || !grantedScopes) return;
     let cancelled = false;
-    setLoadingCounts(true);
     void (async () => {
+      const next: Record<RemovalTarget, number> = { calendar: 0, tasks: 0 };
       try {
         const idToken = await user.getIdToken();
-        const next: Record<RemovalTarget, number> = { calendar: 0, tasks: 0 };
         for (const target of ["calendar", "tasks"] as const) {
           if (!grantedScopes.includes(target)) continue;
           next[target] = (await previewGoogleRemoval(idToken, { target, scope: "all", connectionId })).count;
         }
-        if (!cancelled) setCounts(next);
       } catch {
         // Without counts the option is simply not offered; disconnecting still works.
       } finally {
-        if (!cancelled) setLoadingCounts(false);
+        if (!cancelled) setCountsState({ connectionId, counts: next, done: true });
       }
     })();
     return () => { cancelled = true; };
@@ -93,7 +99,9 @@ export function DisconnectGoogleDialog({
             type="checkbox"
             className="mt-0.5 h-4 w-4"
             checked={alsoRemove}
-            onChange={(event) => setAlsoRemove(event.target.checked)}
+            onChange={(event) => {
+              if (connectionId) setAlsoRemoveState({ connectionId, value: event.target.checked });
+            }}
           />
           <span>
             Also remove {summary} that Study Lamp created

@@ -45,7 +45,7 @@ export const POST = withAuthedRoute<RouteParams["params"]>(async ({ uid, req, pa
       return await generateVideoSummary({ provider, apiKey, model, language }, { title: doc.title, description: null, transcript: text });
     });
     return NextResponse.json({ summary }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof ScannedPdfError) return NextResponse.json({ error: err.message }, { status: 422 });
     return aiErrorResponse(err, { fallbackMessage: "Something went wrong generating a summary.", logLabel: "Unexpected error generating document summary", hideServerMessages: true });
   }

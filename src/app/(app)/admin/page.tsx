@@ -15,6 +15,7 @@ import type { QueryDocumentSnapshot } from "firebase/firestore";
 import type { UserProfile } from "@/types";
 import { Search, ShieldOff, ShieldCheck, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 
 /**
  * Pure user list + management — enable/disable and role changes only.
@@ -34,16 +35,20 @@ export default function AllUsersPage() {
   const [loadingMore, setLoadingMore] = React.useState(false);
 
   // P2: one page of 25 users + a cheap COUNT query for the total, instead of reading every user document.
-  const load = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const [page, counts] = await Promise.all([listUsersPage(), getAdminUserCounts()]);
-      setUsers(page.users);
-      setCursor(page.cursor);
-      setTotalUsers(counts.totalUsers);
-    } finally {
-      setLoading(false);
-    }
+  React.useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const [page, counts] = await Promise.all([listUsersPage(), getAdminUserCounts()]);
+        if (!active) return;
+        setUsers(page.users);
+        setCursor(page.cursor);
+        setTotalUsers(counts.totalUsers);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   async function loadMore() {
@@ -60,8 +65,6 @@ export default function AllUsersPage() {
     }
   }
 
-  React.useEffect(() => { load(); }, [load]);
-
   async function handleToggleStatus(u: UserProfile) {
     const next = u.status === "active" ? "disabled" : "active";
     setPendingUid(u.uid);
@@ -69,8 +72,8 @@ export default function AllUsersPage() {
       await setUserStatus(u.uid, next);
       setUsers((prev) => prev.map((x) => (x.uid === u.uid ? { ...x, status: next } : x)));
       toast.success(next === "active" ? `${u.displayName || u.email} re-enabled` : `${u.displayName || u.email} disabled`);
-    } catch (err: any) {
-      toast.error(err?.message || "Couldn't update this user. Try again.");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Couldn't update this user. Try again."));
     } finally {
       setPendingUid(null);
     }

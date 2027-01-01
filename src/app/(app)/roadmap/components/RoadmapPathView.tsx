@@ -32,6 +32,7 @@ import {
   type RoadmapPhaseGroup,
 } from "@/lib/roadmapModel";
 import { renumberSteps } from "@/lib/roadmapUtils";
+import { errorMessage } from "@/lib/errorMessage";
 import type { Goal, LearningRoadmap, RoadmapProgress, RoadmapStep, RoadmapStepStatus } from "@/types";
 
 type PathFilter = "all" | "not-done" | "learning" | "this-week";
@@ -49,10 +50,6 @@ const STATUS_LABEL: Record<RoadmapStepStatus, string> = {
   done: "Done",
   skipped: "Skipped",
 };
-
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
 
 function nextStatus(status: RoadmapStepStatus): RoadmapStepStatus {
   if (status === "todo") return "learning";

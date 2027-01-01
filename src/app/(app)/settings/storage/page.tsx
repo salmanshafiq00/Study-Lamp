@@ -3,6 +3,7 @@
 import { Page, PageHeader } from "@/components/layout/PageHeader";
 import * as React from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -33,9 +34,22 @@ export default function StoragePage() {
 
   const refresh = React.useCallback(async () => {
     try { const data = await loadStorageHealth(); setCounts(data.counts); setNote(data.note); }
-    catch (error: any) { toast.error(error?.message || "Couldn't load storage counts."); }
+    catch (error: unknown) { toast.error(errorMessage(error, "Couldn't load storage counts.")); }
   }, []);
-  React.useEffect(() => { void refresh(); }, [refresh]);
+  React.useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const data = await loadStorageHealth();
+        if (!active) return;
+        setCounts(data.counts);
+        setNote(data.note);
+      } catch (error: unknown) {
+        if (active) toast.error(errorMessage(error, "Couldn't load storage counts."));
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   async function review(card: CleanupCard) {
     setBusy(card.action);
@@ -43,7 +57,7 @@ export default function StoragePage() {
       const { count } = await previewCleanupRequest(card.action, card.months);
       if (count === 0) toast.message("Nothing to clean up here.");
       else setPending({ card, count });
-    } catch (error: any) { toast.error(error?.message || "Couldn't count the items."); }
+    } catch (error: unknown) { toast.error(errorMessage(error, "Couldn't count the items.")); }
     finally { setBusy(null); }
   }
 
@@ -60,7 +74,7 @@ export default function StoragePage() {
         if (result.remaining === 0 || result.deleted === 0) break;
       }
       toast.success(`Removed ${deleted} item${deleted === 1 ? "" : "s"}.`);
-    } catch (error: any) { toast.error(error?.message || "Cleanup stopped. Nothing else was removed."); }
+    } catch (error: unknown) { toast.error(errorMessage(error, "Cleanup stopped. Nothing else was removed.")); }
     finally { setBusy(null); setPending(null); setProgress(""); void refresh(); }
   }
 
@@ -70,7 +84,7 @@ export default function StoragePage() {
       const found = await scanMigrations();
       if (found.fields.length + found.contentDocumentIds.length + found.annotationDocumentIds.length === 0) toast.message("Nothing needs moving.");
       else setScan(found);
-    } catch (error: any) { toast.error(error?.message || "Couldn't check your saved data."); }
+    } catch (error: unknown) { toast.error(errorMessage(error, "Couldn't check your saved data.")); }
     finally { setBusy(null); }
   }
 
@@ -88,7 +102,7 @@ export default function StoragePage() {
       }
       if (failed > 0) toast.warning(`Moved ${moved}. ${failed} could not be moved and were left unchanged.`);
       else toast.success(`Moved ${moved} item${moved === 1 ? "" : "s"} to Google Drive.`);
-    } catch (error: any) { toast.error(error?.message || "Moving stopped. Nothing was deleted without a verified copy."); }
+    } catch (error: unknown) { toast.error(errorMessage(error, "Moving stopped. Nothing was deleted without a verified copy.")); }
     finally { setBusy(null); setScan(null); setProgress(""); void refresh(); }
   }
 

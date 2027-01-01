@@ -23,6 +23,25 @@ import {
  * Dismissal persists in localStorage: the user asked for it to be closable,
  * and having it reappear on the next navigation would make the X feel broken.
  */
+const MOTIVATION_DISMISS_EVENT = "sl:motivation-banner-dismissed";
+
+function subscribeMotivationDismissed(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(MOTIVATION_DISMISS_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(MOTIVATION_DISMISS_EVENT, onChange);
+  };
+}
+
+function readMotivationDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(MOTIVATION_DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function MotivationBanner({
   input,
   className,
@@ -30,17 +49,10 @@ export function MotivationBanner({
   input: MotivationInput;
   className?: string;
 }) {
-  const [dismissed, setDismissed] = React.useState(true); // assume hidden until we've read storage
+  const storedDismissed = React.useSyncExternalStore(subscribeMotivationDismissed, readMotivationDismissed, () => true);
+  const [localDismissed, setLocalDismissed] = React.useState(false);
+  const dismissed = localDismissed || storedDismissed;
   const [now, setNow] = React.useState(() => new Date());
-
-  // Read on mount (not during render) so server and first client render agree.
-  React.useEffect(() => {
-    try {
-      setDismissed(window.localStorage.getItem(MOTIVATION_DISMISS_KEY) === "1");
-    } catch {
-      setDismissed(false);
-    }
-  }, []);
 
   // Re-render at the next rotation boundary. Keyed on `now` so each time the
   // boundary passes, we set state, which re-runs this effect and schedules the
@@ -54,9 +66,10 @@ export function MotivationBanner({
   const message = React.useMemo(() => buildMotivationMessage(input, now), [input, now]);
 
   function handleDismiss() {
-    setDismissed(true);
+    setLocalDismissed(true);
     try {
       window.localStorage.setItem(MOTIVATION_DISMISS_KEY, "1");
+      window.dispatchEvent(new Event(MOTIVATION_DISMISS_EVENT));
     } catch {
       // Non-fatal: it'll just come back next visit.
     }

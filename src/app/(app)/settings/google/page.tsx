@@ -13,11 +13,27 @@ import { useGoogleWorkspace } from "@/components/google/useGoogleWorkspace";
 import { cardFromLocation, GOOGLE_RETURN_PARAMS, messagesFromParams, type GoogleCardId } from "@/lib/googleSettings";
 import { toast } from "sonner";
 
+function subscribeNoop() {
+  return () => {};
+}
+
+function readWindowHash() {
+  return window.location.hash;
+}
+
 export default function GoogleSettingsPage() {
   const searchParams = useSearchParams();
   const workspace = useGoogleWorkspace();
-  const [activeCard, setActiveCard] = React.useState<GoogleCardId | null>(null);
+  const initialHash = React.useSyncExternalStore(subscribeNoop, readWindowHash, () => "");
+  const [latchedCard, setLatchedCard] = React.useState<GoogleCardId | null>(null);
+  const [highlightCleared, setHighlightCleared] = React.useState(false);
   const scrolled = React.useRef(false);
+
+  const locationCard = cardFromLocation(searchParams.get("tab"), initialHash);
+  if (locationCard && locationCard !== latchedCard && !highlightCleared) {
+    setLatchedCard(locationCard);
+  }
+  const activeCard = highlightCleared ? null : (latchedCard ?? locationCard);
 
   // The OAuth callbacks redirect back here with ?connected=<email>, ?error, ?missing=<feature> and ?tab=<card>.
   // Show the message once and pick the card to scroll to, then drop the parameters so a refresh doesn't repeat it.
@@ -27,8 +43,6 @@ export default function GoogleSettingsPage() {
       if (message.kind === "success") toast.success(message.text);
       else toast.error(message.text);
     }
-    const card = cardFromLocation(searchParams.get("tab"), window.location.hash);
-    if (card) setActiveCard(card);
     if (GOOGLE_RETURN_PARAMS.some((name) => searchParams.has(name))) {
       const url = new URL(window.location.href);
       for (const name of GOOGLE_RETURN_PARAMS) url.searchParams.delete(name);
@@ -41,7 +55,7 @@ export default function GoogleSettingsPage() {
     if (!activeCard || workspace.loading || scrolled.current) return;
     scrolled.current = true;
     document.getElementById(activeCard)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    const timer = window.setTimeout(() => setActiveCard(null), 4000);
+    const timer = window.setTimeout(() => setHighlightCleared(true), 4000);
     return () => window.clearTimeout(timer);
   }, [activeCard, workspace.loading]);
 

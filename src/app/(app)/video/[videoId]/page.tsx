@@ -41,9 +41,30 @@ import { calculateProgress, shouldPersistProgress } from "@/lib/watchProgress";
 import type { PriorityLevel, QuizQuestion, UserVideoState, Video } from "@/types";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 import { getBackToPlaylistHref } from "@/lib/watchPage";
 import { usePlan } from "@/components/plan/PlanProvider";
 import { PlanSuggestions } from "@/components/plan/PlanSuggestions";
+
+const VIDEO_PLAYLIST_VISIBLE_KEY = "videoPlaylistVisible";
+const VIDEO_PLAYLIST_VISIBLE_EVENT = "sl:video-playlist-visible";
+
+function subscribePlaylistVisible(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(VIDEO_PLAYLIST_VISIBLE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(VIDEO_PLAYLIST_VISIBLE_EVENT, onChange);
+  };
+}
+
+function readPlaylistVisible(): boolean {
+  try {
+    return window.localStorage.getItem(VIDEO_PLAYLIST_VISIBLE_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
 
 export default function VideoPage() {
   const params = useParams<{ videoId: string }>();
@@ -81,28 +102,53 @@ export default function VideoPage() {
   // ?t=<seconds> from a Saved-page moment: seek there once and keep it out of resume progress.
   const startAtParam = React.useMemo(() => parseStartSeconds(searchParams.get("t")), [searchParams]);
   const [seekTarget, setSeekTarget] = React.useState<number | null>(startAtParam);
-  React.useEffect(() => { setSeekTarget(startAtParam); }, [videoId, startAtParam]);
-  const [playlistVisible, setPlaylistVisible] = React.useState(true);
+  const seekKey = `${videoId}:${startAtParam ?? ""}`;
+  const [prevSeekKey, setPrevSeekKey] = React.useState(seekKey);
+  if (prevSeekKey !== seekKey) {
+    setPrevSeekKey(seekKey);
+    setSeekTarget(startAtParam);
+  }
+  const [prevVideoId, setPrevVideoId] = React.useState(videoId);
+  if (prevVideoId !== videoId) {
+    setPrevVideoId(videoId);
+    setActiveTab((tab) => (tab === "playlist" ? tab : "summary"));
+    setTranscriptPrompt(null);
+  }
+  const storedPlaylistVisible = React.useSyncExternalStore(
+    subscribePlaylistVisible,
+    readPlaylistVisible,
+    () => true,
+  );
+  const [localPlaylistVisible, setLocalPlaylistVisible] = React.useState<boolean | null>(null);
+  const playlistVisible = localPlaylistVisible ?? storedPlaylistVisible;
+  const togglePlaylistVisible = React.useCallback(() => {
+    const next = !playlistVisible;
+    setLocalPlaylistVisible(next);
+    try {
+      window.localStorage.setItem(VIDEO_PLAYLIST_VISIBLE_KEY, String(next));
+      window.dispatchEvent(new Event(VIDEO_PLAYLIST_VISIBLE_EVENT));
+    } catch { /* ignore */ }
+  }, [playlistVisible]);
   const lastProgressSaveRef = React.useRef(0);
   const previousProgressRef = React.useRef(0);
   const transcriptInputRef = React.useRef<HTMLTextAreaElement>(null);
 
   React.useEffect(() => {
-    const saved = window.localStorage.getItem("videoPlaylistVisible");
-    if (saved !== null) setPlaylistVisible(saved === "true");
-  }, []);
-
-  React.useEffect(() => {
-    window.localStorage.setItem("videoPlaylistVisible", String(playlistVisible));
-  }, [playlistVisible]);
-
-  React.useEffect(() => {
     previousProgressRef.current = 0;
     lastProgressSaveRef.current = Date.now();
-    // Stay on the Playlist tab when the next video was picked from it.
-    setActiveTab((tab) => (tab === "playlist" ? tab : "summary"));
-    setTranscriptPrompt(null);
   }, [videoId]);
+
+  const fetchVideoBundle = React.useCallback(async (uid: string, targetPlaylistId: string, targetVideoId: string) => {
+    return Promise.all([
+      getPlaylist(targetPlaylistId),
+      listVideos(targetPlaylistId),
+      getUserVideoState(uid, targetVideoId),
+      getAllUserVideoStates(uid),
+      getNote(uid, targetVideoId),
+      getSummary(uid, targetVideoId),
+      getTranscript(uid, targetVideoId),
+    ]);
+  }, []);
 
   const load = React.useCallback(async () => {
     if (!mounted) return;
@@ -113,17 +159,9 @@ export default function VideoPage() {
     setLoading(true);
     let results;
     try {
-      results = await Promise.all([
-      getPlaylist(playlistId),
-      listVideos(playlistId),
-      getUserVideoState(user.uid, videoId),
-      getAllUserVideoStates(user.uid),
-      getNote(user.uid, videoId),
-      getSummary(user.uid, videoId),
-      getTranscript(user.uid, videoId),
-    ]);
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to load this video.");
+      results = await fetchVideoBundle(user.uid, playlistId, videoId);
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to load this video."));
       setLoading(false);
       return;
     }
@@ -137,9 +175,32 @@ export default function VideoPage() {
     setSummary(sm?.content || "");
     setTranscript(tr?.content || "");
     setLoading(false);
-  }, [mounted, user, playlistId, videoId]);
+  }, [mounted, user, playlistId, videoId, fetchVideoBundle]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    if (!mounted) return;
+    if (!user || !playlistId || !videoId) return;
+    let active = true;
+    void (async () => {
+      try {
+        const [p, vids, s, states, n, sm, tr] = await fetchVideoBundle(user.uid, playlistId, videoId);
+        if (!active) return;
+        setPlaylistVideos(vids);
+        setPlaylistTitle(p?.title || "Current playlist");
+        setVideo(vids.find((v) => v.id === videoId) || null);
+        setState(s);
+        setPlaylistStates(states);
+        setNote(n?.content || "");
+        setSummary(sm?.content || "");
+        setTranscript(tr?.content || "");
+      } catch (error: unknown) {
+        if (active) toast.error(errorMessage(error, "Failed to load this video."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [mounted, user, playlistId, videoId, fetchVideoBundle]);
 
   const debouncedSaveSummary = useDebouncedCallback((id: string, val: string) => {
     if (user) saveSummary(user.uid, id, val);
@@ -476,7 +537,7 @@ export default function VideoPage() {
         playlist={playlist}
         playlistLabel={`${index + 1}/${playlistVideos.length}`}
         playlistVisible={playlistVisible}
-        onTogglePlaylist={() => setPlaylistVisible((value) => !value)}
+        onTogglePlaylist={togglePlaylistVisible}
         tabs={[
           {
             value: "summary",

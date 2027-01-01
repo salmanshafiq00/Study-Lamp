@@ -6,6 +6,7 @@ import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { friendlyAuthError } from "@/lib/authErrors";
+import { errorCode, errorMessage } from "@/lib/errorMessage";
 import { resendCooldownRemaining } from "@/lib/emailVerification";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -89,13 +90,14 @@ export default function LoginPage() {
         toast.success("Password reset email sent");
         setMode("login");
       }
-    } catch (err: any) {
-      if (err?.code === "auth/email-not-verified") {
+    } catch (err: unknown) {
+      const code = errorCode(err);
+      if (code === "auth/email-not-verified") {
         // Correct password, but the email link hasn't been clicked yet.
         setVerifyNotice(mode === "verify" ? "Not verified yet — open the link in your email first." : "Please verify your email before signing in. We sent you a link when you registered.");
         setMode("verify");
       } else {
-        toast.error(friendlyAuthError(err?.code));
+        toast.error(friendlyAuthError(code));
       }
     } finally {
       setSubmitting(false);
@@ -115,8 +117,8 @@ export default function LoginPage() {
         setVerifyNotice(null);
         toast.success("Verification email sent. Check your inbox (and spam).");
       }
-    } catch (err: any) {
-      toast.error(friendlyAuthError(err?.code));
+    } catch (err: unknown) {
+      toast.error(friendlyAuthError(errorCode(err)));
     } finally {
       setSubmitting(false);
     }
@@ -127,10 +129,11 @@ export default function LoginPage() {
     try {
       await loginWithGoogle();
       toast.success("Welcome!");
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Popup closed by the user isn't a real error — don't show a toast for it.
-      if (err?.code !== "auth/popup-closed-by-user" && err?.code !== "auth/cancelled-popup-request") {
-        toast.error(err?.message || "Google sign-in failed. Please try again.");
+      const code = errorCode(err);
+      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+        toast.error(errorMessage(err, "Google sign-in failed. Please try again."));
       }
     } finally {
       setGoogleSubmitting(false);

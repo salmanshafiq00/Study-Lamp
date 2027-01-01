@@ -6,6 +6,25 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const KEY = (id: string) => `sl:guide:${id}`;
+const GUIDE_EVENT = "sl:guide-storage";
+
+function subscribeGuideStorage(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(GUIDE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(GUIDE_EVENT, onChange);
+  };
+}
+
+function readGuideStorage(id: string): "open" | "closed" | null {
+  try {
+    const saved = window.localStorage.getItem(KEY(id));
+    return saved === "open" || saved === "closed" ? saved : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * A collapsible "How this works" panel.
@@ -32,32 +51,33 @@ export function GuideCard({
   tourAnchor?: string;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = React.useState(defaultOpen);
+  const saved = React.useSyncExternalStore(
+    subscribeGuideStorage,
+    () => readGuideStorage(id),
+    () => null,
+  );
+  const [localState, setLocalState] = React.useState<{ id: string; open: boolean } | null>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(KEY(id));
-      if (saved === "open") setOpen(true);
-      else if (saved === "closed") setOpen(false);
-    } catch { /* private mode — keep the default */ }
-  }, [id]);
 
   React.useEffect(() => {
     const onOpen = (event: Event) => {
       if ((event as CustomEvent<string>).detail !== id) return;
-      setOpen(true);
+      setLocalState({ id, open: true });
       requestAnimationFrame(() => rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     };
     window.addEventListener("sl:guide-open", onOpen);
     return () => window.removeEventListener("sl:guide-open", onOpen);
   }, [id]);
 
-  const isOpen = open || forceOpen;
+  const baseOpen = localState?.id === id ? localState.open : (saved === "open" ? true : saved === "closed" ? false : defaultOpen);
+  const isOpen = baseOpen || forceOpen;
   const toggle = () => {
     const next = !isOpen;
-    setOpen(next);
-    try { window.localStorage.setItem(KEY(id), next ? "open" : "closed"); } catch { /* ignore */ }
+    setLocalState({ id, open: next });
+    try {
+      window.localStorage.setItem(KEY(id), next ? "open" : "closed");
+      window.dispatchEvent(new Event(GUIDE_EVENT));
+    } catch { /* ignore */ }
   };
 
   return (

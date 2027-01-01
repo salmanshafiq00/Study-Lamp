@@ -33,6 +33,27 @@ export function useTour(): TourContextValue {
   return ctx;
 }
 
+const TOUR_MIRROR_EVENT = "sl:tour-mirror";
+
+function subscribeTourMirror(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(TOUR_MIRROR_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(TOUR_MIRROR_EVENT, onChange);
+  };
+}
+
+function readAllMirrorsJson(uid: string | undefined): string {
+  if (!uid || typeof window === "undefined") return "";
+  const map: Record<string, TourRecordLike> = {};
+  for (const def of TOUR_LIST) {
+    const local = readMirror(uid, def.id);
+    if (local) map[def.id] = local;
+  }
+  return JSON.stringify(map);
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Waits until the first anchored, non-drawer step is on screen (pages render data asynchronously). */
@@ -52,7 +73,15 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const [records, setRecords] = React.useState<Record<string, TourRecordLike | undefined>>({});
+  const mirrorJson = React.useSyncExternalStore(
+    subscribeTourMirror,
+    () => readAllMirrorsJson(user?.uid),
+    () => "",
+  );
+  const [localOverrides, setLocalOverrides] = React.useState<{
+    uid: string;
+    entries: Record<string, TourRecordLike | null>;
+  } | null>(null);
   const [activeTourId, setActiveTourId] = React.useState<TourId | null>(null);
   // Bumped to make isOffered() re-evaluate after the page has rendered its anchors.
   const [, setTick] = React.useState(0);
@@ -65,23 +94,39 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const startTourRef = React.useRef<(id: TourId, opts?: { force?: boolean }) => void>(() => {});
 
   // Merge profile-stored records with the localStorage mirror (mirror wins when newer/exists).
-  React.useEffect(() => {
-    if (!user || !profile) return;
+  const records = React.useMemo(() => {
+    if (!user || !profile) return {};
+    let mirrors: Record<string, TourRecordLike | undefined> = {};
+    if (mirrorJson) {
+      try {
+        mirrors = JSON.parse(mirrorJson) as Record<string, TourRecordLike | undefined>;
+      } catch {
+        mirrors = {};
+      }
+    }
+    const overrides = localOverrides?.uid === user.uid ? localOverrides.entries : undefined;
     const merged: Record<string, TourRecordLike | undefined> = {};
     for (const def of TOUR_LIST) {
-      const remote = profile.tours?.[def.id] as TourRecordLike | undefined;
-      const local = readMirror(user.uid, def.id);
-      merged[def.id] = local ?? remote;
+      if (overrides && Object.prototype.hasOwnProperty.call(overrides, def.id)) {
+        merged[def.id] = overrides[def.id] ?? undefined;
+      } else {
+        const remote = profile.tours?.[def.id] as TourRecordLike | undefined;
+        merged[def.id] = mirrors[def.id] ?? remote;
+      }
     }
-    setRecords(merged);
-  }, [user, profile]);
+    return merged;
+  }, [user, profile, mirrorJson, localOverrides]);
 
   const persist = React.useCallback(
     async (def: TourDef, status: TourStatus, step: number) => {
       if (!user) return;
       const record: TourRecordLike = { v: def.version, status, step };
-      setRecords((current) => ({ ...current, [def.id]: record }));
+      setLocalOverrides((prev) => ({
+        uid: user.uid,
+        entries: { ...(prev?.uid === user.uid ? prev.entries : {}), [def.id]: record },
+      }));
       writeMirror(user.uid, def.id, record);
+      window.dispatchEvent(new Event(TOUR_MIRROR_EVENT));
       try {
         await updateDoc(doc(db, "users", user.uid), { [`tours.${def.id}`]: { ...record, at: serverTimestamp() } });
       } catch {
@@ -203,13 +248,14 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     [records, pathname, router, run],
   );
 
-  startTourRef.current = startTour;
-
   // Leaving the page ends any running tour (its anchors are gone); then start a pending one.
   // Depends on `pathname` ONLY (through refs): re-running when `run`/`user` identity changes
   // would destroy a tour that is in progress.
   const runRef = React.useRef(run);
-  runRef.current = run;
+  React.useEffect(() => {
+    startTourRef.current = startTour;
+    runRef.current = run;
+  }, [startTour, run]);
   React.useEffect(() => {
     destroyActive(true);
     const pending = pendingRef.current;
@@ -268,8 +314,13 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const resetAll = React.useCallback(async () => {
     if (!user) return;
     destroyActive(true);
-    TOUR_LIST.forEach((def) => writeMirror(user.uid, def.id, null));
-    setRecords({});
+    const cleared: Record<string, TourRecordLike | null> = {};
+    TOUR_LIST.forEach((def) => {
+      writeMirror(user.uid, def.id, null);
+      cleared[def.id] = null;
+    });
+    setLocalOverrides({ uid: user.uid, entries: cleared });
+    window.dispatchEvent(new Event(TOUR_MIRROR_EVENT));
     try { await updateDoc(doc(db, "users", user.uid), { tours: deleteField() }); } catch { /* ignore */ }
   }, [user, destroyActive]);
 

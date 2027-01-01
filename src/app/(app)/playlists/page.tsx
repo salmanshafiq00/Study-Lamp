@@ -27,6 +27,7 @@ import { LayoutGrid, List as ListIcon, ListVideo, Plus, Search, SlidersHorizonta
 import { FilterChip } from "@/components/shared/FilterChip";
 import { formatWatchTime } from "@/lib/utils";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 import { QuickAddVideoDialog } from "@/components/video/QuickAddVideoDialog";
 import { ShareDialog } from "@/components/share/ShareDialog";
 import { TagCategoryPicker } from "@/components/shared/TagCategoryPicker";
@@ -67,17 +68,23 @@ export default function MyPlaylistsPage() {
     try { return window.localStorage.getItem("sl:playlists-view") === "list" ? "list" : "grid"; } catch { return "grid"; }
   });
 
-  const load = React.useCallback(async () => {
-    if (!ownerId) return;
-    setLoading(true);
-    const res = await listPersonalPlaylistsLocalFirst(ownerId, (fresh) => {
+  const fetchPlaylists = React.useCallback(async () => {
+    if (!ownerId) return null;
+    return listPersonalPlaylistsLocalFirst(ownerId, (fresh) => {
       setPlaylists(fresh);
       setFromCache(false);
     });
+  }, [ownerId]);
+
+  const load = React.useCallback(async () => {
+    if (!ownerId) return;
+    setLoading(true);
+    const res = await fetchPlaylists();
+    if (!res) return;
     setPlaylists(res.playlists);
     setFromCache(res.fromCache);
     setLoading(false);
-  }, [ownerId]);
+  }, [ownerId, fetchPlaylists]);
 
   // Cards show cover/progress/"Continue" from a summary stored on each playlist doc, so the
   // list needs no per-video reads. Playlists created before summaries existed (or flagged stale
@@ -102,7 +109,18 @@ export default function MyPlaylistsPage() {
     })();
   }, [loading, playlists, user, ownerId]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    if (!ownerId) return;
+    let active = true;
+    void (async () => {
+      const res = await fetchPlaylists();
+      if (!active || !res) return;
+      setPlaylists(res.playlists);
+      setFromCache(res.fromCache);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, [ownerId, fetchPlaylists]);
   React.useEffect(() => {
     if (!ownerId) return;
     Promise.all([listCategories(ownerId), listTags()]).then(([nextCategories, nextTags]) => { setCategories(nextCategories); setTags(nextTags); }).catch(() => {});
@@ -167,8 +185,8 @@ export default function MyPlaylistsPage() {
       await deletePersonalPlaylist(ownerId, playlist.id);
       setPlaylists((current) => current.filter((p) => p.id !== playlist.id));
       toast.success("Playlist deleted");
-    } catch (error: any) {
-      toast.error(error?.message || "Unable to delete this playlist.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Unable to delete this playlist."));
     }
   }
   const categoryCounts = categories.map((category) => ({ ...category, count: playlists.filter((playlist) => playlist.categoryId === category.id).length }));

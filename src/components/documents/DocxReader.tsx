@@ -67,7 +67,23 @@ function readScrollRatio(scroller: Element): number {
   return range > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / range)) : 0;
 }
 
-export function DocxReader({
+export function DocxReader(props: {
+  title: string;
+  sourceUrl: string | null;
+  onDownload: () => void;
+  onPlainText: () => Promise<string>;
+  /** Saved vertical position (0..1), restored once the document has rendered. */
+  initialScrollRatio?: number;
+  /** Saved zoom as a factor (1 = 100 %). */
+  initialZoom?: number;
+  /** Throttled to at most one call per second. `zoom` is a factor (1 = 100 %). */
+  onProgress?: (progress: { scrollRatio: number; zoom: number }) => void;
+  onBytes?: (bytes: ArrayBuffer) => void;
+}) {
+  return <DocxReaderSession key={props.sourceUrl ?? ""} {...props} />;
+}
+
+function DocxReaderSession({
   title,
   sourceUrl,
   onDownload,
@@ -81,11 +97,8 @@ export function DocxReader({
   sourceUrl: string | null;
   onDownload: () => void;
   onPlainText: () => Promise<string>;
-  /** Saved vertical position (0..1), restored once the document has rendered. */
   initialScrollRatio?: number;
-  /** Saved zoom as a factor (1 = 100 %). */
   initialZoom?: number;
-  /** Throttled to at most one call per second. `zoom` is a factor (1 = 100 %). */
   onProgress?: (progress: { scrollRatio: number; zoom: number }) => void;
   onBytes?: (bytes: ArrayBuffer) => void;
 }) {
@@ -108,18 +121,25 @@ export function DocxReader({
   const reportingReady = React.useRef(false);
   const detachScrollListener = React.useRef<(() => void) | null>(null);
   const onProgressRef = React.useRef(onProgress);
-  onProgressRef.current = onProgress;
   const onBytesRef = React.useRef(onBytes);
-  React.useEffect(() => { onBytesRef.current = onBytes; });
-  const progressThrottle = React.useMemo(() => createThrottle<{ scrollRatio: number; zoom: number }>(
-    (value) => onProgressRef.current?.(value),
-    PROGRESS_INTERVAL_MS,
-  ), []);
-  React.useEffect(() => () => {
-    // The page flushes its own pending save on unmount, so hand over the last position first.
-    progressThrottle.flush();
-    detachScrollListener.current?.();
-  }, [progressThrottle]);
+  React.useEffect(() => {
+    onProgressRef.current = onProgress;
+    onBytesRef.current = onBytes;
+  }, [onProgress, onBytes]);
+  const progressThrottleRef = React.useRef<ReturnType<typeof createThrottle<{ scrollRatio: number; zoom: number }>> | null>(null);
+  React.useEffect(() => {
+    const throttle = createThrottle<{ scrollRatio: number; zoom: number }>(
+      (value) => onProgressRef.current?.(value),
+      PROGRESS_INTERVAL_MS,
+    );
+    progressThrottleRef.current = throttle;
+    return () => {
+      // The page flushes its own pending save on unmount, so hand over the last position first.
+      throttle.flush();
+      progressThrottleRef.current = null;
+      detachScrollListener.current?.();
+    };
+  }, []);
 
   const renderDocument = React.useCallback(async (bytes: ArrayBuffer, view: ViewMode, zoomPct: number) => {
     const frameDocument = iframeRef.current?.contentDocument;
@@ -159,7 +179,7 @@ export function DocxReader({
     const markUser = () => { touchedByUser = true; };
     const handleScroll = () => {
       if (!reportingReady.current) return;
-      progressThrottle.call({ scrollRatio: readScrollRatio(scroller), zoom: layoutSettings.current.zoom / 100 });
+      progressThrottleRef.current?.call({ scrollRatio: readScrollRatio(scroller), zoom: layoutSettings.current.zoom / 100 });
     };
     frameDocument.addEventListener("scroll", handleScroll, { passive: true });
     frameDocument.addEventListener("wheel", markUser, { passive: true });
@@ -185,16 +205,13 @@ export function DocxReader({
       requestAnimationFrame(() => { if (!touchedByUser) apply(); });
       setTimeout(() => { if (!touchedByUser) apply(); }, 300);
     }
-  }, [progressThrottle]);
+  }, []);
 
   React.useEffect(() => {
     let active = true;
     const controller = new AbortController();
     documentBytes.current = null;
     reportingReady.current = false;
-    setPlainText(null);
-    setError(null);
-    setLoading(true);
     if (!sourceUrl) return () => { active = false; };
 
     void (async () => {
@@ -236,7 +253,7 @@ export function DocxReader({
     setZoom(value);
     const frameDocument = iframeRef.current?.contentDocument;
     if (!mode || !frameDocument?.body || loading) return;
-    progressThrottle.call({ scrollRatio: zoomFrame(frameDocument, mode, value), zoom: value / 100 });
+    progressThrottleRef.current?.call({ scrollRatio: zoomFrame(frameDocument, mode, value), zoom: value / 100 });
   }
 
   async function changeMode(next: ViewMode) {

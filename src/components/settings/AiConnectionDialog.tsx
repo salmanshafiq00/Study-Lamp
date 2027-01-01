@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 
 // ---------------------------------------------------------
 // Provider labels
@@ -61,6 +62,40 @@ export function AiConnectionDialog({
   onOpenChange,
   connection,
   onSaved,
+  createConnection,
+  updateConnection,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /**
+   * Present → edit that connection.
+   * Absent → create a new one.
+   */
+  connection?: AiConnectionSummary | null;
+  onSaved: (connection: AiConnectionSummary) => void;
+  createConnection?: typeof createAiConnection;
+  updateConnection?: typeof updateAiConnection;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open ? (
+        <AiConnectionDialogContent
+          key={connection?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          connection={connection}
+          onSaved={onSaved}
+          createConnection={createConnection}
+          updateConnection={updateConnection}
+        />
+      ) : null}
+    </Dialog>
+  );
+}
+
+function AiConnectionDialogContent({
+  onOpenChange,
+  connection,
+  onSaved,
 
   createConnection = async (
     idToken,
@@ -82,16 +117,10 @@ export function AiConnectionDialog({
       input
     ),
 }: {
-  open: boolean;
-
   onOpenChange: (
     open: boolean
   ) => void;
 
-  /**
-   * Present → edit that connection.
-   * Absent → create a new one.
-   */
   connection?:
     | AiConnectionSummary
     | null;
@@ -119,60 +148,30 @@ export function AiConnectionDialog({
     React.useState(false);
 
   const [model, setModel] =
-    React.useState("");
+    React.useState(connection?.model || "");
 
   const [label, setLabel] =
-    React.useState("");
+    React.useState(connection?.label || "");
 
   const [provider, setProvider] =
-    React.useState<AiProvider>("gemini");
+    React.useState<AiProvider>(connection?.provider || "gemini");
 
   const [saving, setSaving] =
     React.useState(false);
 
+  // Seed with the connection's current model so the dropdown isn't
+  // empty/disabled before the user refreshes — the actual list of
+  // alternatives still needs a refresh (or a freshly loaded key on
+  // create), but the current selection stays visible and won't be lost.
   const [availableModels, setAvailableModels] =
-    React.useState<AiModel[]>([]);
-
-  const [modelLoading, setModelLoading] =
-    React.useState(false);
-
-  // -------------------------------------------------------
-  // Reset / seed form
-  // -------------------------------------------------------
-
-  React.useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    setApiKey("");
-    setShowApiKey(false);
-
-    setModel(
-      connection?.model || ""
-    );
-
-    setLabel(
-      connection?.label || ""
-    );
-
-    setProvider(
-      connection?.provider || "gemini"
-    );
-
-    // Seed with the connection's current model so the dropdown isn't
-    // empty/disabled before the user refreshes — the actual list of
-    // alternatives still needs a refresh (or a freshly loaded key on
-    // create), but the current selection stays visible and won't be lost.
-    setAvailableModels(
+    React.useState<AiModel[]>(() =>
       connection?.model
         ? [{ id: connection.model, name: connection.model }]
         : []
     );
 
-    setSaving(false);
-    setModelLoading(false);
-  }, [open, connection]);
+  const [modelLoading, setModelLoading] =
+    React.useState(false);
 
   // -------------------------------------------------------
   // Refresh models for an existing connection, without
@@ -211,15 +210,14 @@ export function AiConnectionDialog({
           `${models.length} models loaded.`
         );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(
         "Failed to refresh AI models",
         error
       );
 
       toast.error(
-        error?.message ||
-          "Unable to refresh models."
+        errorMessage(error, "Unable to refresh models.")
       );
     } finally {
       setModelLoading(false);
@@ -271,15 +269,14 @@ export function AiConnectionDialog({
           `${models.length} models loaded.`
         );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(
         "Failed to load AI models",
         error
       );
 
       toast.error(
-        error?.message ||
-          "Unable to load models."
+        errorMessage(error, "Unable to load models.")
       );
     } finally {
       setModelLoading(false);
@@ -346,10 +343,9 @@ export function AiConnectionDialog({
       onSaved(saved);
 
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(
-        error?.message ||
-          "Unable to save this connection."
+        errorMessage(error, "Unable to save this connection.")
       );
     } finally {
       setSaving(false);
@@ -361,10 +357,6 @@ export function AiConnectionDialog({
   // -------------------------------------------------------
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -601,6 +593,5 @@ export function AiConnectionDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
   );
 }

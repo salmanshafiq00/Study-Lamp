@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createPersonalPlaylist } from "@/lib/firestore/personalPlaylists";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 import { TagCategoryPicker } from "@/components/shared/TagCategoryPicker";
 
 export function QuickAddPlaylistDialog({ ownerId, open, onOpenChange, onCreated }: {
@@ -39,8 +40,8 @@ export function QuickAddPlaylistDialog({ ownerId, open, onOpenChange, onCreated 
       reset();
       onOpenChange(false);
       onCreated?.();
-    } catch (error: any) {
-      toast.error(error?.message || "Unable to create playlist.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Unable to create playlist."));
     } finally {
       setSaving(false);
     }
@@ -62,7 +63,7 @@ export function QuickAddPlaylistDialog({ ownerId, open, onOpenChange, onCreated 
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button>
           <Button onClick={handleCreate} disabled={saving || !title.trim()}>{saving ? "Creating..." : "Create playlist"}</Button>
         </DialogFooter>
       </DialogContent>

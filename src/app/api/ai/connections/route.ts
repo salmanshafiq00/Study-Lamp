@@ -8,7 +8,7 @@ export const GET = withAuthedRoute(async ({ uid }) => {
   try {
     const connections = await listConnections(uid);
     return NextResponse.json({ connections }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (err: any) {
+  } catch (err: unknown) {
     logServerError("Failed to list AI connections", err);
     return NextResponse.json({ error: "Failed to load connections." }, { status: 500 });
   }
@@ -34,7 +34,7 @@ export const POST = withAuthedRoute(async ({ uid, req }) => {
       status: 201,
       headers: { "Cache-Control": "private, no-store" },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Deliberately generic — never let a raw error object (which could
     // theoretically echo back request data) reach the client.
     logServerError("Failed to create AI connection", err);

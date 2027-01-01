@@ -16,6 +16,7 @@ import { detectVideoPlatform, normalizeVideoUrl } from "@/lib/video-platforms";
 import { extractYouTubeId, youtubeThumbnail } from "@/lib/utils";
 import type { Playlist } from "@/types";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 import { FileJson, Upload } from "lucide-react";
 
 interface RawRow {
@@ -141,8 +142,8 @@ export default function AdminImportJsonPage() {
           setNewPlaylistTitle(JSON.parse(raw)[0].Playlist);
         }
         toast.success(`Parsed ${valid.length} valid videos; ${invalid.length} invalid entries skipped.`);
-      } catch (e: any) {
-        setError(e.message || "Couldn't parse that JSON.");
+      } catch (e: unknown) {
+        setError(errorMessage(e, "Couldn't parse that JSON."));
         setRows([]);
         setInvalidRows([]);
       }
@@ -221,8 +222,8 @@ export default function AdminImportJsonPage() {
       setNewPlaylistTitle("");
       setTargetPlaylistId("");
       listPlaylists(true).then(setPlaylists);
-    } catch (e: any) {
-      toast.error(e.message || "Import failed");
+    } catch (e: unknown) {
+      toast.error(errorMessage(e, "Import failed"));
     } finally {
       setImporting(false);
     }

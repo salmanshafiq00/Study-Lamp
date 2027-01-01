@@ -32,14 +32,20 @@ export default function NotificationsPage() {
   const [loading, setLoading] = React.useState(true);
   const [marking, setMarking] = React.useState(false);
 
+  const uid = user?.uid;
+
+  const fetchNotifications = React.useCallback(async (targetUid: string) => {
+    return listNotificationsLocalFirst(targetUid, 100, (fresh) => {
+      setNotifications(fresh);
+      setFromCache(false);
+    });
+  }, []);
+
   const refresh = React.useCallback(async () => {
-    if (!user?.uid) return;
+    if (!uid) return;
     setLoading(true);
     try {
-      const res = await listNotificationsLocalFirst(user.uid, 100, (fresh) => {
-        setNotifications(fresh);
-        setFromCache(false);
-      });
+      const res = await fetchNotifications(uid);
       setNotifications(res.notifications);
       setFromCache(res.fromCache);
     } catch {
@@ -47,9 +53,25 @@ export default function NotificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.uid]);
+  }, [uid, fetchNotifications]);
 
-  React.useEffect(() => { void refresh(); }, [refresh]);
+  React.useEffect(() => {
+    if (!uid) return;
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetchNotifications(uid);
+        if (!active) return;
+        setNotifications(res.notifications);
+        setFromCache(res.fromCache);
+      } catch {
+        if (active) setNotifications([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [uid, fetchNotifications]);
 
   const unread = notifications.filter((n) => !n.read).length;
   const ordered = React.useMemo(() => sortNotifications(notifications), [notifications]);

@@ -23,12 +23,14 @@ export function FocusEditor({
   const { user } = useAuth();
   const [editing, setEditing] = React.useState(false);
   const [value, setValue] = React.useState(currentSubtopics.join(", "));
+  const [prevSubtopics, setPrevSubtopics] = React.useState(currentSubtopics);
   const [checking, setChecking] = React.useState(false);
   const [clarifyOptions, setClarifyOptions] = React.useState<{ label: string; description: string }[] | null>(null);
 
-  React.useEffect(() => {
+  if (prevSubtopics !== currentSubtopics) {
+    setPrevSubtopics(currentSubtopics);
     setValue(currentSubtopics.join(", "));
-  }, [currentSubtopics]);
+  }
 
   async function commit(rawValue: string) {
     const subtopics = rawValue.split(",").map((s) => s.trim()).filter(Boolean);

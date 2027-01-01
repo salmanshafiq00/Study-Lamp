@@ -10,6 +10,7 @@
  * number from YouTube's player response, so durations still work.
  */
 
+import { errorMessage } from "@/lib/errorMessage";
 import { fetchYouTubeDurationsFromYouTube } from "./youtubeDurationFallback";
 
 export function parseIso8601Duration(iso: string): number | null {
@@ -80,8 +81,8 @@ async function fetchViaDataApi(
         const seconds = item?.contentDetails?.duration ? parseIso8601Duration(item.contentDetails.duration) : null;
         if (item?.id && seconds !== null) durations[item.id] = seconds;
       });
-    } catch (e: any) {
-      error = e?.message || "Network error contacting the YouTube Data API";
+    } catch (e: unknown) {
+      error = errorMessage(e, "Network error contacting the YouTube Data API");
     }
   }
 

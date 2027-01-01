@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useConnectivity } from "@/hooks/useConnectivity";
 import { getAiPreferences } from "@/lib/aiPreferencesClient";
 import { getConnectivityState } from "@/lib/offline/connectivity";
 import type { AiLanguage } from "@/lib/ai/types";
@@ -9,6 +10,12 @@ import { toast } from "sonner";
 
 function aiLanguageCacheKey(uid: string): string {
   return `sl.aiLanguage.${uid}`;
+}
+
+function subscribeAiLanguageStorage(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
 }
 
 function readCachedAiLanguage(uid: string): AiLanguage | null {
@@ -54,58 +61,62 @@ const AiLanguageContext = React.createContext<AiLanguageContextValue>({
  */
 export function AiLanguageProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const { isOnline } = useConnectivity();
   const uid = user?.uid;
-  const [defaultLanguage, setDefaultLanguage] = React.useState<AiLanguage>("en");
-  const [ready, setReady] = React.useState(false);
-  const [loadFailed, setLoadFailed] = React.useState(false);
+  const cachedLanguage = React.useSyncExternalStore(
+    subscribeAiLanguageStorage,
+    () => (uid ? readCachedAiLanguage(uid) : null),
+    () => null,
+  );
+  const [remoteState, setRemoteState] = React.useState<{
+    uid: string;
+    language?: AiLanguage;
+    ready: boolean;
+    loadFailed: boolean;
+  } | null>(null);
 
   React.useEffect(() => {
+    if (!user || !uid) return;
+    if (!isOnline || (typeof navigator !== "undefined" && !navigator.onLine)) return;
     let active = true;
-    setReady(false);
-    setLoadFailed(false);
-    if (!user) {
-      setDefaultLanguage("en");
-      return () => { active = false; };
-    }
-
-    const cached = readCachedAiLanguage(user.uid);
-    if (cached) setDefaultLanguage(cached);
-
-    if (getConnectivityState() !== "online" || (typeof navigator !== "undefined" && !navigator.onLine)) {
-      setReady(true);
-      return () => { active = false; };
-    }
+    const cached = readCachedAiLanguage(uid);
 
     void (async () => {
       try {
         const idToken = await user.getIdToken();
         const preferences = await getAiPreferences(idToken);
         if (active) {
-          setDefaultLanguage(preferences.generatingLanguage);
-          writeCachedAiLanguage(user.uid, preferences.generatingLanguage);
+          setRemoteState({ uid, language: preferences.generatingLanguage, ready: true, loadFailed: false });
+          writeCachedAiLanguage(uid, preferences.generatingLanguage);
         }
       } catch (error) {
         if (active) {
           const isOfflineNow = getConnectivityState() !== "online" || (typeof navigator !== "undefined" && !navigator.onLine);
-          if (!isOfflineNow && !cached) {
-            setLoadFailed(true);
+          const loadFailed = !isOfflineNow && !cached;
+          setRemoteState({ uid, ready: true, loadFailed });
+          if (loadFailed) {
             toast.error(error instanceof Error ? error.message : "Couldn't load your AI language preference.");
           }
         }
-      } finally {
-        if (active) setReady(true);
       }
     })();
     return () => { active = false; };
-    // Keyed on uid so token refreshes do not refetch.
+    // Keyed on uid/connectivity so token refreshes do not refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid]);
+  }, [uid, isOnline]);
 
   const setDefault = React.useCallback((language: AiLanguage) => {
-    setDefaultLanguage(language);
-    if (uid) writeCachedAiLanguage(uid, language);
-    setLoadFailed(false); // Settings just saved a real value
+    if (uid) {
+      writeCachedAiLanguage(uid, language);
+      setRemoteState({ uid, language, ready: true, loadFailed: false });
+    }
   }, [uid]);
+
+  const stateForUid = uid && remoteState?.uid === uid ? remoteState : null;
+  const defaultLanguage: AiLanguage = uid ? (stateForUid?.language ?? cachedLanguage ?? "en") : "en";
+  const ready = uid ? (stateForUid?.ready ?? !isOnline) : false;
+  const loadFailed = uid ? (stateForUid?.loadFailed ?? false) : false;
+
   const value = React.useMemo(() => ({ defaultLanguage, ready, loadFailed, setDefaultLanguage: setDefault }), [defaultLanguage, ready, loadFailed, setDefault]);
   return <AiLanguageContext.Provider value={value}>{children}</AiLanguageContext.Provider>;
 }

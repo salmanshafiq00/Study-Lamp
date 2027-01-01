@@ -60,6 +60,8 @@ function codeOf(response: RemoteResponse): string {
   return typeof code === "string" ? code : FINAL_FAILURE[response.status] ?? "error";
 }
 
+const DEFAULT_SAVED_STATUS: SaveStatus = { state: "saved" };
+
 export function createBlobClient(deps: BlobClientDeps) {
   const now = deps.now ?? Date.now;
   const staleAfterMs = deps.staleAfterMs ?? 10 * 60_000;
@@ -255,7 +257,7 @@ export function createBlobClient(deps: BlobClientDeps) {
         // Offline: the remote file is cleaned up by the next delete attempt / Drive cleanup.
       }
     },
-    getStatus: (kind: BlobKind, key: string): SaveStatus => statuses.get(idOf(kind, key)) ?? { state: "saved" },
+    getStatus: (kind: BlobKind, key: string): SaveStatus => statuses.get(idOf(kind, key)) ?? DEFAULT_SAVED_STATUS,
     subscribe(listener: (id: string, status: SaveStatus) => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
     idOf,
 

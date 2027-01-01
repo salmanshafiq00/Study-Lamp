@@ -1,3 +1,4 @@
+import { isAbortError } from "@/lib/errorMessage";
 import { AiServiceError } from "../errors";
 import type { AiConnectionCredentials, AiGenerateOptions } from "../types";
 import { resolveAiGenerateOptions } from "../generateOptions";
@@ -88,8 +89,8 @@ export async function generateWithAnthropic(
         }),
       })
     );
-  } catch (err: any) {
-    if (err?.name === "AbortError") {
+  } catch (err: unknown) {
+    if (isAbortError(err)) {
       throw new AiServiceError("timeout", "Timed out waiting for Anthropic.");
     }
     throw new AiServiceError("network", "Could not reach Anthropic.");
@@ -112,8 +113,8 @@ export async function validateAnthropicConnection(
       return { ok: false, message: "Anthropic rejected this API key." };
     }
     return { ok: false, message: `Anthropic returned an unexpected error (status ${res.status}).` };
-  } catch (err: any) {
-    if (err?.name === "AbortError") return { ok: false, message: "Timed out reaching Anthropic." };
+  } catch (err: unknown) {
+    if (isAbortError(err)) return { ok: false, message: "Timed out reaching Anthropic." };
     return { ok: false, message: "Could not reach Anthropic." };
   }
 }

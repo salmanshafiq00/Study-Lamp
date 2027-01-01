@@ -27,19 +27,35 @@ export default function AdminCategoriesPage() {
   const [newTag, setNewTag] = React.useState("");
   const [suggestions, setSuggestions] = React.useState<CategorySuggestion[]>([]);
 
-  const load = React.useCallback(async () => {
-    if (!user) return;
+  const fetchAll = React.useCallback(async (uid: string) => {
     const [nextCategories, nextTags, nextSuggestions] = await Promise.all([
-      listCategories(user.uid),
+      listCategories(uid),
       listTags(),
       listCategorySuggestions("pending"),
     ]);
-    setCategories(nextCategories);
-    setTags(nextTags);
-    setSuggestions(nextSuggestions);
-  }, [user]);
+    return { nextCategories, nextTags, nextSuggestions };
+  }, []);
 
-  React.useEffect(() => { load(); }, [load]);
+  const load = React.useCallback(async () => {
+    if (!user) return;
+    const result = await fetchAll(user.uid);
+    setCategories(result.nextCategories);
+    setTags(result.nextTags);
+    setSuggestions(result.nextSuggestions);
+  }, [user, fetchAll]);
+
+  React.useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (async () => {
+      const result = await fetchAll(user.uid);
+      if (!active) return;
+      setCategories(result.nextCategories);
+      setTags(result.nextTags);
+      setSuggestions(result.nextSuggestions);
+    })();
+    return () => { active = false; };
+  }, [user, fetchAll]);
 
   async function addCategory() {
     if (!user || !newCategory.trim()) return;

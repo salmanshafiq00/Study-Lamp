@@ -28,8 +28,6 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Lint
-        # Lint currently fails; remove continue-on-error once Phase 2 resolves existing errors.
-        continue-on-error: true
         run: npm run lint
 
       - name: Test

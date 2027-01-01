@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { applyGoogleSync, getGoogleSyncStatus, GoogleApiError, isAmbiguousConnectionError, planGoogleSync, type GoogleSyncPlanResponse } from "@/lib/googleClient";
@@ -56,7 +56,8 @@ export interface CalendarSyncController {
 export function useCalendarSync(options: UseCalendarSyncOptions = {}): CalendarSyncController {
   const { user } = useAuth();
   const { onApplied, autoCheck = false, connectionId, enabledOverride } = options;
-  const [enabled, setEnabled] = useState<boolean>(enabledOverride ?? false);
+  const [detectedEnabled, setDetectedEnabled] = useState<boolean>(enabledOverride ?? false);
+  const enabled = enabledOverride !== undefined ? enabledOverride : detectedEnabled;
   const [plan, setPlan] = useState<GoogleSyncPlanResponse | null>(null);
   const [checking, setChecking] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -65,8 +66,13 @@ export function useCalendarSync(options: UseCalendarSyncOptions = {}): CalendarS
   const enabledRef = useRef(enabled);
   const planRef = useRef<GoogleSyncPlanResponse | null>(null);
   const onAppliedRef = useRef(onApplied);
-  onAppliedRef.current = onApplied;
-  planRef.current = plan;
+  useEffect(() => {
+    onAppliedRef.current = onApplied;
+    planRef.current = plan;
+  }, [onApplied, plan]);
+  useLayoutEffect(() => {
+    enabledRef.current = enabled;
+  }, [enabled]);
 
   const uid = user?.uid ?? null;
 
@@ -87,12 +93,8 @@ export function useCalendarSync(options: UseCalendarSyncOptions = {}): CalendarS
 
   const setEnabledBoth = useCallback((value: boolean) => {
     enabledRef.current = value;
-    setEnabled(value);
+    setDetectedEnabled(value);
   }, []);
-
-  useEffect(() => {
-    if (enabledOverride !== undefined) setEnabledBoth(enabledOverride);
-  }, [enabledOverride, setEnabledBoth]);
 
   const checkAll = useCallback<CalendarSyncController["checkAll"]>(async ({ force = false, openDialog = false, announceEmpty = false } = {}) => {
     if (!user || !enabledRef.current) return null;

@@ -1,3 +1,4 @@
+import { isAbortError } from "@/lib/errorMessage";
 import { AiServiceError } from "../errors";
 import type { AiConnectionCredentials, AiGenerateOptions } from "../types";
 import { resolveAiGenerateOptions } from "../generateOptions";
@@ -60,8 +61,8 @@ export async function generateWithGroq(credentials: AiConnectionCredentials, pro
       },
       body: JSON.stringify(buildGroqRequestBody(credentials, prompt, options)),
     }));
-  } catch (err: any) {
-    if (err?.name === "AbortError") throw new AiServiceError("timeout", "Timed out waiting for Groq.");
+  } catch (err: unknown) {
+    if (isAbortError(err)) throw new AiServiceError("timeout", "Timed out waiting for Groq.");
     throw new AiServiceError("network", "Could not reach Groq.");
   }
 
@@ -79,8 +80,8 @@ export async function validateGroqConnection(apiKey: string): Promise<{ ok: bool
     if (res.ok) return { ok: true, message: "Connection verified." };
     if (res.status === 401 || res.status === 403) return { ok: false, message: "Groq rejected this API key." };
     return { ok: false, message: `Groq returned an unexpected error (status ${res.status}).` };
-  } catch (err: any) {
-    if (err?.name === "AbortError") return { ok: false, message: "Timed out reaching Groq." };
+  } catch (err: unknown) {
+    if (isAbortError(err)) return { ok: false, message: "Timed out reaching Groq." };
     return { ok: false, message: "Could not reach Groq." };
   }
 }

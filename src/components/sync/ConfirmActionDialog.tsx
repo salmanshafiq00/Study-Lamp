@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, HelpCircle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -30,19 +30,34 @@ const TONE_ICONS = {
  * Small accessible replacement for window.confirm: focus starts on Cancel, Esc closes with nothing done,
  * and a failure stays visible instead of closing as if it had worked.
  */
-export function ConfirmActionDialog({ open, onOpenChange, title, description, confirmLabel, destructive = false, onConfirm, children }: ConfirmActionDialogProps) {
+export function ConfirmActionDialog({ open, onOpenChange, ...rest }: ConfirmActionDialogProps) {
   const [busy, setBusy] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
+      {open ? <ConfirmActionDialogContent onOpenChange={onOpenChange} busy={busy} setBusy={setBusy} {...rest} /> : null}
+    </Dialog>
+  );
+}
+
+function ConfirmActionDialogContent({
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  destructive = false,
+  onConfirm,
+  children,
+  busy,
+  setBusy,
+}: Omit<ConfirmActionDialogProps, "open"> & {
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
+}) {
   const [error, setError] = useState<string | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const tone = getConfirmTone(destructive ? "danger" : "neutral");
   const ToneIcon = TONE_ICONS[tone.icon];
-
-  useEffect(() => {
-    if (open) {
-      setBusy(false);
-      setError(null);
-    }
-  }, [open]);
 
   async function handleConfirm() {
     setBusy(true);
@@ -58,7 +73,6 @@ export function ConfirmActionDialog({ open, onOpenChange, title, description, co
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
       <DialogContent
         hideClose
         className="max-w-sm p-6"
@@ -95,6 +109,5 @@ export function ConfirmActionDialog({ open, onOpenChange, title, description, co
           </Button>
         </div>
       </DialogContent>
-    </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { isAbortError } from "@/lib/errorMessage";
 import { AiServiceError } from "../errors";
 import type { AiConnectionCredentials, AiGenerateOptions } from "../types";
 import { resolveAiGenerateOptions } from "../generateOptions";
@@ -90,8 +91,8 @@ export async function generateWithOpenAi(
         body: JSON.stringify(buildOpenAiRequestBody(credentials, prompt, options)),
       })
     );
-  } catch (err: any) {
-    if (err?.name === "AbortError") {
+  } catch (err: unknown) {
+    if (isAbortError(err)) {
       throw new AiServiceError("timeout", "Timed out waiting for OpenAI.");
     }
     throw new AiServiceError("network", "Could not reach OpenAI.");
@@ -114,8 +115,8 @@ export async function validateOpenAiConnection(
       return { ok: false, message: "OpenAI rejected this API key." };
     }
     return { ok: false, message: `OpenAI returned an unexpected error (status ${res.status}).` };
-  } catch (err: any) {
-    if (err?.name === "AbortError") return { ok: false, message: "Timed out reaching OpenAI." };
+  } catch (err: unknown) {
+    if (isAbortError(err)) return { ok: false, message: "Timed out reaching OpenAI." };
     return { ok: false, message: "Could not reach OpenAI." };
   }
 }

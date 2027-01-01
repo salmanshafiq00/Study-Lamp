@@ -40,15 +40,24 @@ import { BookOpenText, Download, ExternalLink, MoreHorizontal, RefreshCw, CloudD
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/googleSettings";
 
+const VIEWER_OVERRIDE_EVENT = "sl:viewer-override";
+
+function subscribeViewerOverride(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(VIEWER_OVERRIDE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(VIEWER_OVERRIDE_EVENT, onChange);
+  };
+}
+
+function subscribeViewportWidth(onChange: () => void): () => void {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+}
+
 function useViewportWidth(): number {
-  const [width, setWidth] = React.useState(1280);
-  React.useEffect(() => {
-    const update = () => setWidth(window.innerWidth);
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-  return width;
+  return React.useSyncExternalStore(subscribeViewportWidth, () => window.innerWidth, () => 1280);
 }
 
 export default function StudyMaterialDetailPage() {
@@ -59,9 +68,12 @@ export default function StudyMaterialDetailPage() {
   const [doc, setDoc] = React.useState<PersonalDocument | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [requestedPage, setRequestedPage] = React.useState<number | null>(null);
-  const [signedStreamUrl, setSignedStreamUrl] = React.useState<string | null>(null);
-  const [streamError, setStreamError] = React.useState<string | null>(null);
-  const [pinUpdateAvailable, setPinUpdateAvailable] = React.useState(false);
+  const [streamState, setStreamState] = React.useState<{
+    key: string;
+    url: string | null;
+    error: string | null;
+    pinUpdate: boolean;
+  } | null>(null);
   const { isOnline } = useConnectivity();
   const { prefs, setPref } = useGeneralPrefs();
   const viewportWidth = useViewportWidth();
@@ -72,19 +84,27 @@ export default function StudyMaterialDetailPage() {
   }, [focus, setFocusMode]);
   React.useEffect(() => () => setFocusMode(false), [setFocusMode]);
   const [transientDock, setTransientDock] = React.useState<StudyDock | null>(null);
-  const [viewerOverride, setViewerOverride] = React.useState<ViewerKind | null>(null);
+  const storedViewerOverride = React.useSyncExternalStore(
+    subscribeViewerOverride,
+    () => (documentId ? readViewerOverride(window.sessionStorage, documentId) : null),
+    () => null,
+  );
+  const [localViewerOverride, setLocalViewerOverride] = React.useState<{
+    docId: string;
+    kind: ViewerKind | null;
+  } | null>(null);
+  const viewerOverride = documentId && localViewerOverride?.docId === documentId
+    ? localViewerOverride.kind
+    : storedViewerOverride;
   const study = useDocumentStudy(user, documentId, doc);
   const { setSummary, setNote, setNotePageNumber } = study;
   const { annotations, setAnnotations, annotationStatus, queueReaderProgress, queueAnnotationSave } = useDocumentProgress(user, doc);
 
   React.useEffect(() => {
+    if (!mounted) return;
+    if (!user || !documentId) return;
+    let active = true;
     (async () => {
-      if (!mounted) return;
-      if (!user || !documentId) {
-        if (user && !documentId) setLoading(false);
-        return;
-      }
-      setLoading(true);
       try {
         const [fetchedDoc, cachedSummary, cachedNote, cachedAnnotations] = await Promise.all([
           getPersonalDocumentClient(user.uid, documentId),
@@ -92,23 +112,20 @@ export default function StudyMaterialDetailPage() {
           getNote(user.uid, `d_${documentId}`),
           getPersonalDocumentAnnotations(user.uid, documentId),
         ]);
+        if (!active) return;
         setDoc(fetchedDoc);
         setSummary(cachedSummary?.content ?? "");
         setNote(cachedNote?.content ?? "");
         setNotePageNumber(cachedNote?.pageNumber ?? null);
         setAnnotations(cachedAnnotations);
       } catch (error: unknown) {
-        toast.error(errorMessage(error, "Failed to load this document."));
+        if (active) toast.error(errorMessage(error, "Failed to load this document."));
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
+    return () => { active = false; };
   }, [mounted, user, documentId, setSummary, setNote, setNotePageNumber, setAnnotations]);
-
-  // "Just this document" choice, kept only for this browser tab.
-  React.useEffect(() => {
-    setViewerOverride(documentId ? readViewerOverride(typeof window === "undefined" ? null : window.sessionStorage, documentId) : null);
-  }, [documentId]);
 
   React.useEffect(() => {
     if (!focus) return;
@@ -156,27 +173,29 @@ export default function StudyMaterialDetailPage() {
   const onlineRef = React.useRef(isOnline);
   React.useEffect(() => { onlineRef.current = isOnline; }, [isOnline]);
   const [retryKey, setRetryKey] = React.useState(0);
+  const autoPin = React.useRef<{ uid: string; docId: string; title: string; fileType: string; rev: string } | null>(null);
+  const sourceKey = doc && doc.fileType !== "pptx" && !embeddedUrl
+    ? [doc.id, doc.driveFileId, doc.driveConnectionId, String(doc.modifiedTime || "")].join("|")
+    : null;
+  const streamRequestKey = user && doc && sourceKey ? `${user.uid}:${sourceKey}:${retryKey}` : null;
+  const signedStreamUrl = streamRequestKey && streamState?.key === streamRequestKey ? streamState.url : null;
+  const streamError = streamRequestKey && streamState?.key === streamRequestKey ? streamState.error : null;
+  const pinUpdateAvailable = streamRequestKey && streamState?.key === streamRequestKey ? streamState.pinUpdate : false;
+
   // Only a return to the network retries a failed open.
   const [wasOnline, setWasOnline] = React.useState(isOnline);
   if (wasOnline !== isOnline) {
     setWasOnline(isOnline);
     if (isOnline && streamError) setRetryKey((value) => value + 1);
   }
-  const autoPin = React.useRef<{ uid: string; docId: string; title: string; fileType: string; rev: string } | null>(null);
-  const sourceKey = doc && doc.fileType !== "pptx" && !embeddedUrl
-    ? [doc.id, doc.driveFileId, doc.driveConnectionId, String(doc.modifiedTime || "")].join("|")
-    : null;
 
   React.useEffect(() => {
     let active = true;
     let objectUrl: string | null = null;
     autoPin.current = null;
-    setSignedStreamUrl(null);
-    setStreamError(null);
-    setPinUpdateAvailable(false);
     const target = docRef.current;
     // A Google preview needs no signed Study Lamp link, so none is requested for it.
-    if (!user || !target || !sourceKey) {
+    if (!user || !target || !streamRequestKey) {
       return () => { active = false; };
     }
     const currentRev = String(target.modifiedTime || target.driveFileId || "v1");
@@ -188,7 +207,7 @@ export default function StudyMaterialDetailPage() {
       if (decision.source === "pin" && pinned) {
         if (active) {
           objectUrl = pinned.url;
-          setSignedStreamUrl(pinned.url);
+          setStreamState({ key: streamRequestKey, url: pinned.url, error: null, pinUpdate: false });
         } else {
           URL.revokeObjectURL(pinned.url);
         }
@@ -198,11 +217,18 @@ export default function StudyMaterialDetailPage() {
       if (pinned) URL.revokeObjectURL(pinned.url);
 
       if (!online) {
-        if (active) setStreamError("This document is not saved offline on this device. Connect to view it.");
+        if (active) {
+          setStreamState({
+            key: streamRequestKey,
+            url: null,
+            error: "This document is not saved offline on this device. Connect to view it.",
+            pinUpdate: false,
+          });
+        }
         return;
       }
 
-      if (decision.updateAvailable && active) setPinUpdateAvailable(true);
+      const pinUpdate = Boolean(decision.updateAvailable);
 
       try {
         const idToken = await user.getIdToken();
@@ -214,16 +240,23 @@ export default function StudyMaterialDetailPage() {
         if (!active) return;
         // Keep the last 5 opened documents (O6 / OD7) from the bytes the reader downloads.
         if (!pinned) autoPin.current = { uid: user.uid, docId: target.id, title: target.title, fileType: target.fileType, rev: currentRev };
-        setSignedStreamUrl(url);
+        setStreamState({ key: streamRequestKey, url, error: null, pinUpdate });
       } catch (error) {
-        if (active) setStreamError(error instanceof Error ? error.message : "Couldn't prepare the document preview.");
+        if (active) {
+          setStreamState({
+            key: streamRequestKey,
+            url: null,
+            error: error instanceof Error ? error.message : "Couldn't prepare the document preview.",
+            pinUpdate,
+          });
+        }
       }
     })();
     return () => {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [user, sourceKey, retryKey]);
+  }, [user, streamRequestKey]);
 
   const keepBytes = React.useCallback((bytes: ArrayBuffer) => {
     const details = autoPin.current;
@@ -328,12 +361,14 @@ export default function StudyMaterialDetailPage() {
   const studyIsPdf = doc.fileType === "pdf" && !onGooglePreview;
   const changeDock = (next: StudyDock) => { setTransientDock(null); void setPref("studyDock", next); };
   const chooseForDocument = (kind: ViewerKind) => {
-    setViewerOverride(kind);
+    setLocalViewerOverride({ docId: doc.id, kind });
     writeViewerOverride(window.sessionStorage, doc.id, kind);
+    window.dispatchEvent(new Event(VIEWER_OVERRIDE_EVENT));
   };
   const chooseForAll = (kind: ViewerKind) => {
-    setViewerOverride(null);
+    setLocalViewerOverride({ docId: doc.id, kind: null });
     writeViewerOverride(window.sessionStorage, doc.id, null);
+    window.dispatchEvent(new Event(VIEWER_OVERRIDE_EVENT));
     if (prefKey) void setPref(prefKey, kind as GeneralPrefs[ViewerPrefKey]);
     if (kind !== "reader" && !embedAllowed) toast.info("Saved. The preview opens by default on computers; here the reader does.");
   };

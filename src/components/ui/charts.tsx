@@ -153,20 +153,19 @@ export function DonutChart({
   const circumference = 2 * Math.PI * radius;
 
   // Precompute each arc's dash offset so the ring renders in one pass.
+  const arcs: Array<{ label: string; value: number; className?: string; dash: number; offset: number; fraction: number }> = [];
   let consumed = 0;
-  const arcs = segments
-    .filter((segment) => segment.value > 0)
-    .map((segment) => {
-      const fraction = total > 0 ? segment.value / total : 0;
-      const arc = {
-        ...segment,
-        dash: fraction * circumference,
-        offset: -consumed * circumference,
-        fraction,
-      };
-      consumed += fraction;
-      return arc;
+  for (const segment of segments) {
+    if (segment.value <= 0) continue;
+    const fraction = total > 0 ? segment.value / total : 0;
+    arcs.push({
+      ...segment,
+      dash: fraction * circumference,
+      offset: -consumed * circumference,
+      fraction,
     });
+    consumed += fraction;
+  }
 
   return (
     <div className={cn("flex items-center gap-4", className)}>

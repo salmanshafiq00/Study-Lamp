@@ -1,3 +1,4 @@
+import { isAbortError } from "@/lib/errorMessage";
 import { AiServiceError } from "../errors";
 import type { AiConnectionCredentials, AiGenerateOptions } from "../types";
 import { resolveAiGenerateOptions } from "../generateOptions";
@@ -54,8 +55,8 @@ export async function generateWithOpenRouter(credentials: AiConnectionCredential
       method: "POST", signal, headers: headers(credentials.apiKey),
       body: JSON.stringify(buildOpenRouterRequestBody(credentials, prompt, options)),
     }));
-  } catch (err: any) {
-    if (err?.name === "AbortError") throw new AiServiceError("timeout", "Timed out waiting for OpenRouter.");
+  } catch (err: unknown) {
+    if (isAbortError(err)) throw new AiServiceError("timeout", "Timed out waiting for OpenRouter.");
     throw new AiServiceError("network", "Could not reach OpenRouter.");
   }
   const body = await res.json().catch(() => null);
@@ -69,8 +70,8 @@ export async function validateOpenRouterConnection(apiKey: string): Promise<{ ok
     if (res.ok) return { ok: true, message: "Connection verified." };
     if (res.status === 401 || res.status === 403) return { ok: false, message: "OpenRouter rejected this API key." };
     return { ok: false, message: `OpenRouter returned an unexpected error (status ${res.status}).` };
-  } catch (err: any) {
-    if (err?.name === "AbortError") return { ok: false, message: "Timed out reaching OpenRouter." };
+  } catch (err: unknown) {
+    if (isAbortError(err)) return { ok: false, message: "Timed out reaching OpenRouter." };
     return { ok: false, message: "Could not reach OpenRouter." };
   }
 }

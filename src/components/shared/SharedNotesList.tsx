@@ -73,7 +73,6 @@ export function SharedNotesList({ uid, email }: { uid: string; email: string | n
   }, [uid, email]);
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load() sets state after awaiting
     void load();
   }, [load]);
 

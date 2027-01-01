@@ -61,10 +61,12 @@ export function useTasksSync(options: UseTasksSyncOptions = {}): TasksSyncContro
   const [lastOutcome, setLastOutcome] = useState<TasksSyncOutcome | null>(null);
   const [connectionProblem, setConnectionProblem] = useState(false);
   const planRef = useRef<GoogleTasksPlanResponse | null>(null);
-  planRef.current = plan;
   const enabledRef = useRef(false);
   const onAppliedRef = useRef(options.onApplied);
-  onAppliedRef.current = options.onApplied;
+  useEffect(() => {
+    planRef.current = plan;
+    onAppliedRef.current = options.onApplied;
+  }, [plan, options.onApplied]);
 
   const currentConnectionId = useCallback((): string | undefined => {
     if (connectionId) return connectionId;

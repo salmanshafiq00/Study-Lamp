@@ -13,17 +13,14 @@ import { parseDriveThumbnailMarker } from "@/lib/driveThumbnailMarker";
  */
 export function useSignedDriveThumbnail(src?: string | null): string | null | undefined {
   const { user } = useAuth();
-  const [resolved, setResolved] = React.useState(src);
+  const isDriveMarker = Boolean(src && src.includes("/api/drive/thumbnail/"));
+  const requestKey = isDriveMarker && user ? `${user.uid}:${src}` : null;
+  const [resolvedState, setResolvedState] = React.useState<{ key: string; value: string | null } | null>(null);
 
   React.useEffect(() => {
+    if (!requestKey || !src || !user) return;
     const marker = parseDriveThumbnailMarker(src, typeof window === "undefined" ? undefined : window.location.origin);
-    if (!src || !src.includes("/api/drive/thumbnail/")) {
-      setResolved(src);
-      return;
-    }
-    if (!user) return;
     let active = true;
-    setResolved(undefined);
     const signedRequest = async () => {
       try {
         if (!marker) throw new Error("Invalid Drive thumbnail marker.");
@@ -33,14 +30,15 @@ export function useSignedDriveThumbnail(src?: string | null): string | null | un
           connectionId: marker.connectionId,
           purpose: "thumb",
         }]);
-        if (active) setResolved(signedUrl);
+        if (active) setResolvedState({ key: requestKey, value: signedUrl });
       } catch {
-        if (active) setResolved(null);
+        if (active) setResolvedState({ key: requestKey, value: null });
       }
     };
     void signedRequest();
     return () => { active = false; };
-  }, [src, user]);
+  }, [requestKey, src, user]);
 
-  return resolved;
+  if (!isDriveMarker || !user) return src;
+  return resolvedState?.key === requestKey ? resolvedState.value : undefined;
 }

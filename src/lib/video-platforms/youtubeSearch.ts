@@ -1,4 +1,5 @@
 import { isBengaliText } from "@/lib/bengali";
+import { errorMessage } from "@/lib/errorMessage";
 import { buildQueryFallbacks } from "./youtubeQueryFallbacks";
 
 /**
@@ -137,7 +138,7 @@ async function runSearch(
       .filter((item: YouTubePlaylistSearchResult | null): item is YouTubePlaylistSearchResult => !!item);
 
     return { playlists, error: null };
-  } catch (e: any) {
-    return { playlists: [], error: e?.message || "Network error contacting the YouTube Data API" };
+  } catch (e: unknown) {
+    return { playlists: [], error: errorMessage(e, "Network error contacting the YouTube Data API") };
   }
 }

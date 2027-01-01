@@ -69,10 +69,7 @@ const STATUS_VARIANT: Record<ShareRecipient["status"], "secondary" | "success" |
   declined: "outline",
 };
 
-function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
-}
+import { errorMessage } from "@/lib/errorMessage";
 
 function formatExpiryStatus(value: unknown): string {
   const date = shareTimeToDate(value);

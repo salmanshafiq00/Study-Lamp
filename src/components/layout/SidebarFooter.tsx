@@ -39,32 +39,43 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
   const { setMenuAttention } = useAppChrome();
   const pwa = usePwaInstall();
   const side = mobile ? "top" : "right";
-  const [notifications, setNotifications] = React.useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = React.useState(0);
+  const [notifState, setNotifState] = React.useState<{ uid: string; items: AppNotification[]; unreadCount: number } | null>(null);
   const [notificationsBusy, setNotificationsBusy] = React.useState(false);
   const uid = user?.uid;
+
+  const notifications = React.useMemo(
+    () => (uid && notifState?.uid === uid ? notifState.items : []),
+    [uid, notifState],
+  );
+  const unreadCount = uid && notifState?.uid === uid ? notifState.unreadCount : 0;
 
   // Lightweight on-load query (no live listener, matching the free-tier
   // convention used by the rest of this app). The unread count is a separate
   // aggregation-style query so the badge stays correct even when older unread
   // notifications fall outside the fetched window.
-  const refreshNotifications = React.useCallback(async () => {
-    if (!uid) {
-      setNotifications([]);
-      setUnreadCount(0);
-      return;
-    }
+  const fetchNotifications = React.useCallback(async (targetUid: string) => {
     const [items, unread] = await Promise.all([
-      listNotifications(uid).catch(() => [] as AppNotification[]),
-      countUnreadNotifications(uid),
+      listNotifications(targetUid).catch(() => [] as AppNotification[]),
+      countUnreadNotifications(targetUid),
     ]);
-    setNotifications(items);
-    setUnreadCount(unread);
-  }, [uid]);
+    return { items, unreadCount: unread };
+  }, []);
+
+  const refreshNotifications = React.useCallback(async () => {
+    if (!uid) return;
+    const result = await fetchNotifications(uid);
+    setNotifState({ uid, ...result });
+  }, [uid, fetchNotifications]);
 
   React.useEffect(() => {
-    void refreshNotifications();
-  }, [refreshNotifications]);
+    if (!uid) return;
+    let active = true;
+    void (async () => {
+      const result = await fetchNotifications(uid);
+      if (active) setNotifState({ uid, ...result });
+    })();
+    return () => { active = false; };
+  }, [uid, fetchNotifications]);
 
   async function handleNotificationClick(notification: AppNotification) {
     if (!uid) return;
@@ -72,13 +83,23 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
 
     // Optimistic: the badge should clear the instant it's clicked, not after
     // a round trip. Reverting on failure keeps it honest if the write fails.
-    setNotifications((prev) => prev.map((n) => (n.id === notification.id ? { ...n, read: true } : n)));
-    setUnreadCount((count) => Math.max(0, count - 1));
+    setNotifState((prev) => prev && prev.uid === uid
+      ? {
+          uid,
+          items: prev.items.map((n) => (n.id === notification.id ? { ...n, read: true } : n)),
+          unreadCount: Math.max(0, prev.unreadCount - 1),
+        }
+      : prev);
     try {
       await markNotificationRead(uid, notification.id);
     } catch {
-      setNotifications((prev) => prev.map((n) => (n.id === notification.id ? { ...n, read: false } : n)));
-      setUnreadCount((count) => count + 1);
+      setNotifState((prev) => prev && prev.uid === uid
+        ? {
+            uid,
+            items: prev.items.map((n) => (n.id === notification.id ? { ...n, read: false } : n)),
+            unreadCount: prev.unreadCount + 1,
+          }
+        : prev);
     }
   }
 
@@ -90,14 +111,15 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
   async function handleMarkAllRead() {
     if (!uid || unreadCount === 0) return;
     setNotificationsBusy(true);
-    const previous = notifications;
-    setNotifications((prev) => prev.map((n) => (n.read ? n : { ...n, read: true })));
-    setUnreadCount(0);
+    const previous = notifState;
+    setNotifState((prev) => prev && prev.uid === uid
+      ? { uid, items: prev.items.map((n) => (n.read ? n : { ...n, read: true })), unreadCount: 0 }
+      : prev);
     try {
       await markAllNotificationsRead(uid);
       await refreshNotifications();
     } catch {
-      setNotifications(previous);
+      setNotifState(previous);
       await refreshNotifications();
     } finally {
       setNotificationsBusy(false);

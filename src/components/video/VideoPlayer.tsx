@@ -140,13 +140,17 @@ function DriveVideoPlayer({
   const lastSaveRef = React.useRef(0);
   const lastFlushRef = React.useRef(0);
   const onProgressRef = React.useRef(onProgress);
-  onProgressRef.current = onProgress;
-  const [authedSrc, setAuthedSrc] = React.useState<string | null>(null);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [streamState, setStreamState] = React.useState<{ key: string; src: string | null; error: string | null } | null>(null);
   // Read the auth object through a ref so a new object with the same uid (token refresh) never restarts playback.
   const userRef = React.useRef(user);
-  userRef.current = user;
   const uid = user?.uid ?? null;
+  const streamKey = uid ? `${uid}:${driveFileId}:${driveConnectionId}` : null;
+  const authedSrc = streamKey && streamState?.key === streamKey ? streamState.src : null;
+  const loadError = streamKey && streamState?.key === streamKey ? streamState.error : null;
+  React.useEffect(() => {
+    onProgressRef.current = onProgress;
+    userRef.current = user;
+  }, [onProgress, user]);
   /** Where to continue after the signed link had to be renewed mid-playback. */
   const resumeAtRef = React.useRef<number | null>(null);
   const renewedRef = React.useRef(false);
@@ -227,33 +231,39 @@ function DriveVideoPlayer({
 
   React.useEffect(() => {
     let active = true;
-    setAuthedSrc(null);
-    setLoadError(null);
     resumeAtRef.current = null;
     renewedRef.current = false;
-    if (!uid) return;
+    if (!streamKey) return;
     signStreamUrl()
-      .then((signedUrl) => { if (active) setAuthedSrc(signedUrl); })
-      .catch(() => { if (active) setLoadError("Couldn't load this video from Google Drive."); });
+      .then((signedUrl) => { if (active) setStreamState({ key: streamKey, src: signedUrl, error: null }); })
+      .catch(() => { if (active) setStreamState({ key: streamKey, src: null, error: "Couldn't load this video from Google Drive." }); });
     return () => { active = false; };
-  }, [uid, signStreamUrl]);
+  }, [streamKey, signStreamUrl]);
 
   // The signed link lasts 6 hours. If playback fails (expired link after a long pause, dropped connection),
   // renew it once and continue from the same second instead of leaving a dead player.
   async function handleVideoError() {
+    if (!streamKey) return;
     const el = videoRef.current;
     if (renewedRef.current) {
-      setAuthedSrc(null);
-      setLoadError("This video stopped loading. Check your connection or Drive access, then reload the page.");
+      setStreamState({
+        key: streamKey,
+        src: null,
+        error: "This video stopped loading. Check your connection or Drive access, then reload the page.",
+      });
       return;
     }
     renewedRef.current = true;
     resumeAtRef.current = el?.currentTime || startSeconds || null;
     try {
-      setAuthedSrc(await signStreamUrl());
+      const renewed = await signStreamUrl();
+      setStreamState({ key: streamKey, src: renewed, error: null });
     } catch {
-      setAuthedSrc(null);
-      setLoadError("Couldn't reconnect to Google Drive. Reload the page and try again.");
+      setStreamState({
+        key: streamKey,
+        src: null,
+        error: "Couldn't reconnect to Google Drive. Reload the page and try again.",
+      });
     }
   }
 
@@ -488,28 +498,27 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
   // and reloads/reseeks the underlying iframe player, which pauses
   // playback. We only want the resume position once — at mount, or when
   // the video itself actually changes (e.g. Prev/Next) — so it's captured
-  // into a ref synchronously during render (not an effect, which would run
-  // one tick too late and hand the memo the previous video's position).
-  const lastVideoIdRef = React.useRef<string | null | undefined>(undefined);
-  const resumeSecondsRef = React.useRef(startSeconds);
-  if (lastVideoIdRef.current !== effectiveYouTubeId) {
-    lastVideoIdRef.current = effectiveYouTubeId;
-    resumeSecondsRef.current = startSeconds;
+  // into state during render only when `effectiveYouTubeId` changes.
+  const [resumeStart, setResumeStart] = React.useState(() => ({
+    videoId: effectiveYouTubeId,
+    seconds: startSeconds,
+  }));
+  if (resumeStart.videoId !== effectiveYouTubeId) {
+    setResumeStart({ videoId: effectiveYouTubeId, seconds: startSeconds });
   }
 
   const opts: YouTubeProps["opts"] = React.useMemo(() => ({
     width: "100%",
     height: "100%",
     playerVars: {
-      start: Math.floor(resumeSecondsRef.current),
+      start: Math.floor(resumeStart.seconds),
       rel: 0,
       modestbranding: 1,
       controls: 1,
       fs: 1,
       playsinline: 1,
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [effectiveYouTubeId]);
+  }), [resumeStart.seconds]);
 
   async function handleReady(e: { target: YouTubePlayer }) {
     playerRef.current = e.target;

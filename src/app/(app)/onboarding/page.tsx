@@ -20,10 +20,7 @@ import { buildInterestSuggestion } from "@/lib/userInterests";
 import { trackLearningEvent } from "@/lib/analytics";
 import { usePlan } from "@/components/plan/PlanProvider";
 import { getConnectivityState } from "@/lib/offline/connectivity";
-
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
+import { errorMessage } from "@/lib/errorMessage";
 
 export default function OnboardingPage() {
   const router = useRouter();

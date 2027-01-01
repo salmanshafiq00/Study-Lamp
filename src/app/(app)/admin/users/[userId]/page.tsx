@@ -27,6 +27,7 @@ import { formatWatchTime } from "@/lib/utils";
 import type { Goal, LearningRoadmap, Playlist, UserProfile, VideoWithState } from "@/types";
 import { ArrowLeft, Flame, ShieldOff, ShieldCheck as ShieldCheckIcon, StickyNote, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 import { useAuth } from "@/components/auth/AuthProvider";
 import type { AiQuota } from "@/lib/server/aiQuota";
 
@@ -47,8 +48,7 @@ export default function AdminUserDetailPage() {
   const [noteContent, setNoteContent] = React.useState("");
   const [summaryContent, setSummaryContent] = React.useState("");
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
+  const fetchUserDetail = React.useCallback(async () => {
     const [p, pls, states, gs, nextRoadmaps] = await Promise.all([
       getUserProfile(userId),
       listPlaylists(false),
@@ -56,10 +56,7 @@ export default function AdminUserDetailPage() {
       listGoals(userId),
       listLearningRoadmaps(userId),
     ]);
-    setProfile(p);
-    setPlaylists(pls);
-    setGoals(gs);
-    setRoadmaps(nextRoadmaps);
+    let nextQuota: AiQuota | null | undefined;
     if (user) {
       try {
         const idToken = await user.getIdToken();
@@ -67,9 +64,9 @@ export default function AdminUserDetailPage() {
           headers: { Authorization: `Bearer ${idToken}` },
         });
         const data = await res.json().catch(() => ({}));
-        if (res.ok) setQuota(data.quota ?? null);
+        if (res.ok) nextQuota = data.quota ?? null;
       } catch {
-        setQuota(null);
+        nextQuota = null;
       }
     }
     const allVideos: VideoWithState[] = [];
@@ -77,11 +74,36 @@ export default function AdminUserDetailPage() {
       const vids = await listVideos(pl.id);
       vids.forEach((v) => allVideos.push({ ...v, state: states[v.id] || null, playlistTitle: pl.title }));
     }
-    setVideos(allVideos);
-    setLoading(false);
+    return { p, pls, gs, nextRoadmaps, nextQuota, allVideos };
   }, [user, userId]);
 
-  React.useEffect(() => { load(); }, [load]);
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    const result = await fetchUserDetail();
+    setProfile(result.p);
+    setPlaylists(result.pls);
+    setGoals(result.gs);
+    setRoadmaps(result.nextRoadmaps);
+    if (result.nextQuota !== undefined) setQuota(result.nextQuota);
+    setVideos(result.allVideos);
+    setLoading(false);
+  }, [fetchUserDetail]);
+
+  React.useEffect(() => {
+    let active = true;
+    void (async () => {
+      const result = await fetchUserDetail();
+      if (!active) return;
+      setProfile(result.p);
+      setPlaylists(result.pls);
+      setGoals(result.gs);
+      setRoadmaps(result.nextRoadmaps);
+      if (result.nextQuota !== undefined) setQuota(result.nextQuota);
+      setVideos(result.allVideos);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, [fetchUserDetail]);
 
   async function handleQuotaSave(next: Partial<AiQuota>) {
     if (!user || !userId || !quota) return;
@@ -97,8 +119,8 @@ export default function AdminUserDetailPage() {
       if (!response.ok) throw new Error(data.error || "Failed to update quota.");
       setQuota(data.quota ?? { ...quota, ...next });
       toast.success("AI access updated");
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to update AI access.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to update AI access."));
     } finally {
       setQuotaSaving(false);
     }

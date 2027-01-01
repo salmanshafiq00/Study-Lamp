@@ -200,6 +200,17 @@ export function buildApplyPayload(input: {
 export function ConfirmChangesDialog({
   open,
   onOpenChange,
+  ...rest
+}: ConfirmChangesDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open ? <ConfirmChangesDialogContent onOpenChange={onOpenChange} {...rest} /> : null}
+    </Dialog>
+  );
+}
+
+function ConfirmChangesDialogContent({
+  onOpenChange,
   items,
   title = "Review changes",
   confirmLabel = "Apply",
@@ -210,7 +221,8 @@ export function ConfirmChangesDialog({
   errorMessage,
   footerExtra,
   onApply,
-}: ConfirmChangesDialogProps) {
+}: Omit<ConfirmChangesDialogProps, "open">) {
+  const [prevItems, setPrevItems] = useState(items);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => getDefaultSelectedItemIds(items));
   const [resolutions, setResolutions] = useState<Record<string, ConfirmResolution>>(() => getDefaultResolutions(items));
   const [deleteAck, setDeleteAck] = useState<Set<string>>(new Set());
@@ -218,13 +230,14 @@ export function ConfirmChangesDialog({
   const [thrownError, setThrownError] = useState<string | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
+  if (prevItems !== items) {
+    setPrevItems(items);
     setSelectedIds(getDefaultSelectedItemIds(items));
     setResolutions(getDefaultResolutions(items));
     setDeleteAck(new Set());
     setSubmitting(false);
     setThrownError(null);
-  }, [open, items]);
+  }
 
   const summary = useMemo(() => getDialogSummary(items, selectedIds, resolutions), [items, selectedIds, resolutions]);
   const built = useMemo(() => buildApplyPayload({ items, selectedIds, resolutions, deleteAck }), [items, selectedIds, resolutions, deleteAck]);
@@ -256,7 +269,6 @@ export function ConfirmChangesDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex max-h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0"
         onOpenAutoFocus={(event) => {
@@ -458,6 +470,5 @@ export function ConfirmChangesDialog({
           </div>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
   );
 }

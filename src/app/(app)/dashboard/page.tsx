@@ -49,6 +49,7 @@ export default function DashboardPage() {
   const { user, profile } = useAuth();
   const plan = usePlan();
   const { loading, fromCache, videos, patchVideo } = useAllVideos(user?.uid);
+  const [mountNow] = React.useState(() => Date.now());
   const [playlists, setPlaylists] = React.useState<PersonalPlaylist[]>([]);
   const [categoryNames, setCategoryNames] = React.useState<Map<string, string>>(new Map());
   const [quizAttempts, setQuizAttempts] = React.useState<QuizAttempt[]>([]);
@@ -195,7 +196,7 @@ export default function DashboardPage() {
     const dueSoon = activeGoals.filter((goal) => {
       if (!goal.targetDate) return false;
       const target = tsMillis(goal.targetDate);
-      const daysRemaining = Math.ceil((target - Date.now()) / 86400000);
+      const daysRemaining = Math.ceil((target - mountNow) / 86400000);
       return daysRemaining >= 0 && daysRemaining <= 7;
     }).length;
 
@@ -216,7 +217,7 @@ export default function DashboardPage() {
       dueSoon,
       studyMinutes: Math.round(completed.reduce((sum, video) => sum + (Number(video.durationSeconds || 0) || 0), 0) / 60),
     };
-  }, [videos, playlists, goals, interests]);
+  }, [videos, playlists, goals, interests, mountNow]);
 
   const goalRows = React.useMemo(() => buildGoalPaceRows(goals, videos as any), [goals, videos]);
 
@@ -317,7 +318,7 @@ export default function DashboardPage() {
       toast.error("Couldn't update favorite status.");
     }
   }
-  async function handleToggleWatchLater(v: VideoWithState) {
+  const handleToggleWatchLater = React.useCallback(async (v: VideoWithState) => {
     if (!user) return;
     const next = !v.state?.isWatchLater;
     try {
@@ -325,15 +326,15 @@ export default function DashboardPage() {
     } catch {
       toast.error("Couldn't update Watch Later.");
     }
-  }
-  async function handleSetPriority(v: VideoWithState, p: PriorityLevel) {
+  }, [user, patchVideo]);
+  const handleSetPriority = React.useCallback(async (v: VideoWithState, p: PriorityLevel) => {
     if (!user) return;
     try {
       await updateVideoStateOptimistically(v, { priority: p, priorityOrder: p ? Date.now() : undefined }, patchVideo, () => setPriorityAny(user.uid, v, p));
     } catch {
       toast.error("Couldn't update priority.");
     }
-  }
+  }, [user, patchVideo]);
   async function handleToggleWatched(v: VideoWithState) {
     if (!user) return;
     const watched = v.state?.status !== "completed";

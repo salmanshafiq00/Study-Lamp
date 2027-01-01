@@ -1,6 +1,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useAiLanguage } from "@/hooks/useAiLanguage";
+import { errorMessage } from "@/lib/errorMessage";
 import { saveNote, saveSummary } from "@/lib/firestore/notes";
 import { submitQuizAttempt } from "@/lib/quizClient";
 import type { PersonalDocument, QuizQuestion } from "@/types";
@@ -72,8 +73,8 @@ export function useDocumentStudy(user: StudyUser | null, documentId: string | un
       setSummary(data.summary);
       await saveSummary(user.uid, `d_${documentId}`, data.summary).catch(() => {});
       toast.success("Summary generated.");
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to generate a summary.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to generate a summary."));
     } finally {
       setGeneratingSummary(false);
     }
@@ -95,8 +96,8 @@ export function useDocumentStudy(user: StudyUser | null, documentId: string | un
       setSelectedAnswers({});
       setQuizSubmitted(false);
       setQuizResult(null);
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to generate a quiz.");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Failed to generate a quiz."));
     } finally {
       setGeneratingQuiz(false);
     }

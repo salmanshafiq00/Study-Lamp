@@ -73,6 +73,7 @@ import { PromptBuilderPanel } from "./components/PromptBuilderPanel";
 import { OfflineGuard } from "@/components/pwa/OfflineGuard";
 import { OfflineCopyBadge } from "@/components/pwa/OfflineCopyBadge";
 import { useConnectivity } from "@/hooks/useConnectivity";
+import { errorMessage } from "@/lib/errorMessage";
 
 type RoadmapViewMode = "path" | "map" | "timeline" | "reference";
 
@@ -83,10 +84,6 @@ const VIEWS: { id: RoadmapViewMode; label: string }[] = [
   { id: "timeline", label: "Timeline" },
   { id: "reference", label: "Reference" },
 ];
-
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
 
 export default function RoadmapPage() {
   const { user } = useAuth();
@@ -223,26 +220,24 @@ export default function RoadmapPage() {
   const [pendingStepKey, setPendingStepKey] = React.useState<string | null>(null);
   // Deep link from a saved link's step chip: /roadmap?step=<stepKey> opens that step's drawer and selects its interest.
   const stepParam = searchParams.get("step");
-  const deepLinkHandledRef = React.useRef<string | null>(null);
-  const deepLinkedStep = React.useMemo(() => {
+  const [handledStepParam, setHandledStepParam] = React.useState<string | null>(null);
+  const roadmaps = plan.data.roadmaps;
+  const deepLinkedStep = (() => {
     if (!stepParam) return null;
-    for (const roadmap of plan.data.roadmaps) {
+    for (const roadmap of roadmaps) {
       if (roadmap.archivedAt) continue;
       const step = roadmap.steps.find((item) => stepKey(item) === stepParam);
       if (step) return { roadmap, step };
     }
     return null;
-  }, [stepParam, plan.data.roadmaps]);
-  React.useEffect(() => {
-    if (!stepParam) {
-      deepLinkHandledRef.current = null;
-      return;
-    }
-    if (!deepLinkedStep || deepLinkHandledRef.current === stepParam) return;
-    deepLinkHandledRef.current = stepParam;
+  })();
+  if (!stepParam && handledStepParam !== null) {
+    setHandledStepParam(null);
+  } else if (stepParam && deepLinkedStep && handledStepParam !== stepParam) {
+    setHandledStepParam(stepParam);
     setSelectedCategoryId((current) => current || deepLinkedStep.roadmap.categoryId);
     setOpenStepKey(stepParam);
-  }, [stepParam, deepLinkedStep]);
+  }
   const drawerRoadmap = React.useMemo(() => {
     if (activeRoadmap?.steps.some((step) => stepKey(step) === openStepKey)) return activeRoadmap;
     if (!openStepKey) return activeRoadmap;

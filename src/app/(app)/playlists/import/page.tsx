@@ -58,8 +58,9 @@ export default function ImportYouTubePlaylistPage() {
   const { user } = useAuth();
   const { isOnline } = useConnectivity();
   const searchParams = useSearchParams();
-  const [url, setUrl] = React.useState("");
-  const [fetching, setFetching] = React.useState(false);
+  const initialPrefillUrl = searchParams.get("url");
+  const [url, setUrl] = React.useState(() => initialPrefillUrl || "");
+  const [fetching, setFetching] = React.useState(() => Boolean(initialPrefillUrl));
   const [preview, setPreview] = React.useState<ImportPreview | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [playlists, setPlaylists] = React.useState<PersonalPlaylist[]>([]);
@@ -88,8 +89,25 @@ export default function ImportYouTubePlaylistPage() {
     const prefillUrl = searchParams.get("url");
     if (!prefillUrl) return;
     ranPrefillFetch.current = true;
-    setUrl(prefillUrl);
-    void handleFetch(prefillUrl);
+    let active = true;
+    void (async () => {
+      try {
+        const idToken = await user?.getIdToken?.();
+        const res = await fetch(`/api/external-playlist?url=${encodeURIComponent(prefillUrl.trim())}`, {
+          headers: idToken ? { Authorization: `Bearer ${idToken}` } : {},
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to fetch playlist.");
+        if (!active) return;
+        setPreview(data);
+        if (!targetPlaylistId) setNewPlaylistTitle(data.title || "");
+      } catch (err: unknown) {
+        if (active) setError(err instanceof Error ? err.message : "Failed to fetch playlist.");
+      } finally {
+        if (active) setFetching(false);
+      }
+    })();
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 

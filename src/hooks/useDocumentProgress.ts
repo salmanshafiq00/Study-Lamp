@@ -3,12 +3,15 @@ import { toast } from "sonner";
 import { createPersister, type Persister } from "@/lib/persistThrottle";
 import { isSignificantReaderProgress, mergeReaderProgress, normalizeReaderProgress, type ReaderProgress, type ReaderProgressInput } from "@/lib/readerProgress";
 import {
+  getAnnotationSaveStatus,
   savePersonalDocumentAnnotations,
   subscribeAnnotationSaveStatus,
   updatePersonalDocumentReadingProgress,
 } from "@/lib/firestore/personalDocuments";
 import type { SaveStatus } from "@/lib/blobClient";
 import type { PersonalDocument } from "@/types";
+
+const DEFAULT_ANNOTATION_STATUS: SaveStatus = { state: "saved" };
 
 /**
  * Saving of the reading position and PDF annotations for one document (roadmap P3/P4).
@@ -18,7 +21,6 @@ import type { PersonalDocument } from "@/types";
  */
 export function useDocumentProgress(user: { uid: string } | null, doc: PersonalDocument | null) {
   const [annotations, setAnnotations] = React.useState<unknown[]>([]);
-  const [annotationStatus, setAnnotationStatus] = React.useState<SaveStatus>({ state: "saved" });
   const latestProgress = React.useRef<ReaderProgressInput | null>(null);
   const persisterRef = React.useRef<Persister<ReaderProgress> | null>(null);
 
@@ -52,11 +54,19 @@ export function useDocumentProgress(user: { uid: string } | null, doc: PersonalD
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, docId, fileType]);
 
-  React.useEffect(() => {
-    if (!uid || !docId) return;
-    setAnnotationStatus({ state: "saved" });
-    return subscribeAnnotationSaveStatus(uid, docId, setAnnotationStatus);
-  }, [uid, docId]);
+  const subscribeAnnotation = React.useCallback(
+    (onStoreChange: () => void) => (uid && docId ? subscribeAnnotationSaveStatus(uid, docId, onStoreChange) : () => {}),
+    [uid, docId],
+  );
+  const getAnnotationSnapshot = React.useCallback(
+    () => (uid && docId ? getAnnotationSaveStatus(uid, docId) : DEFAULT_ANNOTATION_STATUS),
+    [uid, docId],
+  );
+  const annotationStatus = React.useSyncExternalStore(
+    subscribeAnnotation,
+    getAnnotationSnapshot,
+    () => DEFAULT_ANNOTATION_STATUS,
+  );
 
   /** Shared by the PDF, Word and Excel readers; each reports only the fields that belong to its type. */
   const queueReaderProgress = React.useCallback((progress: ReaderProgressInput) => {

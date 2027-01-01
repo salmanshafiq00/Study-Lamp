@@ -52,7 +52,7 @@ export const POST = withAuthedRoute<RouteParams["params"]>(async ({ uid, req, pa
     }
 
     return NextResponse.json({ questions }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof ScannedPdfError) return NextResponse.json({ error: err.message }, { status: 422 });
     return aiErrorResponse(err, { fallbackMessage: "Something went wrong generating a quiz.", logLabel: "Unexpected error generating document quiz", hideServerMessages: true });
   }

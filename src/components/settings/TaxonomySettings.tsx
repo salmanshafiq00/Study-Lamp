@@ -17,6 +17,7 @@ import Link from "next/link";
 import { PageInfo } from "@/components/shared/PageInfo";
 import { GuideCard, GuideList, GuideSection } from "@/components/shared/GuideCard";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errorMessage";
 
 export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
   const { user } = useAuth();
@@ -29,13 +30,27 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
   const isCategories = mode === "categories";
   const noun = isCategories ? "category" : "tag";
 
+  const fetchItems = React.useCallback(async (uid: string) => {
+    return isCategories ? listCategories(uid) : listTags();
+  }, [isCategories]);
+
   const load = React.useCallback(async () => {
     if (!user) return;
-    setItems(isCategories ? await listCategories(user.uid) : await listTags());
+    setItems(await fetchItems(user.uid));
     setLoaded(true);
-  }, [isCategories, user]);
+  }, [fetchItems, user]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void (async () => {
+      const next = await fetchItems(user.uid);
+      if (!active) return;
+      setItems(next);
+      setLoaded(true);
+    })();
+    return () => { active = false; };
+  }, [fetchItems, user]);
 
   async function addItem() {
     if (!user || !name.trim()) return;
@@ -45,8 +60,8 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
       setName("");
       toast.success(`${noun[0].toUpperCase()}${noun.slice(1)} added`);
       await load();
-    } catch (error: any) {
-      toast.error(error?.message || `Unable to add ${noun}.`);
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, `Unable to add ${noun}.`));
     }
   }
 
@@ -58,8 +73,8 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
       setEditingId(null);
       toast.success(`${noun[0].toUpperCase()}${noun.slice(1)} updated`);
       await load();
-    } catch (error: any) {
-      toast.error(error?.message || `Unable to update ${noun}.`);
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, `Unable to update ${noun}.`));
     }
   }
 
@@ -75,8 +90,8 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
       else await deleteTag(id);
       await load();
       toast.success(`${noun[0].toUpperCase()}${noun.slice(1)} deleted`);
-    } catch (error: any) {
-      toast.error(error?.message || `Unable to delete ${noun}.`);
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, `Unable to delete ${noun}.`));
     }
   }
 

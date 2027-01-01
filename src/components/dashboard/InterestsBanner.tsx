@@ -9,6 +9,24 @@ import { Button } from "@/components/ui/button";
 import type { UserInterest } from "@/types";
 
 const SESSION_DISMISS_KEY = "interestsBannerDismissedSession";
+const SESSION_DISMISS_EVENT = "sl:interests-banner-dismissed";
+
+function subscribeSessionDismissed(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(SESSION_DISMISS_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(SESSION_DISMISS_EVENT, onChange);
+  };
+}
+
+function readSessionDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(SESSION_DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Phase 1 (roadmap v3): with onboarding no longer a forced gate, this is
@@ -30,24 +48,19 @@ export function InterestsBanner({
   interests: UserInterest[] | undefined;
   permanentlyDismissed: boolean;
 }) {
-  const [sessionDismissed, setSessionDismissed] = React.useState(true); // assume hidden until storage read
+  const storedDismissed = React.useSyncExternalStore(subscribeSessionDismissed, readSessionDismissed, () => true);
+  const [localDismissed, setLocalDismissed] = React.useState(false);
   const [savingDismiss, setSavingDismiss] = React.useState(false);
-
-  React.useEffect(() => {
-    try {
-      setSessionDismissed(window.localStorage.getItem(SESSION_DISMISS_KEY) === "1");
-    } catch {
-      setSessionDismissed(false);
-    }
-  }, []);
+  const sessionDismissed = localDismissed || storedDismissed;
 
   const hasInterests = !!interests && interests.length > 0;
   if (hasInterests || permanentlyDismissed || sessionDismissed) return null;
 
   function handleNotNow() {
-    setSessionDismissed(true);
+    setLocalDismissed(true);
     try {
       window.localStorage.setItem(SESSION_DISMISS_KEY, "1");
+      window.dispatchEvent(new Event(SESSION_DISMISS_EVENT));
     } catch {
       // Non-fatal: it'll just show again next visit.
     }
@@ -62,7 +75,7 @@ export function InterestsBanner({
       // Non-fatal: worst case it asks again next time.
     } finally {
       setSavingDismiss(false);
-      setSessionDismissed(true);
+      setLocalDismissed(true);
     }
   }
 
