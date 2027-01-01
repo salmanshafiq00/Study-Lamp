@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronsUpDown, Compass, Download, Keyboard, KeyRound, LogOut, RotateCcw, Settings, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -165,14 +166,16 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
             <div className="flex items-center justify-between px-3 py-2">
               <span className="text-sm font-semibold">Notifications</span>
               {unreadCount > 0 && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="sm"
                   onClick={handleMarkAllRead}
                   disabled={notificationsBusy}
-                  className="text-xs font-medium text-accent hover:underline disabled:opacity-50"
+                  className="h-auto p-0 text-xs font-medium"
                 >
                   {notificationsBusy ? "Marking…" : "Mark all read"}
-                </button>
+                </Button>
               )}
             </div>
             <DropdownMenuSeparator className="my-0" />
@@ -218,7 +221,7 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
             <DropdownMenuSeparator className="my-0" />
             <DropdownMenuItem
               onClick={() => router.push("/notifications")}
-              className="justify-center px-3 py-2 text-xs font-medium text-accent"
+              className="justify-center px-3 py-2 text-xs font-medium text-primary"
             >
               View all notifications
             </DropdownMenuItem>
@@ -231,7 +234,7 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
               <Avatar className="h-7 w-7 shrink-0"><AvatarFallback className="text-xs">{initials}</AvatarFallback></Avatar>
               <span className="sl-sidebar-label min-w-0 flex-1 text-left leading-tight">
                 <span className="block truncate whitespace-nowrap">{profile?.displayName || profile?.email}</span>
-                {isAdmin && <span className="block whitespace-nowrap text-xs font-normal text-accent">Admin</span>}
+                {isAdmin && <span className="block whitespace-nowrap text-xs font-normal text-primary">Admin</span>}
               </span>
               <ChevronsUpDown className="sl-sidebar-label h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             </button>

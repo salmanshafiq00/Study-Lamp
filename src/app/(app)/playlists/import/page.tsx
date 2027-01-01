@@ -293,14 +293,14 @@ export default function ImportYouTubePlaylistPage() {
         )}
 
         {result && (
-          <Card className="border-accent/30 bg-accent/5">
+          <Card className="border-primary/30 bg-primary/5">
             <CardContent className="flex items-center gap-3 p-4">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" />
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
               <p className="text-sm">
                 Imported <strong>{result.imported}</strong> video{result.imported === 1 ? "" : "s"}
                 {result.duplicates > 0 && <> — {result.duplicates} already existed and {result.duplicates === 1 ? "was" : "were"} skipped</>}.
                 {" "}
-                <Link href={targetPlaylistId ? `/playlists/${targetPlaylistId}` : "/playlists"} className="font-medium text-accent underline">
+                <Link href={targetPlaylistId ? `/playlists/${targetPlaylistId}` : "/playlists"} className="font-medium text-primary underline">
                   View playlist →
                 </Link>
               </p>

@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button";
 
 export function GetStartedSection() {
   return (
-    <section className="rounded-2xl border-dashed border-accent/50 bg-accent/5 p-6" data-tour="dash-getstarted">
+    <section className="rounded-2xl border-dashed border-primary/40 bg-primary/5 p-6" data-tour="dash-getstarted">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <p className="text-sm font-medium text-accent">Welcome to Study Lamp</p>
+          <p className="text-sm font-medium text-primary">Welcome to Study Lamp</p>
           <h2 className="font-display text-xl font-semibold">Three steps and this dashboard fills itself in.</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Pick what you want to learn, generate a roadmap, then set a goal with a deadline. Everything here —
@@ -26,7 +26,7 @@ export function GetStartedSection() {
           { n: 3, title: "Set a goal", detail: "Give a step a deadline so pace tracking kicks in.", href: "/goals", cta: "Open goals" },
         ].map((item) => (
           <li key={item.n} className="rounded-lg border-border bg-background/60 p-3">
-            <span className="mb-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-xs font-semibold text-accent">
+            <span className="mb-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
               {item.n}
             </span>
             <p className="text-sm font-medium">{item.title}</p>

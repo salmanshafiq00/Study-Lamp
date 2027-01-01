@@ -1652,7 +1652,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Page</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => void toggleFavorite(uid, pageId)}>
-                <Heart className={cn("h-4 w-4", page?.isFavorite && "fill-current text-yellow-500")} />
+                <Heart className={cn("h-4 w-4", page?.isFavorite && "fill-current text-primary dark:text-accent")} />
                 {page?.isFavorite ? "Remove from favorites" : "Add to favorites"}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void togglePinOffline(uid, pageId)}>
@@ -1723,7 +1723,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
       {readOnlyReason === "other-tab" && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-xs text-warning dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex flex-wrap items-center gap-2 border-b border-warning/35 bg-warning/10 px-4 py-2 text-xs text-warning"
         >
           <span className="flex-1">
             Editing is open in another tab. This tab is read-only so edits cannot overwrite each other.
@@ -1778,7 +1778,7 @@ export function PageEditor({ uid, pageId }: PageEditorProps) {
       )}
 
       {status === "local-only" && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-xs text-warning dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="flex flex-wrap items-center gap-2 border-b border-warning/35 bg-warning/10 px-4 py-2 text-xs text-warning">
           <span className="flex-1">
             {driveReady === "connected"
               ? "Not saved to the cloud yet. Choose where this page should live."

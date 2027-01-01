@@ -180,7 +180,7 @@ export default function LoginPage() {
           {mode === "verify" && (
             <div className="mt-6 space-y-3">
               <div className="flex items-start gap-3 rounded-xl border border-border bg-secondary/50 p-4 text-sm">
-                <MailCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+                <MailCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
                 <div className="space-y-1">
                   <p>We sent a verification link to <strong className="break-all">{email || "your email"}</strong>.</p>
                   <p className="text-muted-foreground">Open it, then come back here and sign in. Can’t find it? Check your spam folder.</p>
@@ -220,7 +220,7 @@ export default function LoginPage() {
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor="password">{mode === "verify" ? "Password (to sign in or resend)" : "Password"}</Label>
                   {mode === "login" && (
-                    <button type="button" className={`${link} text-sm`} onClick={() => switchMode("reset")}>Forgot password?</button>
+                    <Button type="button" variant="link" size="sm" className={`${link} h-auto p-0 text-sm`} onClick={() => switchMode("reset")}>Forgot password?</Button>
                   )}
                 </div>
                 <div className="relative">
@@ -244,9 +244,9 @@ export default function LoginPage() {
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {mode === "login" && "New to Study Lamp? "}
             {mode === "register" && "Already have an account? "}
-            <button type="button" className={link} onClick={() => switchMode(mode === "login" ? "register" : "login")}>
+            <Button type="button" variant="link" size="sm" className={`${link} h-auto p-0 text-sm`} onClick={() => switchMode(mode === "login" ? "register" : "login")}>
               {mode === "login" ? "Create an account" : mode === "register" ? "Sign in" : mode === "verify" ? "Use a different email" : "Back to sign in"}
-            </button>
+            </Button>
           </p>
         </div>
       </main>

@@ -83,7 +83,7 @@ export function SyncCleanupCard({ connection, onChanged }: { connection: GoogleC
     <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-start gap-2">
-          <Eraser className="mt-0.5 h-4 w-4 text-accent" aria-hidden="true" />
+          <Eraser className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">Clean up Google</p>
             <p className="text-xs text-muted-foreground">See what Study Lamp created and remove it if you want. Nothing is removed unless you confirm.</p>
@@ -94,7 +94,7 @@ export function SyncCleanupCard({ connection, onChanged }: { connection: GoogleC
         </Button>
       </div>
 
-      {loadError && <p role="alert" className="text-xs text-red-700">{loadError}</p>}
+      {loadError && <p role="alert" className="text-xs text-destructive">{loadError}</p>}
 
       {targets.map((target) => {
         const item = reviews[target];

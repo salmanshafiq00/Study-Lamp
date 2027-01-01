@@ -36,7 +36,7 @@ export function OfflineGuard({
 export function OfflineCopyBadge({ show, label = "Offline copy" }: { show: boolean; label?: string }) {
   if (!show) return null;
   return (
-    <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-warning">
+    <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
       {label}
     </span>
   );

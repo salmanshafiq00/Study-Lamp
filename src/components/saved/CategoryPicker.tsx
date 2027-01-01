@@ -255,7 +255,7 @@ export function CategoryPicker({
               <button
                 type="button"
                 disabled={busy}
-                className="mt-1 flex min-h-(--control-h) w-full items-center gap-1.5 rounded px-2 text-left text-sm font-medium text-accent hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="mt-1 flex min-h-(--control-h) w-full items-center gap-1.5 rounded px-2 text-left text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                 onClick={() => void addCategory(query)}
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />

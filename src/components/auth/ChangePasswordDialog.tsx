@@ -88,7 +88,7 @@ function ChangePasswordForm({ onOpenChange }: { onOpenChange: (open: boolean) =>
             {show ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
             {show ? "Hide passwords" : "Show passwords"}
           </button>
-          <button type="button" onClick={onForgot} className="text-accent hover:underline">Forgot current password?</button>
+          <Button type="button" variant="link" size="sm" onClick={onForgot} className="h-auto p-0 text-xs">Forgot current password?</Button>
         </div>
 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

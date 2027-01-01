@@ -209,7 +209,7 @@ export default function AdminAiSettingsPage() {
           <CardContent className="space-y-4 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                 <div>
                   <h2 className="font-display text-base font-semibold">System AI connections</h2>
                   <p className="text-sm text-muted-foreground">These shared keys are used for the admin-controlled fallback tier when students don’t have their own API key.</p>

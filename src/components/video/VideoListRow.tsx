@@ -66,7 +66,7 @@ export function VideoListRow({
                 aria-label={video.state?.isFavorite ? "Remove favorite" : "Add favorite"}
                 title={video.state?.isFavorite ? "Remove favorite" : "Add favorite"}
               >
-                <Star className={video.state?.isFavorite ? "h-4 w-4 fill-accent text-accent" : "h-4 w-4"} />
+                <Star className={video.state?.isFavorite ? "h-4 w-4 fill-primary text-primary dark:fill-accent dark:text-accent" : "h-4 w-4"} />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top">{video.state?.isFavorite ? "Remove favorite" : "Add favorite"}</TooltipContent>

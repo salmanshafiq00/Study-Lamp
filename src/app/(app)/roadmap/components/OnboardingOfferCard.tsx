@@ -17,10 +17,10 @@ export function OnboardingOfferCard({
   onDismiss: () => void;
 }) {
   return (
-    <Card className="border-accent/50 bg-accent/5">
+    <Card className="border-primary/40 bg-primary/5">
       <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <p className="flex items-center gap-2 text-sm font-medium text-accent">
+          <p className="flex items-center gap-2 text-sm font-medium text-primary">
             <Sparkles className="h-4 w-4" /> One more step
           </p>
           <h2 className="font-display text-lg font-semibold">

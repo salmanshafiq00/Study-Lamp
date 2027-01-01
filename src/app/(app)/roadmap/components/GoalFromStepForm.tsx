@@ -58,7 +58,7 @@ export function GoalFromStepForm({
     .map((playlist) => ({ id: playlist.id, title: playlist.title }));
 
   return (
-    <div className="mt-2 space-y-2 rounded-md border-dashed border-accent/50 bg-accent/5 p-3">
+    <div className="mt-2 space-y-2 rounded-md border-dashed border-primary/40 bg-primary/5 p-3">
       <p className="text-xs font-medium">
         New goal: {step.title || `Step ${index + 1}`}
       </p>
@@ -72,7 +72,7 @@ export function GoalFromStepForm({
       ) : playlists.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           No personal playlists yet — the goal will be created without linked content, and you can link it later from{" "}
-          <Link href="/goals" className="font-medium text-accent hover:underline">Goals</Link>.
+          <Link href="/goals" className="font-medium text-primary hover:underline">Goals</Link>.
         </p>
       ) : (
         <div className="space-y-1">
@@ -85,7 +85,7 @@ export function GoalFromStepForm({
                   key={playlist.id}
                   type="button"
                   onClick={() => setSelectedIds((prev) => active ? prev.filter((id) => id !== playlist.id) : [...prev, playlist.id])}
-                  className={`rounded-full border px-2.5 py-1 text-xs transition ${active ? "border-accent bg-accent/10 text-accent" : "border-border bg-background hover:border-accent/50"}`}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:border-primary/50"}`}
                 >
                   {active && <Check className="mr-1 inline h-3 w-3" />}
                   {playlist.title}

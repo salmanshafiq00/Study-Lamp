@@ -40,7 +40,7 @@ export function PlanHealthList({
         return (
           <li key={issue.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-xs">
             <span className="flex min-w-0 flex-1 items-start gap-2">
-              <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${info ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400"}`} />
+              <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${info ? "text-muted-foreground" : "text-warning"}`} />
               <span>{issue.message}</span>
             </span>
             {hasFix && (
@@ -70,7 +70,7 @@ export function PlanHealthBadge() {
   return (
     <details className="group relative">
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted/50">
-        <ShieldCheck className={`h-3.5 w-3.5 ${warnings > 0 ? "text-amber-600 dark:text-amber-400" : "text-accent"}`} />
+        <ShieldCheck className={`h-3.5 w-3.5 ${warnings > 0 ? "text-warning" : "text-primary"}`} />
         Plan health
         <Badge variant={warnings > 0 ? "secondary" : "outline"} className="h-5 px-1.5 text-xs">
           {issues.length}

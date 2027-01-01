@@ -487,7 +487,7 @@ export function FacebookEmbed({ href, videoUrl, className }: Props) {
             href={externalHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 font-medium text-accent underline underline-offset-4 hover:text-accent/80"
+            className="inline-flex shrink-0 items-center gap-1 font-medium text-primary underline underline-offset-4 hover:text-primary/80"
           >
             Open on Facebook
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

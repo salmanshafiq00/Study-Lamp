@@ -260,7 +260,7 @@ export function Sidebar({
                   aria-controls="admin-navigation"
                   className={cn(
                     NAV_ROW_CLASS,
-                    "cursor-pointer text-accent hover:bg-secondary",
+                    "cursor-pointer text-primary hover:bg-secondary",
                   )}
                 >
                   <ShieldCheck className="h-[var(--nav-icon)] w-[var(--nav-icon)] shrink-0" />

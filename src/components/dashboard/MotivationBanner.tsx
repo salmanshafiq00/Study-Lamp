@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { X, Quote } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   MOTIVATION_DISMISS_KEY,
@@ -87,17 +88,19 @@ export function MotivationBanner({
         className
       )}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={handleDismiss}
         aria-label="Dismiss this message"
-        className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        className="absolute right-3 top-3"
       >
         <X className="h-4 w-4" />
-      </button>
+      </Button>
 
       <div className="flex items-start gap-3 pr-8">
-        <Quote className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
+        <Quote className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 space-y-1">
           <p className="font-display text-lg font-semibold leading-snug sm:text-xl">{message.headline}</p>
           {message.detail && <p className="text-sm text-muted-foreground">{message.detail}</p>}

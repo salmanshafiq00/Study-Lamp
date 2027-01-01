@@ -30,7 +30,7 @@ export function SyncDot({
 
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center text-amber-600 dark:text-amber-400", className)}
+      className={cn("inline-flex shrink-0 items-center text-warning", className)}
       title="Saved on this device, waiting to sync"
       aria-label="Saved on this device, waiting to sync"
     >

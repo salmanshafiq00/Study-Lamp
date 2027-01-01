@@ -11,14 +11,14 @@ export function ActiveGoalsSection({ rows }: { rows: GoalPaceRow[] }) {
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-          <Target className="h-4 w-4 text-accent" /> Active goals
+          <Target className="h-4 w-4 text-primary" /> Active goals
         </h2>
         <Link href="/goals" className="text-sm text-muted-foreground hover:text-foreground">View all</Link>
       </div>
       <div className="space-y-2">
         {rows.slice(0, 4).map((goal) => {
           const due = describeDueDate(goal.targetDate, false);
-          const tone = goal.status === "overdue" ? "text-destructive" : goal.status === "behind" ? "text-amber-600" : "text-emerald-600";
+          const tone = goal.status === "overdue" ? "text-destructive" : goal.status === "behind" ? "text-warning" : "text-success";
           const label = goal.status === "ahead" ? "Ahead" : goal.status === "on-track" ? "On track" : goal.status === "behind" ? "Behind" : "Overdue";
           return (
             <Link

@@ -109,7 +109,7 @@ export function LinkCard({
                 tabIndex={anySelected ? -1 : undefined}
                 aria-label={`Unpin ${title}`}
                 onClick={onTogglePin}
-                className={`relative z-10 text-accent hover:text-accent ${anySelected ? "pointer-events-none" : ""}`}
+                className={`relative z-10 text-primary hover:text-primary ${anySelected ? "pointer-events-none" : ""}`}
               >
                 <Pin className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               </Button>
@@ -139,7 +139,7 @@ export function LinkCard({
             <Link
               href={stepRef.href}
               tabIndex={anySelected ? -1 : undefined}
-              className={`inline-flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-1.5 py-px text-xs leading-4 font-medium text-foreground hover:bg-accent/20 ${anySelected ? "pointer-events-none" : "relative z-10"}`}
+              className={`inline-flex max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-xs leading-4 font-medium text-foreground hover:bg-primary/15 ${anySelected ? "pointer-events-none" : "relative z-10"}`}
             >
               <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="truncate">Roadmap: {stepRef.roadmapLabel} · {stepRef.label}</span>

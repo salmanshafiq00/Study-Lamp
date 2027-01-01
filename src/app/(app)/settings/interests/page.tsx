@@ -413,7 +413,7 @@ export default function InterestsSettingsPage() {
         <GuideCard id="interests" title="How interests work" tourAnchor="int-guide" forceOpen={!loading && interests.length === 0}>
           <GuideSection title="What they do">
             <GuideList items={[
-              <><strong>Roadmap:</strong> each interest gets its own step-by-step learning path on the <Link href="/roadmap" className="font-medium text-accent hover:underline">Roadmap</Link> page, at Basic, Intermediate or Advanced level.</>,
+              <><strong>Roadmap:</strong> each interest gets its own step-by-step learning path on the <Link href="/roadmap" className="font-medium text-primary hover:underline">Roadmap</Link> page, at Basic, Intermediate or Advanced level.</>,
               <><strong>Matched roadmap.sh topic:</strong> grounds the AI plan and reference diagram. Change it here or choose None / AI only.</>,
               <><strong>Recommendations:</strong> the Dashboard picks videos already in your library that match your interests and roadmap.</>,
             ]} />
@@ -491,7 +491,7 @@ export default function InterestsSettingsPage() {
                                 href={developerRoadmapUrl(reference.slug)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="font-medium text-accent hover:underline"
+                                className="font-medium text-primary hover:underline"
                               >
                                 {reference.label}
                               </a>
@@ -565,8 +565,8 @@ export default function InterestsSettingsPage() {
                               }}
                               className={`rounded-full border px-2.5 py-1 text-xs transition ${
                                 active
-                                  ? "border-accent bg-accent/10 text-accent"
-                                  : "border-border bg-background text-foreground hover:border-accent hover:text-accent"
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "border-border bg-background text-foreground hover:border-primary hover:text-primary"
                               }`}
                             >
                               {active && <Check className="mr-1 inline h-3 w-3" />}
@@ -586,7 +586,7 @@ export default function InterestsSettingsPage() {
                                 categoryName
                               )
                             }
-                            className="rounded-full border border-accent bg-accent/10 px-2.5 py-1 text-xs text-accent"
+                            className="rounded-full border border-primary bg-primary/10 px-2.5 py-1 text-xs text-primary"
                           >
                             {subtopic} <X className="ml-1 inline h-3 w-3" />
                           </button>
@@ -628,7 +628,7 @@ export default function InterestsSettingsPage() {
                         </Button>
                       </div>
                       {suggestion && (
-                        <div className="flex items-center gap-2 rounded-md border border-accent/30 bg-accent/5 p-2 text-xs text-accent">
+                        <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs text-primary">
                           <button
                             type="button"
                             className="font-medium hover:underline"
@@ -666,8 +666,8 @@ export default function InterestsSettingsPage() {
         )}
 
         <p className="text-xs text-muted-foreground">
-          You can also <Link href="/onboarding" className="font-medium text-accent hover:underline">review onboarding</Link> or manage topic names in{" "}
-          <Link href="/settings/categories" className="font-medium text-accent hover:underline">Categories</Link>.
+          You can also <Link href="/onboarding" className="font-medium text-primary hover:underline">review onboarding</Link> or manage topic names in{" "}
+          <Link href="/settings/categories" className="font-medium text-primary hover:underline">Categories</Link>.
         </p>
       </Page>
 
@@ -702,7 +702,7 @@ export default function InterestsSettingsPage() {
               onClick={() => pickerInterest && void chooseReference(pickerInterest, null)}
               className={`flex w-full items-center justify-between rounded-md border px-2.5 py-2 text-left text-sm transition ${
                 pickerCurrent?.slug === null && pickerCurrent.explicit
-                  ? "border-accent bg-accent/10 text-accent"
+                  ? "border-primary bg-primary/10 text-primary"
                   : "border-border hover:bg-secondary"
               }`}
             >
@@ -721,7 +721,7 @@ export default function InterestsSettingsPage() {
                     disabled={savingReference}
                     onClick={() => pickerInterest && void chooseReference(pickerInterest, topic.slug)}
                     className={`flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-sm transition ${
-                      selected ? "border-accent bg-accent/10 text-accent" : "border-border hover:bg-secondary"
+                      selected ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-secondary"
                     }`}
                   >
                     <span className="min-w-0">

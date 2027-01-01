@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading, profile, profileError } = useAuth();
@@ -30,13 +31,14 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
                   ? "Firestore denied profile creation. Check that this admin email is in both NEXT_PUBLIC_SEED_ADMIN_EMAILS and firestore.rules, then deploy the updated rules."
                   : "Your account is signed in, but its Firestore profile could not be loaded or created. Check your connection and try again."}
             </p>
-            <button
+            <Button
               type="button"
-              className="mt-4 text-sm font-medium text-primary underline underline-offset-4"
+              variant="link"
+              className="mt-4 h-auto p-0 text-sm"
               onClick={() => window.location.reload()}
             >
               Reload and retry
-            </button>
+            </Button>
           </div>
         </div>
       );

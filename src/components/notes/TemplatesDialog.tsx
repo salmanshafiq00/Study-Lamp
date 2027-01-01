@@ -36,12 +36,12 @@ interface TemplatesDialogProps {
 }
 
 const ACCENT_CLASSES: Record<TemplateAccent, string> = {
-  blue: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  green: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  amber: "bg-amber-500/10 text-warning",
-  rose: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
-  violet: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
-  slate: "bg-slate-500/10 text-slate-700 dark:text-slate-300",
+  blue: "bg-info/10 text-info",
+  green: "bg-success/10 text-success",
+  amber: "bg-warning/10 text-warning",
+  rose: "bg-destructive/10 text-destructive",
+  violet: "bg-primary/10 text-primary",
+  slate: "bg-secondary text-secondary-foreground",
 };
 
 const PLACEMENT_OPTIONS: Array<{ value: TemplatePlacement; label: string }> = [

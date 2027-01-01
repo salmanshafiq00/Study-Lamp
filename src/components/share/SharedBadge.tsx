@@ -30,7 +30,7 @@ export function SharedBadge({ share, label, onClick, className, title }: SharedB
     <Badge
       variant="secondary"
       className={cn(
-        "gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] font-medium",
+        "gap-1 whitespace-nowrap px-2 py-0.5 text-xs font-medium",
         onClick && "cursor-pointer hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}

@@ -132,7 +132,7 @@ export function SearchResults({ uid, query }: { uid: string; query: string }) {
           {hits.length} result{hits.length === 1 ? "" : "s"} for &ldquo;{query}&rdquo;
         </span>
         {isOffline && (
-          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-warning">
+          <span className="rounded bg-warning/15 px-1.5 py-0.5 text-xs font-medium text-warning">
             Searching offline copies
           </span>
         )}

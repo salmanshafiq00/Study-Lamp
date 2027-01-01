@@ -435,7 +435,7 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
                 <FileText className="h-3.5 w-3.5" />
               </span>
             )}
-            {page.isFavorite && <Star className="h-3.5 w-3.5 flex-shrink-0 fill-current text-yellow-500" />}
+            {page.isFavorite && <Star className="h-3.5 w-3.5 flex-shrink-0 fill-current text-primary dark:text-accent" />}
             {page.status === "archived" && <Archive className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />}
             {renamingId === page.id ? (
               <input
@@ -479,13 +479,13 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
                 disabled={dragging}
               >
                 <span aria-label="Available offline">
-                  <HardDriveDownload className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />
+                  <HardDriveDownload className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
                 </span>
               </AppTooltip>
             ) : pinnedNoteIds.has(page.id) ? (
               <AppTooltip label="Will download when online" side="top" disabled={dragging}>
                 <span aria-label="Will download when online">
-                  <CloudDownload className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden />
+                  <CloudDownload className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
                 </span>
               </AppTooltip>
             ) : null}

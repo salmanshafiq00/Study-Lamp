@@ -190,7 +190,7 @@ export function VideoMomentsTab({
                   {showFallback && (
                     <Link
                       href={fallbackHrefFor(row.seconds)}
-                      className="inline-flex h-(--control-h) shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent hover:bg-secondary"
+                      className="inline-flex h-(--control-h) shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary hover:bg-secondary"
                     >
                       Open at this time <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </Link>

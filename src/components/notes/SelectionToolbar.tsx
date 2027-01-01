@@ -503,7 +503,7 @@ export function SelectionToolbar({ editor }: { editor: Editor | null }) {
           data-selection-toolbar-popover
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Toolbar position
           </p>
           <div className="space-y-0.5">
@@ -525,7 +525,7 @@ export function SelectionToolbar({ editor }: { editor: Editor | null }) {
                   <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{option.label}</span>
-                    <span className="block text-[11px] text-muted-foreground">{option.hint}</span>
+                    <span className="block text-xs text-muted-foreground">{option.hint}</span>
                   </span>
                   {active && <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />}
                 </button>

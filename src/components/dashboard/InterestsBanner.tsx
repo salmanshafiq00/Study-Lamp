@@ -80,19 +80,21 @@ export function InterestsBanner({
   }
 
   return (
-    <section className="relative rounded-2xl border border-dashed border-accent/50 bg-accent/5 p-5">
-      <button
+    <section className="relative rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-5">
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={handleNotNow}
         aria-label="Dismiss for now"
-        className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        className="absolute right-3 top-3"
       >
         <X className="h-4 w-4" />
-      </button>
+      </Button>
 
       <div className="flex flex-col gap-4 pr-8 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-accent">Choose your learning focus</p>
+          <p className="text-sm font-medium text-primary">Choose your learning focus</p>
           <h2 className="mt-1 font-display text-xl font-semibold">Build a dashboard around what matters to you.</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Select a few interests to unlock roadmap steps, recommendations, and more useful progress guidance. Totally optional — you can always do this later from Settings.

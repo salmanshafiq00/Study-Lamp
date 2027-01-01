@@ -175,7 +175,7 @@ export function StepDrawer({
 
         <section className="space-y-2">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Target className="h-4 w-4 text-accent" /> Goals
+            <Target className="h-4 w-4 text-primary" /> Goals
           </h3>
           {linkedGoals.length > 0 ? (
             <div className="space-y-1.5">
@@ -224,7 +224,7 @@ export function StepDrawer({
 
         <section className="space-y-2">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <PlayCircle className="h-4 w-4 text-accent" /> Resources
+            <PlayCircle className="h-4 w-4 text-primary" /> Resources
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm" variant="outline" className="text-xs">

@@ -366,9 +366,9 @@ export function OfflineCenterCard() {
                       <Check
                         className={`h-3 w-3 shrink-0 ${
                           row.status === "ready"
-                            ? "text-emerald-600"
+                            ? "text-success"
                             : row.status === "partly"
-                              ? "text-amber-600"
+                              ? "text-warning"
                               : "text-muted-foreground/40"
                         }`}
                       />
@@ -545,7 +545,7 @@ export function OfflineCenterCard() {
           <p className="text-sm font-medium">What works offline</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <div>
-              <p className="font-medium text-emerald-700 dark:text-emerald-400">Works offline</p>
+              <p className="font-medium text-success">Works offline</p>
               <ul className="mt-1 list-inside list-disc space-y-0.5 text-muted-foreground">
                 <li>Edit &amp; create notes, search cached copies</li>
                 <li>Read &amp; annotate pinned PDFs, Word, and Excel files</li>

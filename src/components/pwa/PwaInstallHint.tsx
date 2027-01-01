@@ -56,7 +56,7 @@ export function PwaInstallHint() {
     >
       {pwa.platform === "ios" ? (
         <>
-          <Share className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+          <Share className="h-4 w-4 shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1 text-xs">
             Install Study Lamp: tap <span className="font-medium">Share</span>, then{" "}
             <span className="font-medium">Add to Home Screen</span>.
@@ -64,7 +64,7 @@ export function PwaInstallHint() {
         </>
       ) : (
         <>
-          <Download className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+          <Download className="h-4 w-4 shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1 text-xs">Install Study Lamp for faster access and offline support.</p>
           <Button
             type="button"
@@ -78,14 +78,16 @@ export function PwaInstallHint() {
           </Button>
         </>
       )}
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={dismiss}
         aria-label="Dismiss install hint"
-        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+        className="shrink-0 text-muted-foreground hover:text-foreground"
       >
         <X className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 }

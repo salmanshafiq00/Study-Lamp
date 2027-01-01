@@ -166,7 +166,7 @@ export function SettingsLayout({
             <React.Fragment key={group.id}>
               {showDivider && <div className="my-2 border-t border-border" role="separator" />}
               {showSectionHeader && (
-                <p className="px-3 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="px-3 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   {group.section}
                 </p>
               )}

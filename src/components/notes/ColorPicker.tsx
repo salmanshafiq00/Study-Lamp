@@ -189,7 +189,7 @@ export function ColorPicker({ kind, value, onPick, onClear, className }: ColorPi
           </button>
         </div>
         <p className="text-xs leading-4 text-muted-foreground">Custom colours stay the same in light and dark.</p>
-        {hint && <p className="text-xs leading-4 text-amber-600 dark:text-amber-400">{hint}</p>}
+        {hint && <p className="text-xs leading-4 text-warning">{hint}</p>}
       </div>
 
       {recent.length > 0 && (

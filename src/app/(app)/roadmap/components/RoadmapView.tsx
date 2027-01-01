@@ -21,7 +21,7 @@ const STATUS_LABEL: Record<RoadmapStepStatus, string> = {
 const STATUS_BADGE_CLASS: Record<RoadmapStepStatus, string> = {
   todo: "border-border text-muted-foreground",
   learning: "border-primary/40 bg-primary/10 text-primary",
-  done: "border-accent/40 bg-accent/10 text-accent",
+  done: "border-success/40 bg-success/10 text-success",
   skipped: "border-border text-muted-foreground line-through",
 };
 
@@ -99,13 +99,13 @@ export function RoadmapView({
             <li
               key={`${roadmap.id}-${index}`}
               className={`rounded-md border bg-background p-3 text-sm ${
-                isCurrent ? "border-accent/50" : "border-border"
+                isCurrent ? "border-primary/50" : "border-border"
               }`}
             >
               <div className="flex gap-2">
                 <span
                   className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                    status === "done" ? "bg-accent/20 text-accent" : "bg-accent/10 text-accent"
+                    status === "done" ? "bg-success/15 text-success" : "bg-primary/10 text-primary"
                   }`}
                 >
                   {status === "done" ? <CheckCircle2 className="h-3.5 w-3.5" /> : step.week ?? index + 1}

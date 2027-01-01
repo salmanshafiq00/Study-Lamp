@@ -220,7 +220,7 @@ export default function AdminUserDetailPage() {
           <CardContent className="space-y-4 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <Sparkles className="mt-0.5 h-5 w-5 text-accent" />
+                <Sparkles className="mt-0.5 h-5 w-5 text-primary" />
                 <div>
                   <h2 className="font-display text-base font-semibold">AI Access</h2>
                   <p className="text-sm text-muted-foreground">Manage this student’s system AI fallback and daily allowance.</p>
@@ -276,7 +276,7 @@ export default function AdminUserDetailPage() {
         </div>
         <div className="flex gap-3 text-sm text-muted-foreground">
           <span>Learning time: {profile.stats ? formatWatchTime(profile.stats.totalWatchTimeSeconds) : "—"}</span>
-          <span className="flex items-center gap-1"><Flame className="h-3.5 w-3.5 text-accent" /> {profile.stats?.currentStreakDays ?? 0} day streak</span>
+          <span className="flex items-center gap-1"><Flame className="h-3.5 w-3.5 text-primary dark:text-accent" /> {profile.stats?.currentStreakDays ?? 0} day streak</span>
         </div>
 
         <Card>

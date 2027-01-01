@@ -255,7 +255,7 @@ export function SyncStatusChip({ compact = false }: { compact?: boolean } = {}) 
     }
   };
 
-  let tone = "border-amber-500/40 bg-amber-500/10 text-warning";
+  let tone = "border-warning/40 bg-warning/10 text-warning";
   let icon: React.ReactNode = <CloudOff className="h-3.5 w-3.5 shrink-0" aria-hidden />;
 
   if (display.mode === "failed" || totalAttention > 0) {

@@ -299,7 +299,7 @@ export function RoadmapDiagram({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <div className="flex min-w-0 items-center gap-1.5">
-          <Network className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <Network className="h-3.5 w-3.5 shrink-0 text-primary" />
           {isReference ? (
             <span className="truncate">
               Based on{" "}
@@ -307,7 +307,7 @@ export function RoadmapDiagram({
                 href={graph.sourceUrl || "https://roadmap.sh"}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-accent hover:underline"
+                className="font-medium text-primary hover:underline"
               >
                 {graph.title}
               </a>{" "}

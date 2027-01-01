@@ -95,7 +95,7 @@ export function TasksSyncCard({ connection, onChanged }: { connection: GoogleCon
     <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2">
-          <ListChecks className="mt-0.5 h-4 w-4 text-accent" aria-hidden="true" />
+          <ListChecks className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
           <div>
             <label htmlFor={`gtasks-switch-${connection.id}`} className="text-sm font-medium">Sync goals with Tasks</label>
             <p className="text-xs text-muted-foreground">
@@ -115,13 +115,13 @@ export function TasksSyncCard({ connection, onChanged }: { connection: GoogleCon
         />
       </div>
 
-      {!usable && connection.status === "invalid" && <p className="text-xs text-red-700">This connection needs to be reconnected before Tasks sync can be used.</p>}
+      {!usable && connection.status === "invalid" && <p className="text-xs text-destructive">This connection needs to be reconnected before Tasks sync can be used.</p>}
 
       {enabled && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-muted-foreground" aria-live="polite">
-              {statusError ? <span className="text-red-700">{statusError}</span> : status ? describeCounts(status.counts) : "Loading status…"}
+              {statusError ? <span className="text-destructive">{statusError}</span> : status ? describeCounts(status.counts) : "Loading status…"}
               {status?.lastSyncAt ? ` · Last applied ${new Date(status.lastSyncAt).toLocaleString()}` : status ? " · Nothing applied yet" : ""}
             </div>
             <Button size="sm" variant="outline" className="gap-1.5" loading={sync.checking} loadingText="Checking…" onClick={() => void sync.check({ openDialog: true, announceEmpty: true })}>
@@ -130,13 +130,13 @@ export function TasksSyncCard({ connection, onChanged }: { connection: GoogleCon
           </div>
 
           {sync.plan && sync.bannerCount > 0 && !sync.dialogOpen && (
-            <button type="button" className="text-left text-xs text-accent underline" onClick={() => sync.setDialogOpen(true)}>
+            <Button type="button" variant="link" size="sm" className="h-auto px-0 py-0 text-xs" onClick={() => sync.setDialogOpen(true)}>
               {sync.bannerCount} change{sync.bannerCount === 1 ? "" : "s"} ready to review
-            </button>
+            </Button>
           )}
 
           {sync.lastOutcome && (
-            <div role="status" className={sync.lastOutcome.tone === "error" ? "rounded border border-red-300 bg-red-50 p-2 text-xs text-red-800 dark:bg-red-950/40 dark:text-red-200" : sync.lastOutcome.tone === "warning" ? "rounded border border-amber-300 bg-amber-50 p-2 text-xs text-warning dark:bg-amber-950/40 dark:text-amber-200" : "rounded border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"}>
+            <div role="status" className={sync.lastOutcome.tone === "error" ? "rounded border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive" : sync.lastOutcome.tone === "warning" ? "rounded border border-warning/40 bg-warning/10 p-2 text-xs text-warning" : "rounded border border-success/40 bg-success/10 p-2 text-xs text-success"}>
               <p>{sync.lastOutcome.message}</p>
               {sync.lastOutcome.details.length > 0 && (
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">

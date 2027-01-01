@@ -298,7 +298,7 @@ export default function OnboardingPage() {
       <HideBottomNav />
       <Page width="content" className="py-8">
         <div className="space-y-2">
-          <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">Welcome</p>
+          <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary">Welcome</p>
           <h1 className="font-display text-lg font-semibold">Choose the topics you want to learn</h1>
           <p className="text-muted-foreground">Pick a few categories so Study Lamp can personalize your dashboard and recommendations.</p>
           <AiLanguagePicker value={language} onChange={setLanguage} disabled={!languageReady || suggestionLoading} />
@@ -316,7 +316,7 @@ export default function OnboardingPage() {
                       key={category.id}
                       type="button"
                       onClick={() => setSelected((prev) => active ? prev.filter((id) => id !== category.id) : [...prev, category.id])}
-                      className={`rounded-full border px-3 py-2 text-sm transition ${active ? "border-accent bg-accent/10 text-accent" : "border-border bg-background text-foreground hover:border-accent/50"}`}
+                      className={`rounded-full border px-3 py-2 text-sm transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-foreground hover:border-primary/50"}`}
                     >
                       {active ? <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5" /> {category.name}</span> : category.name}
                     </button>
@@ -325,7 +325,7 @@ export default function OnboardingPage() {
                 <button
                   type="button"
                   onClick={() => setOtherMode((prev) => !prev)}
-                  className={`rounded-full border px-3 py-2 text-sm transition ${otherMode ? "border-accent bg-accent/10 text-accent" : "border-border bg-background text-foreground hover:border-accent/50"}`}
+                  className={`rounded-full border px-3 py-2 text-sm transition ${otherMode ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-foreground hover:border-primary/50"}`}
                 >
                   {otherMode ? "Close Other" : "Other"}
                 </button>
@@ -345,7 +345,7 @@ export default function OnboardingPage() {
                               key={`${category.id}-custom-${topic}`}
                               type="button"
                               onClick={() => setSelectedSubtopics((prev) => ({ ...prev, [category.id]: (prev[category.id] ?? []).filter((item) => item !== topic) }))}
-                              className="rounded-full border border-accent bg-accent/10 px-2.5 py-1.5 text-xs text-accent"
+                              className="rounded-full border border-primary bg-primary/10 px-2.5 py-1.5 text-xs text-primary"
                               title="Remove custom subtopic"
                             >
                               {topic} ×
@@ -367,7 +367,7 @@ export default function OnboardingPage() {
                                         : [...current, subtopic],
                                     };
                                   })}
-                                  className={`rounded-full border px-2.5 py-1.5 text-xs transition ${selectedSubtopics[category.id]?.includes(subtopic) ? "border-accent bg-accent/10 text-accent" : "border-border bg-background text-foreground hover:border-accent hover:text-accent"}`}
+                                  className={`rounded-full border px-2.5 py-1.5 text-xs transition ${selectedSubtopics[category.id]?.includes(subtopic) ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-foreground hover:border-primary hover:text-primary"}`}
                               >
                                   {selectedSubtopics[category.id]?.includes(subtopic) && <Check className="mr-1 inline h-3 w-3" />}
                                   {subtopic}
@@ -394,7 +394,7 @@ export default function OnboardingPage() {
                         {(subtopicSuggestionLoading[category.id] || subtopicSuggestions[category.id]) && (
                           <div
                             ref={(element) => { suggestionTrayRefs.current[category.id] = element; }}
-                            className="rounded-md border border-accent/30 bg-accent/5 p-2 text-xs text-accent"
+                            className="rounded-md border border-primary/30 bg-primary/5 p-2 text-xs text-primary"
                           >
                             {subtopicSuggestionLoading[category.id] ? "Checking spelling…" : (
                               <button
@@ -439,7 +439,7 @@ export default function OnboardingPage() {
                   </Button>
                 </div>
                 {suggestedName && (
-                  <p className="text-sm text-accent">
+                  <p className="text-sm text-primary">
                     {suggestedCategoryId ? `This looks like “${suggestedName}” — we’ll use that matching category.` : `Did you mean “${suggestedName}”? This suggestion will be reviewed before becoming a category.`}
                   </p>
                 )}

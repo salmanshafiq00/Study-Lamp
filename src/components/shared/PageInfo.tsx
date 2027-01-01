@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 /**
@@ -83,16 +84,18 @@ export function PageInfo({
         <p className="font-display text-sm font-semibold">{title}</p>
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">{children}</div>
         {guideId && (
-          <button
+          <Button
             type="button"
-            className="text-xs font-medium text-accent hover:underline"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs font-medium"
             onClick={() => {
               setOpen(false);
               window.dispatchEvent(new CustomEvent("sl:guide-open", { detail: guideId }));
             }}
           >
             Read the full guide ↓
-          </button>
+          </Button>
         )}
       </PopoverContent>
     </Popover>

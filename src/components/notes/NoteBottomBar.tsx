@@ -311,7 +311,7 @@ export function NoteBottomBar({
                   <span className="min-w-0 flex-1">
                     <span className="block whitespace-nowrap">{option.label}</span>
                     {option.disabled && option.reason && (
-                      <span className="block whitespace-nowrap text-[11px] font-normal text-muted-foreground">
+                      <span className="block whitespace-nowrap text-xs font-normal text-muted-foreground">
                         {option.reason}
                       </span>
                     )}

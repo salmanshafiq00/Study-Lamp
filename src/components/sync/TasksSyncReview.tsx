@@ -34,7 +34,7 @@ export function TasksSyncReview({ sync }: { sync: TasksSyncController }) {
 export function TasksSyncBanner({ sync }: { sync: TasksSyncController }) {
   if (sync.connectionProblem) {
     return (
-      <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-warning">
+      <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
         <span>Google Tasks sync is on for more than one Google connection, so Study Lamp can&apos;t tell which to use. Keep it on for just one.</span>
         <Button asChild size="sm" variant="outline">
           <Link href="/settings/google">Open settings</Link>
@@ -44,9 +44,9 @@ export function TasksSyncBanner({ sync }: { sync: TasksSyncController }) {
   }
   if (!sync.enabled || sync.bannerCount === 0) return null;
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
       <span className="flex items-center gap-2">
-        <ListChecks className="h-4 w-4 text-accent" aria-hidden="true" />
+        <ListChecks className="h-4 w-4 text-primary" aria-hidden="true" />
         Google Tasks: {sync.bannerCount} change{sync.bannerCount === 1 ? "" : "s"} ready to review
       </span>
       <OfflineGuard reason="Google Tasks sync needs an internet connection">

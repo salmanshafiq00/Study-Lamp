@@ -52,22 +52,22 @@ export function Sparkline({
         role="img"
         aria-label={ariaLabel ?? "Trend over time"}
       >
-        <polygon points={area} className="fill-accent/15" />
+        <polygon points={area} className="fill-primary/15 dark:fill-accent/15" />
         <polyline
           points={line}
           fill="none"
-          className="stroke-accent"
+          className="stroke-primary dark:stroke-accent"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />
         {points.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={1.6} className="fill-accent" vectorEffect="non-scaling-stroke" />
+          <circle key={i} cx={p.x} cy={p.y} r={1.6} className="fill-primary dark:fill-accent" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
       {labels && (
-        <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+        <div className="mt-1 flex justify-between text-xs text-muted-foreground">
           {labels.map((label, i) => <span key={i}>{label}</span>)}
         </div>
       )}
@@ -196,7 +196,7 @@ export function DonutChart({
             strokeDasharray={`${arc.dash} ${circumference - arc.dash}`}
             strokeDashoffset={arc.offset}
             strokeLinecap="butt"
-            className={arc.className ?? "stroke-accent"}
+            className={arc.className ?? "stroke-primary dark:stroke-accent"}
           />
         ))}
       </svg>
@@ -205,13 +205,13 @@ export function DonutChart({
         {centerLabel && (
           <div>
             <p className="text-2xl font-semibold leading-none">{centerLabel}</p>
-            {centerSubLabel && <p className="mt-1 text-[11px] text-muted-foreground">{centerSubLabel}</p>}
+            {centerSubLabel && <p className="mt-1 text-xs text-muted-foreground">{centerSubLabel}</p>}
           </div>
         )}
         <ul className="space-y-1">
           {segments.map((segment) => (
             <li key={segment.label} className="flex items-center gap-2 text-xs">
-              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", segment.className ?? "bg-accent")} />
+              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", segment.className ?? "bg-primary dark:bg-accent")} />
               <span className="truncate text-muted-foreground">{segment.label}</span>
               <span className="ml-auto shrink-0 tabular-nums font-medium">{segment.value}</span>
             </li>

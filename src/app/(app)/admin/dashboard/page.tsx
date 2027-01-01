@@ -28,7 +28,7 @@ export default function AdminDashboardPage() {
 
   return (
       <Page width="content">
-        <PageHeader title="Admin dashboard" info={<p>Platform-wide activity at a glance. For individual users, see <a href="/admin" className="text-accent underline">All users</a>.</p>} />
+        <PageHeader title="Admin dashboard" info={<p>Platform-wide activity at a glance. For individual users, see <a href="/admin" className="text-primary underline">All users</a>.</p>} />
 
         {loading || !counts ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -46,7 +46,7 @@ export default function AdminDashboardPage() {
             <Card>
               <CardContent className="p-5">
                 <div className="mb-4 flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-accent" />
+                  <TrendingUp className="h-4 w-4 text-primary" />
                   <h2 className="font-display text-base font-semibold">Signups — last 30 days</h2>
                 </div>
                 <SignupsChart data={signups} />

@@ -51,7 +51,7 @@ export function ResumeHero({ video }: { video: VideoWithState }) {
         />
       </Link>
       <div className="flex flex-col justify-center gap-3 p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Pick up where you left off</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Pick up where you left off</p>
         <div className="space-y-1">
           <h2 className="line-clamp-2 font-display text-xl font-semibold leading-snug">{video.title}</h2>
           <p className="text-sm text-muted-foreground">

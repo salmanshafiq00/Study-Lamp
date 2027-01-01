@@ -39,11 +39,11 @@ export function SyncHistoryCard() {
       onToggle={(event) => { if ((event.currentTarget as HTMLDetailsElement).open && !loaded && !loading) void load(); }}
     >
       <summary className="flex cursor-pointer items-center gap-2 font-medium">
-        <History className="h-4 w-4 text-accent" aria-hidden="true" /> Recent changes
+        <History className="h-4 w-4 text-primary" aria-hidden="true" /> Recent changes
       </summary>
       <div className="mt-3 space-y-2" aria-live="polite">
         <p className="text-xs text-muted-foreground">What Study Lamp changed, in either direction, after you confirmed it. This is a record only.</p>
-        {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         {loaded && entries.length === 0 && !error && <p className="text-xs text-muted-foreground">Nothing has been changed yet.</p>}
         <ul className="space-y-2">
           {entries.map((entry, index) => {

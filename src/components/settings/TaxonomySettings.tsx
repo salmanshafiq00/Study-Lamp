@@ -117,7 +117,7 @@ export function TaxonomySettings({ mode }: { mode: "categories" | "tags" }) {
               <GuideList items={[
                 <>A <strong>category</strong> is a personal label for a playlist or video — for example Programming, Math, Language. Each playlist/video can have one.</>,
                 <>Use them to <strong>filter</strong> your Playlists and Library so you can find things quickly.</>,
-                <>Every category is also a <strong>topic you can choose on the <Link href="/settings/interests" className="font-medium text-accent hover:underline">Interests</Link> page</strong>. Interests then power your Roadmap and the &quot;Recommended for you&quot; list. A topic you add on the Interests page shows up here too.</>,
+                <>Every category is also a <strong>topic you can choose on the <Link href="/settings/interests" className="font-medium text-primary hover:underline">Interests</Link> page</strong>. Interests then power your Roadmap and the &quot;Recommended for you&quot; list. A topic you add on the Interests page shows up here too.</>,
               ]} />
             </GuideSection>
             <GuideSection title="How to use this page">

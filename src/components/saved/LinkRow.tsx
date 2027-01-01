@@ -120,7 +120,7 @@ export function LinkRow({
             <Link
               href={stepRef.href}
               tabIndex={anySelected ? -1 : undefined}
-              className={`inline-flex min-w-0 shrink items-center gap-0.5 rounded-full border border-accent/40 bg-accent/10 px-1.5 py-px text-xs font-medium text-foreground hover:bg-accent/20 ${anySelected ? "pointer-events-none" : "relative z-10"}`}
+              className={`inline-flex min-w-0 shrink items-center gap-0.5 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-xs font-medium text-foreground hover:bg-primary/15 ${anySelected ? "pointer-events-none" : "relative z-10"}`}
             >
               <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="min-w-0 truncate">{stepRef.roadmapLabel} · {stepRef.label}</span>
@@ -162,7 +162,7 @@ export function LinkRow({
               tabIndex={anySelected ? -1 : undefined}
               aria-label={`Unpin ${title}`}
               onClick={onTogglePin}
-              className={`text-accent hover:text-accent ${anySelected ? "pointer-events-none" : ""}`}
+              className={`text-primary hover:text-primary ${anySelected ? "pointer-events-none" : ""}`}
             >
               <Pin className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             </Button>

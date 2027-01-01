@@ -123,10 +123,10 @@ export default function NotificationsPage() {
             {ordered.map((notification) => {
               const Icon = TYPE_ICONS[notification.type] ?? Sparkles;
               return (
-                <Card key={notification.id} className={cn(notification.read ? "opacity-70" : "border-accent/40")}>
+                <Card key={notification.id} className={cn(notification.read ? "opacity-70" : "border-primary/40")}>
                   <CardContent className="flex items-start gap-3 p-3.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15">
-                      <Icon className="h-4 w-4 text-accent" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <Icon className="h-4 w-4 text-primary" />
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">

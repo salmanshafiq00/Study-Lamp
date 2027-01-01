@@ -404,8 +404,8 @@ export function QuickAddVideoDialog({
             <Label>Video URL</Label>
             <Input value={newUrl} onChange={(event) => handleUrlChange(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
             {urlStatus === "checking" && <p className="text-xs text-muted-foreground">Checking this video...</p>}
-            {urlStatus === "valid" && <p className="text-xs text-emerald-600">Metadata detected successfully.</p>}
-            {urlStatus === "manual" && <p className="text-xs text-amber-600">Metadata unavailable; you can still save manually.</p>}
+            {urlStatus === "valid" && <p className="text-xs text-success">Metadata detected successfully.</p>}
+            {urlStatus === "manual" && <p className="text-xs text-warning">Metadata unavailable; you can still save manually.</p>}
             {urlError && <p className="text-xs text-destructive">{urlError}</p>}
           </div>
           {metadataPreview && <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm"><div className="flex gap-3">{metadataPreview.thumbnailUrl && <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-md"><VideoThumbnail src={metadataPreview.thumbnailUrl} alt={metadataPreview.title} videoUrl={metadataPreview.canonicalUrl} sizes="128px" /></div>}<div className="min-w-0 space-y-1"><p className="font-medium">{metadataPreview.title}</p>{metadataPreview.creator && <p className="text-xs text-muted-foreground">By {metadataPreview.creator}</p>}{metadataPreview.durationSeconds && <p className="text-xs text-muted-foreground">Duration: {formatDuration(metadataPreview.durationSeconds)}</p>}</div></div></div>}

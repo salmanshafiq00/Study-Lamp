@@ -48,8 +48,8 @@ export function WorkspaceFeatureCard({
       <Card className={cn(highlight && "ring-2 ring-accent")}>
         <CardContent className="space-y-4 p-4">
           <div className="flex items-start gap-2.5">
-            <div className="rounded-md bg-accent/10 p-2">
-              <Icon className="h-5 w-5 text-accent" />
+            <div className="rounded-md bg-primary/10 p-2">
+              <Icon className="h-5 w-5 text-primary" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">

@@ -134,7 +134,7 @@ export function TagCategoryPicker({
             <div className="mt-1 max-h-40 overflow-y-auto">
               <button type="button" className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-secondary" onClick={() => { onCategoryChange(null); setCategoryOpen(false); }}>None{!categoryId && <Check className="h-4 w-4" />}</button>
               {categoryMatches.map((category) => <div key={category.id} className="flex items-center rounded hover:bg-secondary"><button type="button" className="flex min-w-0 flex-1 items-center justify-between px-2 py-1.5 text-left text-sm" onClick={() => { onCategoryChange(category.id); setCategoryOpen(false); }}><span className="truncate">{category.name}</span>{category.id === categoryId && <Check className="h-4 w-4" />}</button><button type="button" className="p-1.5 text-muted-foreground hover:text-foreground" aria-label={`Rename ${category.name}`} onClick={() => editCategory(category)}><Pencil className="h-3 w-3" /></button><button type="button" className="p-1.5 text-muted-foreground hover:text-destructive" aria-label={`Delete ${category.name}`} onClick={() => removeCategory(category)}><Trash2 className="h-3 w-3" /></button></div>)}
-              {categoryQuery.trim() && !exactCategoryMatch && <Button type="button" variant="ghost" size="sm" className="mt-1 w-full justify-start text-accent" onClick={() => addCategory(categoryQuery)}>Create &quot;{categoryQuery.trim()}&quot;</Button>}
+              {categoryQuery.trim() && !exactCategoryMatch && <Button type="button" variant="ghost" size="sm" className="mt-1 w-full justify-start text-primary" onClick={() => addCategory(categoryQuery)}>Create &quot;{categoryQuery.trim()}&quot;</Button>}
               {!categoryMatches.length && !categoryQuery.trim() && <p className="px-2 py-2 text-sm text-muted-foreground">No categories yet.</p>}
             </div>
           </div>}
@@ -147,7 +147,7 @@ export function TagCategoryPicker({
           <Input value={tagQuery} onFocus={() => setTagOpen(true)} onChange={(event) => { setTagQuery(event.target.value); setTagOpen(true); }} placeholder="Search or create tags" />
           {tagOpen && <div className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md">
             {tagMatches.filter((tag) => !tagIds.includes(tag.id)).map((tag) => <button key={tag.id} type="button" className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-secondary" onClick={() => onTagsChange([...tagIds, tag.id])}>{tag.name}<span className="text-xs text-muted-foreground">Add</span></button>)}
-            {tagQuery.trim() && !exactTagMatch && <Button type="button" variant="ghost" size="sm" className="w-full justify-start text-accent" onClick={() => addTag(tagQuery)}>Create &quot;{tagQuery.trim()}&quot;</Button>}
+            {tagQuery.trim() && !exactTagMatch && <Button type="button" variant="ghost" size="sm" className="w-full justify-start text-primary" onClick={() => addTag(tagQuery)}>Create &quot;{tagQuery.trim()}&quot;</Button>}
             {!tagMatches.length && !tagQuery.trim() && <p className="px-2 py-2 text-sm text-muted-foreground">Search tags to add them.</p>}
           </div>}
         </div>

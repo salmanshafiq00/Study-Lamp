@@ -121,7 +121,7 @@ export function RoadmapReferenceView({
                           href={info.sourceUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="font-medium text-accent hover:underline"
+                          className="font-medium text-primary hover:underline"
                         >
                           {info.title} <ExternalLink className="inline h-3 w-3" />
                         </a>

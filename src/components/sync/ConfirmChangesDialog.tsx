@@ -311,7 +311,7 @@ function ConfirmChangesDialogContent({
                           checked={checked}
                           onCheckedChange={() => toggleItem(item.itemId)}
                           aria-label={isEventOnlyAttention ? `Hide ${item.title} from future checks` : `Toggle ${item.title}`}
-                          className={cn(isConflict || isDeleted ? "data-[state=checked]:bg-amber-500" : "")}
+                          className={cn(isConflict || isDeleted ? "data-[state=checked]:border-warning data-[state=checked]:bg-warning data-[state=checked]:text-warning-foreground" : "")}
                         />
                       ) : (
                         <span className="mt-1 h-4 w-4 shrink-0 rounded-sm border border-dashed" aria-hidden="true" />
@@ -323,8 +323,8 @@ function ConfirmChangesDialogContent({
                             <p className="truncate font-medium">{item.title}</p>
                             <p className="text-xs text-muted-foreground">{kindLabel(item.kind, service)}</p>
                           </div>
-                          {isConflict && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-warning">Conflict</span>}
-                          {item.kind === "attention" && <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-slate-700">Not applied</span>}
+                          {isConflict && <span className="rounded bg-warning/15 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-warning">Conflict</span>}
+                          {item.kind === "attention" && <span className="rounded bg-secondary px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-secondary-foreground">Not applied</span>}
                         </div>
 
                         {renderItemExtra?.(item)}
@@ -392,12 +392,12 @@ function ConfirmChangesDialogContent({
                                     checked={(choice ?? "unlink") === option}
                                     onChange={() => setChoice(item.itemId, option)}
                                   />
-                                  <span className={option === "delete_goal" ? "text-red-700" : undefined}>{label}</span>
+                                  <span className={option === "delete_goal" ? "text-destructive" : undefined}>{label}</span>
                                 </label>
                               ))}
                             </div>
                             {choice === "delete_goal" && (
-                              <label className="mt-2 flex items-start gap-2 rounded border border-red-300 bg-red-50 p-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                              <label className="mt-2 flex items-start gap-2 rounded border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
                                 <input
                                   type="checkbox"
                                   className="mt-0.5"
@@ -449,7 +449,7 @@ function ConfirmChangesDialogContent({
         </div>
 
         {(errorMessage ?? thrownError) && (
-          <div role="alert" className="mx-6 mb-3 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+          <div role="alert" className="mx-6 mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             {errorMessage ?? thrownError}
           </div>
         )}

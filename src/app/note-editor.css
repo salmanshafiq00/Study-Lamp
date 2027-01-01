@@ -110,7 +110,7 @@
   border-radius: 9999px;
   background: hsl(var(--card) / 0.92);
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   white-space: nowrap;
   transform: translate3d(-50%, calc(-1 * var(--end-note-stretch, 0px)), 0);
   pointer-events: none;
@@ -553,7 +553,7 @@
   border-radius: 999px;
   background: hsl(var(--muted));
   color: hsl(var(--muted-foreground));
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   vertical-align: middle;
   user-select: none;
@@ -680,16 +680,16 @@
   background: hsl(var(--primary) / 0.08);
 }
 .note-content .callout[data-tone="warning"] {
-  border-color: hsl(38 92% 50% / 0.5);
-  background: hsl(38 92% 50% / 0.12);
+  border-color: hsl(var(--warning) / 0.45);
+  background: hsl(var(--warning) / 0.12);
 }
 .note-content .callout[data-tone="success"] {
-  border-color: hsl(142 71% 45% / 0.5);
-  background: hsl(142 71% 45% / 0.12);
+  border-color: hsl(var(--success) / 0.45);
+  background: hsl(var(--success) / 0.12);
 }
 .note-content .callout[data-tone="danger"] {
-  border-color: hsl(0 72% 55% / 0.5);
-  background: hsl(0 72% 55% / 0.12);
+  border-color: hsl(var(--destructive) / 0.45);
+  background: hsl(var(--destructive) / 0.12);
 }
 
 /* ── Images (ResizableImage.ts) ───────────────────────────────────────────── */
@@ -747,7 +747,7 @@
   height: 1.5rem;
   padding: 0 0.35rem;
   border-radius: 0.25rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5rem;
   text-align: center;

@@ -657,7 +657,7 @@ function UnifiedSettingsContent({ defaultGroupId }: { defaultGroupId: string }) 
             <CardContent className="space-y-4 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <div>
                     <h3 className="font-display text-base font-semibold">AI Connections</h3>
                     <p className="text-sm text-muted-foreground">
@@ -862,7 +862,7 @@ function UnifiedSettingsContent({ defaultGroupId }: { defaultGroupId: string }) 
 
               <GuideSection title="How to add one">
                 <GuideList ordered items={[
-                  <>Create an API key on your provider&apos;s website (Gemini, OpenAI, Anthropic, OpenRouter or Groq). For Gemini, sign in at <a className="font-medium text-accent hover:underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and choose &quot;Create API key&quot;. Copy it.</>,
+                  <>Create an API key on your provider&apos;s website (Gemini, OpenAI, Anthropic, OpenRouter or Groq). For Gemini, sign in at <a className="font-medium text-primary hover:underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and choose &quot;Create API key&quot;. Copy it.</>,
                   <>Click <strong>Add Connection</strong>, pick the provider, give it a label you will recognise, and paste the key.</>,
                   <>Choose a <strong>model</strong> (use &quot;Refresh models&quot; to load the list your key can access), then save.</>,
                   <>Press <strong>Test</strong> on the new row to confirm it works.</>,
@@ -998,16 +998,18 @@ function UnifiedSettingsContent({ defaultGroupId }: { defaultGroupId: string }) 
         guideId="ai"
         badge={<TourChip tourId="settings-ai" />}
         leading={
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setMobileNavOpen((open) => !open)}
             aria-label="Open settings menu"
             aria-expanded={mobileNavOpen}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground md:-ml-1.5 lg:hidden"
+            className="text-muted-foreground hover:text-foreground md:-ml-1.5 lg:hidden"
           >
             <Menu className="hidden h-4 w-4 md:inline" aria-hidden />
             <PanelLeftOpen className="h-5 w-5 md:hidden" aria-hidden />
-          </button>
+          </Button>
         }
         info={
           <>

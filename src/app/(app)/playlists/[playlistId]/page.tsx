@@ -988,24 +988,24 @@ export default function PersonalPlaylistEditorPage() {
                     <span>{completionPercent}%</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${completionPercent}%` }} />
+                    <div className="h-full rounded-full bg-success" style={{ width: `${completionPercent}%` }} />
                   </div>
                 </div>
 
                 {/* Phones: one row, with "Add video" taking the free width. */}
                 <div className="flex items-center gap-2">
-                  <Button className="h-10 flex-1 sm:h-9 sm:flex-none" size="sm" onClick={() => setAddOpen(true)} data-tour="pd-add-video"><Plus className="h-4 w-4" /> Add video</Button>
+                  <Button className="flex-1 sm:flex-none" size="sm" onClick={() => setAddOpen(true)} data-tour="pd-add-video"><Plus className="h-4 w-4" /> Add video</Button>
                   <OfflineGuard reason="Importing playlists needs an internet connection">
-                    <Button variant="outline" size="sm" className="h-10 min-w-10 sm:h-9" asChild>
+                    <Button variant="outline" size="sm" className="min-w-(--control-h)" asChild>
                       <Link href={`/playlists/import?target=${playlistId}`} aria-label="Import playlist"><Download className="h-4 w-4" /> <span className="hidden sm:inline">Import</span></Link>
                     </Button>
                   </OfflineGuard>
                   <OfflineGuard reason="Sharing playlists needs an internet connection">
-                    <Button variant="outline" size="sm" className="h-10 min-w-10 sm:h-9" onClick={() => setShareOpen(true)} aria-label="Share playlist"><Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share</span></Button>
+                    <Button variant="outline" size="sm" className="min-w-(--control-h)" onClick={() => setShareOpen(true)} aria-label="Share playlist"><Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share</span></Button>
                   </OfflineGuard>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-10 min-w-10 sm:h-9" loading={deletingPlaylist} loadingText="Deleting…" aria-label="More playlist actions"><MoreHorizontal className="h-4 w-4" /></Button>
+                      <Button variant="outline" size="sm" className="min-w-(--control-h)" loading={deletingPlaylist} loadingText="Deleting…" aria-label="More playlist actions"><MoreHorizontal className="h-4 w-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       {/* Deferred so the menu closes before a dialog takes focus. */}
@@ -1039,7 +1039,7 @@ export default function PersonalPlaylistEditorPage() {
             <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
               <div className="relative order-1 min-w-0 flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search videos" className="h-10 w-full pl-9" aria-label="Search within playlist" />
+                <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search videos" className="w-full pl-9" aria-label="Search within playlist" />
               </div>
 
               <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3" data-tour="pd-autoplay">
@@ -1049,7 +1049,7 @@ export default function PersonalPlaylistEditorPage() {
 
               <div className="order-3 grid w-full grid-cols-2 gap-2 lg:order-2 lg:flex lg:w-auto">
                 <Select value={filterMode} onValueChange={(value) => setFilterMode(value as typeof filterMode)}>
-                  <SelectTrigger className="h-10 min-w-0 justify-start gap-2 lg:w-[170px] [&>svg:last-child]:ml-auto" aria-label="Filter videos">
+                  <SelectTrigger className="min-w-0 justify-start gap-2 lg:w-[170px] [&>svg:last-child]:ml-auto" aria-label="Filter videos">
                     <ListFilter className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                     <SelectValue placeholder="Filter" />
                   </SelectTrigger>
@@ -1063,7 +1063,7 @@ export default function PersonalPlaylistEditorPage() {
                 </Select>
 
                 <Select value={sortMode} onValueChange={(value) => handleSortModeChange(value as PersonalPlaylistSortMode)}>
-                  <SelectTrigger className="h-10 min-w-0 justify-start gap-2 lg:w-[190px] [&>svg:last-child]:ml-auto" data-tour="pd-sort" aria-label="Sort videos">
+                  <SelectTrigger className="min-w-0 justify-start gap-2 lg:w-[190px] [&>svg:last-child]:ml-auto" data-tour="pd-sort" aria-label="Sort videos">
                     <ArrowUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                     <SelectValue placeholder="Sort" />
                   </SelectTrigger>
@@ -1214,8 +1214,8 @@ export default function PersonalPlaylistEditorPage() {
               <Label>Video URL</Label>
               <Input value={newUrl} onChange={(e) => { setNewUrl(e.target.value); setSaveUrlError(null); }} placeholder="https://www.youtube.com/watch?v=..." />
               {urlStatus === "checking" && <p className="text-xs text-muted-foreground">Checking this video…</p>}
-              {urlStatus === "valid" && metadataPreview && <p className="text-xs text-emerald-600">Metadata detected successfully.</p>}
-              {urlStatus === "manual" && <p className="text-xs text-amber-600">Metadata unavailable; you can still save manually.</p>}
+              {urlStatus === "valid" && metadataPreview && <p className="text-xs text-success">Metadata detected successfully.</p>}
+              {urlStatus === "manual" && <p className="text-xs text-warning">Metadata unavailable; you can still save manually.</p>}
               {urlError && <p className="text-xs text-destructive">{urlError}</p>}
             </div>
             <TagCategoryPicker suggestFrom={{ title: metadataPreview?.title ?? "" }} userId={ownerId} categoryId={newCategoryId} tagIds={newTagIds} onCategoryChange={setNewCategoryId} onTagsChange={setNewTagIds} />

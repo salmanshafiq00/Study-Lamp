@@ -23,7 +23,7 @@ export function TourChip({ tourId, className }: { tourId: TourId; className?: st
         onClick={() => startTour(tourId, { force: true })}
         className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Compass className="h-3.5 w-3.5 text-accent" aria-hidden />
+        <Compass className="h-3.5 w-3.5 text-primary" aria-hidden />
         {TOURS[tourId].label === "Welcome tour" ? "Take the 1-minute tour" : "Take a quick tour"}
       </button>
       <button

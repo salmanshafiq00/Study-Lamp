@@ -95,7 +95,7 @@ export function LargePageDialog({
               onClick={onKeep}
               className="flex items-center gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:bg-secondary cursor-pointer"
             >
-              <Flame className="h-5 w-5 text-amber-500" />
+              <Flame className="h-5 w-5 text-warning" />
               <span>
                 <span className="block text-sm font-medium">Keep in Firebase</span>
                 <span className="block text-xs text-muted-foreground">

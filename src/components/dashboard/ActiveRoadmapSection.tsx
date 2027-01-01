@@ -9,7 +9,7 @@ export function ActiveRoadmapSection({ rows }: { rows: RoadmapFocusRow[] }) {
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-          <BookOpenCheck className="h-4 w-4 text-accent" /> Your roadmap
+          <BookOpenCheck className="h-4 w-4 text-primary" /> Your roadmap
         </h2>
         <Link href="/roadmap" className="text-sm text-muted-foreground hover:text-foreground">View all</Link>
       </div>

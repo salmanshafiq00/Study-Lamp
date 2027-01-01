@@ -248,7 +248,7 @@ function StepRow({
                       done
                         ? "border-primary/40 bg-primary/10 text-primary"
                         : childStatus === "learning"
-                          ? "border-accent/50 bg-accent/10 text-accent"
+                          ? "border-info/40 bg-info/10 text-info"
                           : "border-border bg-muted/40 text-muted-foreground hover:border-primary/40"
                     }`}
                   >

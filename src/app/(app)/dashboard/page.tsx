@@ -446,7 +446,7 @@ export default function DashboardPage() {
         {(weeklyActivity.some((day) => day.count > 0) || quizMastery.length > 0 || videos.length > 0) && (
           <section className="space-y-3">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-              <TrendingUp className="h-4 w-4 text-accent" /> Your activity
+              <TrendingUp className="h-4 w-4 text-primary" /> Your activity
             </h2>
             <div className="grid gap-3 lg:grid-cols-2">
               <div className="space-y-3 rounded-xl border-border bg-card p-4">
@@ -470,7 +470,7 @@ export default function DashboardPage() {
                 <p className="text-sm font-medium">Library completion</p>
                 <DonutChart
                   segments={[
-                    { label: "Completed", value: stats.watched, className: "stroke-accent bg-accent" },
+                    { label: "Completed", value: stats.watched, className: "stroke-success bg-success" },
                     { label: "In progress", value: stats.inProgress, className: "stroke-primary bg-primary" },
                     { label: "Not started", value: stats.unwatched, className: "stroke-border bg-border" },
                   ]}
@@ -523,7 +523,7 @@ export default function DashboardPage() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-                <Sparkles className="h-4 w-4 text-accent" /> Recommended for you
+                <Sparkles className="h-4 w-4 text-primary" /> Recommended for you
               </h2>
               <Link href="/library" className="text-sm text-muted-foreground hover:text-foreground">Browse library</Link>
             </div>
@@ -532,11 +532,11 @@ export default function DashboardPage() {
                 <Link
                   key={item.video.id}
                   href={getVideoWatchHref(item.video)}
-                  className="flex flex-col gap-2 rounded-lg border-border bg-background/60 p-3 transition-colors hover:border-accent/60 hover:bg-accent/5"
+                  className="flex flex-col gap-2 rounded-lg border-border bg-background/60 p-3 transition-colors hover:border-primary/50 hover:bg-primary/5"
                 >
                   <p className="line-clamp-2 text-sm font-medium">{item.video.title}</p>
                   <p className="text-xs text-muted-foreground">{item.video.playlistTitle}</p>
-                  <p className="mt-auto line-clamp-2 text-xs text-accent">{item.reasonLabel}</p>
+                  <p className="mt-auto line-clamp-2 text-xs font-medium text-primary">{item.reasonLabel}</p>
                 </Link>
               ))}
             </div>
@@ -548,7 +548,7 @@ export default function DashboardPage() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-                <PlayCircle className="h-4 w-4 text-accent" /> Continue watching
+                <PlayCircle className="h-4 w-4 text-primary" /> Continue watching
               </h2>
               <Link href="/learning?tab=continue" className="text-sm text-muted-foreground hover:text-foreground">View all</Link>
             </div>
@@ -572,11 +572,11 @@ export default function DashboardPage() {
         {coachingCards.length > 0 && (
           <section className="space-y-3 rounded-2xl border-border bg-card p-4">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-              <Sparkles className="h-4 w-4 text-accent" /> AI Learning Coach
+              <Sparkles className="h-4 w-4 text-primary" /> AI Learning Coach
             </h2>
             <div className="grid gap-3 md:grid-cols-3">
               {coachingCards.map((card) => (
-                <Link key={card.id} href={card.href} className="block rounded-lg border-border bg-background/60 p-3 transition-colors hover:border-accent/60 hover:bg-accent/5">
+                <Link key={card.id} href={card.href} className="block rounded-lg border-border bg-background/60 p-3 transition-colors hover:border-primary/50 hover:bg-primary/5">
                   <div className="mb-2 flex items-center justify-between gap-2 text-sm">
                     <span className="font-medium">{card.type}</span>
                     <Badge variant="secondary">{card.meta}</Badge>
@@ -596,8 +596,8 @@ export default function DashboardPage() {
 function StatTile({ icon: Icon, label, value, loading }: { icon: React.ComponentType<{ className?: string }>; label: string; value: number; loading: boolean }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-background/70 px-3 py-3 shadow-sm">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15">
-        <Icon className="h-4.5 w-4.5 text-accent" />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+        <Icon className="h-4.5 w-4.5 text-primary" />
       </span>
       <div className="min-w-0">
         {loading ? <Skeleton className="h-6 w-8" /> : <p className="text-xl font-semibold leading-none">{value}</p>}

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, IBM_Plex_Mono, Noto_Sans_Bengali } from "next/font/google";
 import "./globals.css";
+import { THEME_COLORS } from "@/lib/themeColors";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { MySharesProvider } from "@/components/share/MySharesProvider";
@@ -46,8 +47,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f9f8f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1613" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.backgroundLight },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.backgroundDark },
   ],
 };
 

@@ -532,7 +532,7 @@ export default function PersonalVideoPage() {
         }
         title={
           <div className="space-y-1">
-            <CollapsibleTitle key={video.id} title={video.title} icon={<Lock className="mt-1.5 h-4 w-4 shrink-0 text-accent" />} />
+            <CollapsibleTitle key={video.id} title={video.title} icon={<Lock className="mt-1.5 h-4 w-4 shrink-0 text-primary" />} />
             <SharedBadge share={videoShare} onClick={() => setShareOpen(true)} />
           </div>
         }
@@ -703,9 +703,9 @@ export default function PersonalVideoPage() {
                                   key={option.id}
                                   className={[
                                     "flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm transition",
-                                    showCorrect ? "border-emerald-500 bg-emerald-50 text-emerald-900" : "",
-                                    showWrong ? "border-red-500 bg-red-50 text-red-900" : "",
-                                    !quizSubmitted && isSelected ? "border-primary bg-accent/5" : "border-border",
+                                    showCorrect ? "border-success bg-success/10 text-success" : "",
+                                    showWrong ? "border-destructive bg-destructive/10 text-destructive" : "",
+                                    !quizSubmitted && isSelected ? "border-primary bg-primary/5" : "border-border",
                                   ].join(" ")}
                                 >
                                   <input

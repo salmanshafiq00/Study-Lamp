@@ -95,7 +95,7 @@ export function RoadmapPanel({
     <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-medium">
-          {mode === "view" ? <Sparkles className="h-4 w-4 text-accent" /> : <PencilLine className="h-4 w-4 text-accent" />}
+          {mode === "view" ? <Sparkles className="h-4 w-4 text-primary" /> : <PencilLine className="h-4 w-4 text-primary" />}
           {mode === "view" ? "Suggested roadmap" : "Customize roadmap"}
         </div>
         <div className="flex flex-wrap gap-2">

@@ -254,7 +254,7 @@ export function CreateSheet({ open, onOpenChange, onClose }: CreateSheetProps) {
                   </span>
                   <span className="whitespace-nowrap">{action.label}</span>
                   {action.disabled && (
-                    <span className="ml-1 text-[11px] font-medium text-muted-foreground">Offline</span>
+                    <span className="ml-1 text-xs font-medium text-muted-foreground">Offline</span>
                   )}
                 </button>
               );

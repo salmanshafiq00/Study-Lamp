@@ -81,7 +81,7 @@ export function GuideCard({
   };
 
   return (
-    <Card ref={rootRef} id={`guide-${id}`} data-tour={tourAnchor} className="scroll-mt-20 border-accent/30 bg-accent/5">
+    <Card ref={rootRef} id={`guide-${id}`} data-tour={tourAnchor} className="scroll-mt-20 border-primary/25 bg-primary/5">
       <CardContent className="p-0">
         <button
           type="button"
@@ -91,7 +91,7 @@ export function GuideCard({
           className="flex w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex items-center gap-2 font-display text-base font-semibold">
-            <BookOpen className="h-4 w-4 text-accent" aria-hidden /> {title}
+            <BookOpen className="h-4 w-4 text-primary" aria-hidden /> {title}
           </span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             {isOpen ? "Hide" : "Show"}
@@ -99,7 +99,7 @@ export function GuideCard({
           </span>
         </button>
         {isOpen && (
-          <div id={`guide-${id}-body`} className="space-y-4 border-t border-accent/20 px-4 pb-4 pt-3 text-sm">
+          <div id={`guide-${id}-body`} className="space-y-4 border-t border-primary/15 px-4 pb-4 pt-3 text-sm">
             {children}
           </div>
         )}

@@ -67,13 +67,15 @@ export function VerifyEmailBanner() {
   }
 
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
-      <MailWarning className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/40 bg-warning/10 px-4 py-2 text-sm">
+      <MailWarning className="h-4 w-4 shrink-0 text-warning" aria-hidden />
       <span className="flex-1 min-w-[12rem]">Please verify your email address (<strong className="break-all">{user.email}</strong>) to keep your account secure.</span>
       <Button size="sm" variant="outline" onClick={send} disabled={busy}>Send verification email</Button>
       <Button size="sm" variant="ghost" onClick={check} disabled={busy}>I&apos;ve verified</Button>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label="Dismiss"
         onClick={() => {
           setLocalDismissed(true);
@@ -82,10 +84,9 @@ export function VerifyEmailBanner() {
             window.dispatchEvent(new Event(DISMISS_EVENT));
           } catch { /* ignore */ }
         }}
-        className="rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 }

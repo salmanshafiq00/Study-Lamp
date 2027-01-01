@@ -502,7 +502,7 @@ export default function GoalsPage() {
                             <Progress value={progressPercent} className="h-1.5" />
                             <div className="flex items-center justify-between text-xs text-muted-foreground">
                               <span>Daily pace</span>
-                              <span className={pace.status === "overdue" ? "text-destructive" : pace.status === "behind" ? "text-amber-600" : "text-emerald-600"}>
+                              <span className={pace.status === "overdue" ? "text-destructive" : pace.status === "behind" ? "text-warning" : "text-success"}>
                                 {pace.status === "ahead" ? "Ahead" : pace.status === "on-track" ? "On track" : pace.status === "behind" ? "Behind" : "Overdue"}
                                 {pace.videosPerDayNeeded > 0 ? ` · ${pace.videosPerDayNeeded}/day` : ""}
                               </span>
@@ -757,8 +757,8 @@ function StatTile({
 }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-background/70 px-3 py-3 shadow-sm">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone === "danger" ? "bg-destructive/15" : "bg-accent/15"}`}>
-        <Icon className={`h-4.5 w-4.5 ${tone === "danger" ? "text-destructive" : "text-accent"}`} />
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone === "danger" ? "bg-destructive/15" : "bg-primary/10"}`}>
+        <Icon className={`h-4.5 w-4.5 ${tone === "danger" ? "text-destructive" : "text-primary"}`} />
       </span>
       <div className="min-w-0">
         {loading ? <Skeleton className="h-6 w-8" /> : <p className={`text-xl font-semibold leading-none ${tone === "danger" && value > 0 ? "text-destructive" : ""}`}>{value}</p>}

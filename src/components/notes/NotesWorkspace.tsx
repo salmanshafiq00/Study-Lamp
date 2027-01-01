@@ -610,7 +610,7 @@ export function NotesWorkspace({ uid }: { uid: string }) {
                   {(favorites.length > 0 || recent.length > 0) && (
                     <div className="flex flex-col gap-2 border-b border-border p-2">
                       {favorites.length > 0 && (
-                        <SidebarSection title="Favorites" icon={<Star className="h-3 w-3 shrink-0 fill-current text-yellow-500" />}>
+                        <SidebarSection title="Favorites" icon={<Star className="h-3 w-3 shrink-0 fill-current text-primary dark:text-accent" />}>
                           {favorites.slice(0, 5).map((page) => (
                             <SidebarPageRow key={page.id} page={page} title={meta.get(page.id)?.title ?? "Untitled"} onClick={() => openPage(page)} />
                           ))}
@@ -889,7 +889,7 @@ function SidebarPageRow({
       onClick={onClick}
       className="flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-left text-xs text-foreground/80 hover:bg-secondary"
     >
-      {page.isFavorite && <Star className="h-3 w-3 shrink-0 fill-current text-yellow-500" />}
+      {page.isFavorite && <Star className="h-3 w-3 shrink-0 fill-current text-primary dark:text-accent" />}
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {metaLabel && <span className="shrink-0 text-xs text-muted-foreground">{metaLabel}</span>}
     </button>

@@ -33,8 +33,8 @@ export function PlanSuggestions({
   }
 
   return (
-    <section className={`space-y-2 rounded-lg border border-accent/30 bg-accent/5 p-3 ${className}`} aria-label="Plan suggestions">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-accent">
+    <section className={`space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 ${className}`} aria-label="Plan suggestions">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
         <Sparkles className="h-3.5 w-3.5" /> Suggestions to keep your plan in sync
       </div>
       <ul className="space-y-2">

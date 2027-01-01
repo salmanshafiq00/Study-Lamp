@@ -174,7 +174,7 @@ export function PlaylistVideoRow({
               aria-label={video.isFavorite ? "Remove from favorites" : "Add to favorites"}
               title={video.isFavorite ? "Remove from favorites" : "Add to favorites"}
             >
-              <Star className={cn("h-4 w-4", video.isFavorite && "fill-accent text-accent")} />
+              <Star className={cn("h-4 w-4", video.isFavorite && "fill-primary text-primary dark:fill-accent dark:text-accent")} />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top">{video.isFavorite ? "Remove from favorites" : "Add to favorites"}</TooltipContent>
@@ -186,7 +186,7 @@ export function PlaylistVideoRow({
               aria-label={video.isWatchLater ? "Remove from Watch Later" : "Add to Watch Later"}
               title={video.isWatchLater ? "Remove from Watch Later" : "Add to Watch Later"}
             >
-              <Clock className={cn("h-4 w-4", video.isWatchLater && "text-accent")} />
+              <Clock className={cn("h-4 w-4", video.isWatchLater && "text-primary dark:text-accent")} />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top">{video.isWatchLater ? "Remove from Watch Later" : "Add to Watch Later"}</TooltipContent>

@@ -98,7 +98,7 @@ export function StepPlaylistSuggestions({
                 <p className="truncate text-xs text-muted-foreground">{result.channelTitle}</p>
                 <Link
                   href={`/playlists/import?url=${encodeURIComponent(result.playlistUrl)}`}
-                  className="mt-1 inline-block text-xs font-medium text-accent hover:underline"
+                  className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
                   onClick={() => onPlaylistAdded?.({ id: result.playlistId, title: result.title })}
                 >
                   Add to my Playlists
@@ -116,7 +116,7 @@ export function StepPlaylistSuggestions({
             href={`https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}&sp=EgIQAw%3D%3D`}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-accent hover:underline"
+            className="font-medium text-primary hover:underline"
           >
             Search YouTube playlists for this topic
           </a>

@@ -634,7 +634,7 @@ function YouTubeOrEmbedPlayer({ youtubeVideoId, videoUrl, startSeconds = 0, auto
     return (
       <div className={['flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl bg-secondary text-center', className].filter(Boolean).join(' ')}>
         <p className="text-sm text-muted-foreground">This video is hosted externally.</p>
-        <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent underline">
+        <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary underline">
           Open video in a new tab →
         </a>
       </div>

@@ -102,7 +102,7 @@ export function ContinueTab() {
               const savedAt = timestampMillis(progress.updatedAt);
               const fileType = document.fileType === "docx" || document.fileType === "xlsx" ? document.fileType : "pdf";
               const TypeIcon = fileType === "xlsx" ? FileSpreadsheet : fileType === "docx" ? FileType2 : FileText;
-              const iconTone = fileType === "xlsx" ? "bg-emerald-500/10 text-emerald-600" : fileType === "docx" ? "bg-blue-500/10 text-blue-600" : "bg-red-500/10 text-red-600";
+              const iconTone = fileType === "xlsx" ? "bg-success/10 text-success" : fileType === "docx" ? "bg-info/10 text-info" : "bg-destructive/10 text-destructive";
               return (
                 <Card key={document.id} className="min-w-0">
                   <CardContent className="flex h-full flex-col gap-3 p-4">

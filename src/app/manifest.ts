@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { THEME_COLORS } from "@/lib/themeColors";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -12,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "any",
-    background_color: "#f8f5ed",
-    theme_color: "#203d30",
+    background_color: THEME_COLORS.backgroundLight,
+    theme_color: THEME_COLORS.backgroundLight,
     categories: ["education", "productivity"],
     launch_handler: {
       client_mode: "navigate-existing",

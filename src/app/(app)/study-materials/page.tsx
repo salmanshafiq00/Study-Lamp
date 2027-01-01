@@ -63,10 +63,10 @@ const TYPE_LABEL: Record<PersonalDocument["fileType"], string> = {
   xlsx: "Excel",
 };
 const TYPE_ICON: Record<PersonalDocument["fileType"], React.ReactNode> = {
-  pdf: <FileText className="h-5 w-5 text-red-500" />,
-  docx: <FileText className="h-5 w-5 text-blue-500" />,
-  pptx: <Presentation className="h-5 w-5 text-orange-500" />,
-  xlsx: <FileSpreadsheet className="h-5 w-5 text-emerald-600" />,
+  pdf: <FileText className="h-5 w-5 text-destructive" />,
+  docx: <FileText className="h-5 w-5 text-info" />,
+  pptx: <Presentation className="h-5 w-5 text-warning" />,
+  xlsx: <FileSpreadsheet className="h-5 w-5 text-success" />,
 };
 const IMPORT_OPTIONS: Record<StudyMaterialTypeFilter, { kinds: DrivePickerKind[]; accept: string }> = {
   all: { kinds: ["pdf", "docx", "pptx", "xlsx", "gdoc", "gsheet"], accept: ".pdf,.docx,.pptx,.xlsx" },

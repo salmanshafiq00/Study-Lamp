@@ -34,7 +34,7 @@ export function CalendarSyncBanner({ sync }: { sync: CalendarSyncController }) {
   // Several connections with Calendar on: say so instead of quietly checking nothing (audit M2).
   if (sync.connectionProblem) {
     return (
-      <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-warning">
+      <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
         <span>Google Calendar sync is on for more than one Google connection, so Study Lamp can&apos;t tell which to use. Keep it on for just one.</span>
         <Button asChild size="sm" variant="outline">
           <Link href="/settings/google">Open settings</Link>
@@ -44,9 +44,9 @@ export function CalendarSyncBanner({ sync }: { sync: CalendarSyncController }) {
   }
   if (!sync.enabled || sync.bannerCount === 0) return null;
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
       <span className="flex items-center gap-2">
-        <CalendarRange className="h-4 w-4 text-accent" aria-hidden="true" />
+        <CalendarRange className="h-4 w-4 text-primary" aria-hidden="true" />
         Google Calendar: {sync.bannerCount} change{sync.bannerCount === 1 ? "" : "s"} ready to review
       </span>
       <OfflineGuard reason="Google Calendar sync needs an internet connection">
