@@ -382,7 +382,7 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
     const dragTitle = drag ? (meta.get(drag.activeId)?.title ?? "Untitled") : "Untitled";
 
     return (
-      <div key={page.id}>
+      <div key={page.id} role="none">
         <TreeRow
           id={page.id}
           title={row.title}
@@ -393,7 +393,7 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
           indicator={drag && !drag.edge && drag.targetId === page.id && drag.activeId !== page.id ? { position: drag.position, problem: drag.problem } : null}
         >
           {(handle) => (
-        <div className="group group/row relative">
+        <div role="none" className="group group/row relative">
           <div
             data-page-row
             data-page-id={page.id}
@@ -489,20 +489,20 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
                 </span>
               </AppTooltip>
             ) : null}
-          </div>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
                 className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-secondary hover:text-foreground"
                 aria-label={`Page actions for ${row.title}`}
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent align="end" className="w-56" onKeyDown={(event) => event.stopPropagation()}>
               {mode === "active" && (
                 <>
                   <DropdownMenuItem onSelect={() => void createNewPage(uid, page.id)}>
@@ -568,6 +568,7 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </div>
           )}
         </TreeRow>
@@ -590,12 +591,17 @@ export function PageTree({ uid, mode = "active" }: { uid: string; mode?: "active
         setDrag(null);
       }}
     >
-    <div ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2" role="tree" aria-label={mode === "archive" ? "Archived pages" : "Note pages"}>
+    <div
+      ref={containerRef}
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2"
+      role={!(loading && pages.length === 0) && roots.length > 0 ? "tree" : undefined}
+      aria-label={mode === "archive" ? "Archived pages" : "Note pages"}
+    >
       {loading && pages.length === 0 ? (
         <PageListSkeleton rows={7} />
       ) : roots.length === 0 ? (
-        <div className="flex h-full flex-col items-center justify-center text-muted-foreground/50">
-          <FolderOpen className="mb-2 h-12 w-12 opacity-30" />
+        <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
+          <FolderOpen className="mb-2 h-12 w-12 opacity-30" aria-hidden />
           <p className="text-sm">{mode === "archive" ? "No archived pages" : "No pages yet"}</p>
           {mode === "active" && <p className="mt-1 text-xs">Click “New Page” to get started</p>}
         </div>
@@ -793,6 +799,7 @@ function TreeRow({
         setDragRef(node);
         setDropRef(node);
       }}
+      role="none"
       className={cn(
         "relative rounded-md",
         isDragging && "opacity-40",
@@ -830,7 +837,12 @@ function RootDropZone({
 }) {
   const { setNodeRef } = useDroppable({ id });
   return (
-    <div ref={setNodeRef} className={cn("relative", className)}>
+    <div
+      ref={setNodeRef}
+      role="none"
+      aria-hidden={!showPlaceholder && !children ? true : undefined}
+      className={cn("relative", className)}
+    >
       {showPlaceholder && <DropPlaceholderRow title={dragTitle} depth={0} />}
       {children}
     </div>

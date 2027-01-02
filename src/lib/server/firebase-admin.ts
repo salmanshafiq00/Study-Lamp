@@ -13,6 +13,14 @@ function getAdminApp(): admin.app.App {
   if (admin.apps.length) return admin.app();
 
   const projectId = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  const usingEmulators = Boolean(
+    process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST,
+  );
+  if (usingEmulators) {
+    // Emulator mode never touches production service-account credentials.
+    return admin.initializeApp({ projectId: projectId || "demo-study-lamp" });
+  }
+
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
 

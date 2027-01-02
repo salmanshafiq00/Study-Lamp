@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/runTests.mjs",
     "test:rules": "firebase emulators:exec --only firestore,auth --project demo-study-lamp \"tsx scripts/firestoreRulesTests.ts\"",
+    "test:e2e": "node scripts/runE2e.mjs",
     "import:json": "tsx scripts/importJson.ts"
   },
   "dependencies": {
@@ -77,6 +78,8 @@
     "youtube-transcript": "^1.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.2.0",

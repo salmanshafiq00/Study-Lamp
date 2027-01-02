@@ -862,7 +862,7 @@ function SidebarSection({
         {icon}
         <span className="truncate">{title}</span>
         {trailing && (
-          <span className="ml-auto shrink-0 font-normal normal-case tracking-normal text-xs text-muted-foreground/80">
+          <span className="ml-auto shrink-0 font-normal normal-case tracking-normal text-xs text-muted-foreground">
             {trailing}
           </span>
         )}

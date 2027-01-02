@@ -121,7 +121,7 @@ export function NoteStatusBar({
       className="flex shrink-0 flex-nowrap items-center gap-x-2 overflow-hidden whitespace-nowrap border-t border-border px-2.5 py-1 text-xs text-muted-foreground sm:gap-x-3 sm:px-3"
     >
       <AppTooltip label={storageLabel}>
-        <span className="inline-flex shrink-0 items-center" aria-label={storageLabel}>
+        <span className="inline-flex shrink-0 items-center" role="img" aria-label={storageLabel}>
           {storageInDrive ? (
             <HardDrive className="h-3.5 w-3.5" aria-hidden />
           ) : (

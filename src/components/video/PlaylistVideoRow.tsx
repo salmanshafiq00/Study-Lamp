@@ -110,6 +110,7 @@ export function PlaylistVideoRow({
           "hidden shrink-0 p-1 text-muted-foreground sm:block",
           canDrag ? "cursor-grab" : "pointer-events-none opacity-30"
         )}
+        aria-label={canDrag ? `Reorder ${video.title}` : undefined}
         aria-hidden={!canDrag}
       >
         <GripVertical className="h-4 w-4" />

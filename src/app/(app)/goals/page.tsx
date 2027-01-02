@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -384,32 +384,31 @@ export default function GoalsPage() {
           <StatTile icon={CalendarClock} label="Overdue" value={stats.overdue} loading={loading} tone={stats.overdue > 0 ? "danger" : undefined} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Tabs value={filterTab} onValueChange={(v) => setFilterTab(v as FilterTab)}>
+        <Tabs value={filterTab} onValueChange={(v) => setFilterTab(v as FilterTab)} className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <TabsList>
               {(Object.keys(FILTER_LABELS) as FilterTab[]).map((tab) => (
                 <TabsTrigger key={tab} value={tab}>{FILTER_LABELS[tab]}</TabsTrigger>
               ))}
             </TabsList>
-          </Tabs>
 
-          <div className="flex items-center gap-2">
-            <Label className="text-xs text-muted-foreground">Sort</Label>
-            <Select value={sortMode} onValueChange={(v) => setSortMode(v as SortMode)}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="Sort" />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(SORT_LABELS) as SortMode[]).map((mode) => (
-                  <SelectItem key={mode} value={mode}>{SORT_LABELS[mode]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button className="hidden sm:inline-flex" onClick={openAddDialog} data-tour="g-new"><Plus /> Add goal</Button>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="goals-sort-select" className="text-xs text-muted-foreground">Sort</Label>
+              <Select value={sortMode} onValueChange={(v) => setSortMode(v as SortMode)}>
+                <SelectTrigger id="goals-sort-select" aria-label="Sort goals" className="w-[150px]">
+                  <SelectValue placeholder="Sort" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(SORT_LABELS) as SortMode[]).map((mode) => (
+                    <SelectItem key={mode} value={mode}>{SORT_LABELS[mode]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button className="hidden sm:inline-flex" onClick={openAddDialog} data-tour="g-new"><Plus /> Add goal</Button>
+            </div>
           </div>
-        </div>
 
-        <div className="space-y-2">
+          <TabsContent value={filterTab} className="mt-0 space-y-2">
           {loading ? (
             Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)
           ) : visibleGoals.length === 0 ? (
@@ -549,7 +548,8 @@ export default function GoalsPage() {
               );
             })
           )}
-        </div>
+          </TabsContent>
+        </Tabs>
       </Page>
 
 

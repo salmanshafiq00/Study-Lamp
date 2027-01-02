@@ -8,6 +8,10 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 
+# Playwright
+playwright-report/
+test-results/
+
 # environment files (keep only the example)
 .env
 .env.*
@@ -27,5 +31,7 @@ coverage/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+firebase-debug.log*
+firestore-debug.log*
 .DS_Store
 Thumbs.db
