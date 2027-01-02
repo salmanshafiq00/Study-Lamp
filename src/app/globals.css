@@ -235,6 +235,18 @@
   --border: 40 15% 87%;
   --input: 40 15% 87%;
   --ring: 160 45% 30%;
+
+  /* Light-theme page depth (docs/STUDY_LAMP_PLAN.md §4): faint glow + crisp card shadow. */
+  --app-glow:
+    radial-gradient(60rem 30rem at 100% -10%, hsl(38 68% 55% / 0.10), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 0%, hsl(160 45% 35% / 0.08), transparent 60%);
+  --card-shadow: 0 1px 2px hsl(160 30% 10% / 0.05), 0 8px 24px -12px hsl(160 30% 10% / 0.12);
+
+  /* Continue hero card: deep pine gradient with WCAG AA+ light-on-pine contrast. */
+  --hero-surface-start: 160 46% 20%;
+  --hero-surface-end: 160 42% 14%;
+  --hero-foreground: 40 20% 97%;
+  --hero-muted: 40 20% 85%;
 }
 
 .dark {
@@ -277,6 +289,14 @@
   --border: 160 15% 18%;
   --input: 160 15% 18%;
   --ring: 150 35% 55%;
+
+  --app-glow: none;
+  --card-shadow: none;
+
+  --hero-surface-start: 160 32% 15%;
+  --hero-surface-end: 160 26% 10%;
+  --hero-foreground: 40 20% 95%;
+  --hero-muted: 150 14% 76%;
 }
 
 * {
@@ -553,11 +573,42 @@ a, button, [role="button"], summary {
 
 body {
   @apply bg-background text-foreground font-sans antialiased;
+  background-image: var(--app-glow);
+  background-repeat: no-repeat;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   /* Inter has no Bengali glyphs; the browser falls through per glyph to Noto Sans Bengali (--font-bn). */
   font-family: var(--font-study-sans), var(--font-bn), ui-sans-serif, system-ui, sans-serif;
+}
+
+.sl-hero-continue {
+  background-color: hsl(var(--hero-surface-start));
+  background-image: linear-gradient(
+    135deg,
+    hsl(var(--hero-surface-start)) 0%,
+    hsl(var(--hero-surface-end)) 100%
+  );
+  color: hsl(var(--hero-foreground));
+  box-shadow: var(--card-shadow);
+}
+
+@media print {
+  :root {
+    --app-glow: none;
+    --card-shadow: none;
+  }
+
+  body {
+    background-image: none !important;
+  }
+
+  .sl-hero-continue {
+    background-image: none !important;
+    background-color: transparent !important;
+    color: inherit !important;
+    box-shadow: none !important;
+  }
 }
 
 @keyframes sl-page-enter-right {

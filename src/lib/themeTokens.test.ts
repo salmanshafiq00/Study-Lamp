@@ -160,11 +160,26 @@ describe("theme tokens and CSS guards", () => {
         [`${mode} priority-high / card`, rgb("--priority-high"), rgb("--card")],
         [`${mode} priority-medium / card`, rgb("--priority-medium"), rgb("--card")],
         [`${mode} priority-low / card`, rgb("--priority-low"), rgb("--card")],
+        [`${mode} hero-foreground / hero-surface-start`, rgb("--hero-foreground"), rgb("--hero-surface-start")],
+        [`${mode} hero-foreground / hero-surface-end`, rgb("--hero-foreground"), rgb("--hero-surface-end")],
+        [`${mode} hero-muted / hero-surface-start`, rgb("--hero-muted"), rgb("--hero-surface-start")],
+        [`${mode} hero-muted / hero-surface-end`, rgb("--hero-muted"), rgb("--hero-surface-end")],
+        [`${mode} hero-surface-end / hero-foreground (CTA)`, rgb("--hero-surface-end"), rgb("--hero-foreground")],
       ];
       for (const [label, fg, bg] of checks) {
         const ratio = contrastRatio(fg, bg);
         assert.ok(ratio >= 4.5, `${label} contrast ${ratio.toFixed(2)}:1 is below 4.5:1`);
       }
     }
+  });
+
+  it("defines light-theme glow and card shadow and disables them in dark mode and print", () => {
+    const css = fs.readFileSync(path.join(SRC_ROOT, "app", "globals.css"), "utf8");
+    assert.match(css, /:root\s*\{[\s\S]*--app-glow:\s*radial-gradient/);
+    assert.match(css, /:root\s*\{[\s\S]*--card-shadow:/);
+    assert.match(css, /\.dark\s*\{[\s\S]*--app-glow:\s*none;/);
+    assert.match(css, /\.dark\s*\{[\s\S]*--card-shadow:\s*none;/);
+    assert.match(css, /@media print\s*\{[\s\S]*background-image:\s*none\s*!important;/);
+    assert.match(css, /body\s*\{[\s\S]*background-image:\s*var\(--app-glow\);/);
   });
 });

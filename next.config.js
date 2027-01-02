@@ -18,27 +18,30 @@ const firebaseProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
  *
  * Origin list is derived from the code (grep of src/):
  *  - apis.google.com            Drive Picker + Firebase popup auth load gapi (DrivePickerButton.tsx)
- *  - www.gstatic.com            Picker / gapi sub-scripts and assets
- *  - accounts.google.com        Google sign-in
- *  - www.youtube.com            react-youtube loads /iframe_api; embeds are youtube.com/embed
- *  - connect.facebook.net       Facebook JS SDK (src/lib/facebookSdk.ts)
+ *  - www.gstatic.com            Picker / gapi sub-scripts, styles, and assets
+ *  - accounts.google.com        Google sign-in, Identity styles, and OAuth checks
+ *  - www.youtube.com, s.ytimg.com  react-youtube (/iframe_api), oEmbed fetches (video-metadata.ts)
+ *  - connect.facebook.net, *.fbcdn.net  Facebook JS SDK + asset/config fetches (src/lib/facebookSdk.ts)
  *  - *.googleapis.com           Firestore, Identity Toolkit, Secure Token, Picker content
- *  - *.facebook.com             Facebook SDK network calls
+ *  - *.facebook.com             Facebook SDK network calls + XFBML/xd_arbiter/mobile embed frames
+ *  - *.firebaseapp.com, authDomain  Firebase Auth helper scripts, init config, popup/redirect frames
  *  - docs/drive.google.com      Picker frame; Drive /preview iframe for unsupported documents
- *  - player.vimeo.com           Vimeo embeds (video-platforms/providers.ts)
- *  - blob:                      docx-preview images/fonts, PDFium worker, video blobs
+ *  - player.vimeo.com, vimeo.com  Vimeo embeds + oEmbed fetches (video-metadata.ts)
+ *  - blob:                      docx-preview images/fonts, PDFium worker + wasm fetch, video blobs
  * 'unsafe-inline' is needed for Next.js inline bootstrap scripts (no nonce middleware yet).
  * 'unsafe-eval' is added in development only (React refresh).
  */
 const csp = [
   "default-src 'self'",
   [
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
     isDev ? "'unsafe-eval'" : "",
     "https://apis.google.com https://www.gstatic.com https://accounts.google.com",
-    "https://www.youtube.com https://connect.facebook.net",
+    "https://www.youtube.com https://s.ytimg.com https://connect.facebook.net",
+    "https://*.firebaseapp.com",
+    authDomainOrigin,
   ].filter(Boolean).join(" "),
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com https://www.gstatic.com",
   [
     // https: lets notes/summaries show images pasted by URL (Image from URL in the editor).
     "img-src 'self' data: blob: https:",
@@ -49,19 +52,25 @@ const csp = [
   // next/font self-hosts Google fonts at build time; blob: is for fonts embedded in .docx files.
   "font-src 'self' data: blob:",
   [
-    "connect-src 'self' https://*.googleapis.com https://*.facebook.com",
-    isDev ? "ws://localhost:* http://localhost:*" : "",
+    "connect-src 'self' blob:",
+    "https://*.googleapis.com https://apis.google.com https://accounts.google.com https://www.gstatic.com",
+    "https://*.firebaseapp.com",
+    authDomainOrigin,
+    "https://www.youtube.com https://vimeo.com",
+    "https://*.facebook.com https://connect.facebook.net https://*.fbcdn.net",
+    isDev ? "ws://localhost:* http://localhost:* ws://127.0.0.1:* http://127.0.0.1:*" : "",
   ].filter(Boolean).join(" "),
   "media-src 'self' blob:",
   [
     "frame-src 'self' https://accounts.google.com https://content.googleapis.com",
     "https://docs.google.com https://drive.google.com",
     "https://www.youtube.com https://www.youtube-nocookie.com",
-    "https://www.facebook.com https://web.facebook.com https://player.vimeo.com",
+    "https://*.facebook.com https://player.vimeo.com",
     "https://*.firebaseapp.com",
     authDomainOrigin,
   ].filter(Boolean).join(" "),
   "worker-src 'self' blob:",
+  "child-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -386,13 +386,7 @@ export default function DashboardPage() {
               video={continueHero.video}
               eyebrow={continueHero.mode === "resume" ? "Continue" : "Up next"}
               ctaLabel={continueHero.mode === "resume" ? "Continue" : "Start watching"}
-              extraAction={
-                continueWatching.length > 0 ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/learning?tab=continue">All in progress</Link>
-                  </Button>
-                ) : undefined
-              }
+              allInProgressHref={continueWatching.length > 0 ? "/learning?tab=continue" : undefined}
             />
           </div>
         ) : brandNew ? (

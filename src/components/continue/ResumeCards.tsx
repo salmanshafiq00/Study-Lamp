@@ -37,11 +37,13 @@ export function ResumeHero({
   video,
   eyebrow = "Pick up where you left off",
   ctaLabel = "Resume",
+  allInProgressHref,
   extraAction,
 }: {
   video: VideoWithState;
   eyebrow?: string;
   ctaLabel?: string;
+  allInProgressHref?: string;
   extraAction?: React.ReactNode;
 }) {
   const href = getVideoWatchHref(video);
@@ -49,7 +51,7 @@ export function ResumeHero({
   const list = playlistHref(video);
 
   return (
-    <section aria-label={eyebrow} className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-[minmax(0,24rem)_1fr]">
+    <section aria-label={eyebrow} className="sl-hero-continue grid overflow-hidden rounded-2xl border border-border md:grid-cols-[minmax(0,24rem)_1fr]">
       <Link href={href} className="relative block aspect-video md:aspect-auto md:min-h-[13rem]" aria-label={`${ctaLabel} ${video.title}`}>
         <VideoThumbnail
           src={video.thumbnailUrl}
@@ -61,21 +63,40 @@ export function ResumeHero({
         />
       </Link>
       <div className="flex flex-col justify-center gap-3 p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[hsl(var(--hero-muted))]">{eyebrow}</p>
         <div className="space-y-1">
-          <h2 className="line-clamp-2 font-display text-xl font-semibold leading-snug">{video.title}</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="line-clamp-2 font-display text-xl font-semibold leading-snug text-[hsl(var(--hero-foreground))]">{video.title}</h2>
+          <p className="text-sm text-[hsl(var(--hero-muted))]">
             {video.playlistTitle || "Library"}{ago ? ` · watched ${ago}` : ""}
           </p>
-          <p className="text-sm text-muted-foreground">{progressLine(video)}</p>
+          <p className="text-sm text-[hsl(var(--hero-muted))]">{progressLine(video)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild size="lg" className="gap-2">
+          <Button
+            asChild
+            size="lg"
+            className="gap-2 bg-[hsl(var(--hero-foreground))] text-[hsl(var(--hero-surface-end))] hover:bg-[hsl(var(--hero-muted))]"
+          >
             <Link href={href}><Play className="h-4 w-4" aria-hidden /> {ctaLabel}</Link>
           </Button>
           {list && (
-            <Button asChild variant="ghost" size="sm" className="gap-1.5">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-[hsl(var(--hero-foreground))] hover:bg-[hsl(var(--hero-foreground)/0.14)] hover:text-[hsl(var(--hero-foreground))]"
+            >
               <Link href={list}><ExternalLink className="h-3.5 w-3.5" aria-hidden /> Open playlist</Link>
+            </Button>
+          )}
+          {allInProgressHref && (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-[hsl(var(--hero-foreground)/0.3)] bg-transparent text-[hsl(var(--hero-foreground))] hover:bg-[hsl(var(--hero-foreground)/0.14)] hover:text-[hsl(var(--hero-foreground))]"
+            >
+              <Link href={allInProgressHref}>All in progress</Link>
             </Button>
           )}
           {extraAction}
