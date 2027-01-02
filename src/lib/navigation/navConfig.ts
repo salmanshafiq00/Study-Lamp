@@ -3,7 +3,6 @@
 import {
   Bookmark,
   BookOpenCheck,
-  CalendarRange,
   Compass,
   Database,
   DatabaseBackup,
@@ -22,6 +21,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { GoogleIcon } from "@/components/google/GoogleIcon";
 
 export interface NavItem {
   href: string;
@@ -84,7 +84,7 @@ export const settingsNav: NavItem[] = [
   { href: "/settings", label: "General", icon: SlidersHorizontal, aliases: ["/settings/general", "/settings/ai"] },
   { href: "/settings/interests", label: "Interests", icon: Compass },
   { href: "/settings/categories", label: "Categories", icon: FolderKanban },
-  { href: "/settings/google", label: "Google", icon: CalendarRange, aliases: ["/settings/drive"] },
+  { href: "/settings/google", label: "Google", icon: GoogleIcon, aliases: ["/settings/drive"] },
   { href: "/settings/backup", label: "Backups", icon: DatabaseBackup },
   { href: "/settings/storage", label: "Storage", icon: Database },
   { href: "/settings/tags", label: "Tags", icon: Tags, adminOnly: true },

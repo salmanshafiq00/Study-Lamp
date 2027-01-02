@@ -43,7 +43,7 @@ export function ThemeToggle({
             aria-label="Theme"
             title={rail ? "Theme" : undefined}
             className={cn(
-              "flex min-h-[var(--nav-row)] w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-md px-[11px] text-(length:--nav-text) font-medium leading-[var(--nav-line)] text-foreground/80 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary",
+              "flex min-h-[var(--nav-row)] w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-md px-[10.5px] text-(length:--nav-text) font-medium leading-[var(--nav-line)] text-foreground/80 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary",
             )}
           >
             {icon}

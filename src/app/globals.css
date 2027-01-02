@@ -670,10 +670,10 @@ body {
 ::-webkit-scrollbar-track { background: transparent; border-radius: 9999px; }
 ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb { background-color: transparent; border-radius: 9999px; }
-[data-sb-hover]::-webkit-scrollbar-track { background-color: hsl(var(--foreground) / calc(var(--sb-a, 0) * 0.05)); }
-[data-sb-hover]::-webkit-scrollbar-track:hover { background-color: hsl(var(--foreground) / 0.08); }
+[data-sb-hover]::-webkit-scrollbar-track { background: transparent; }
+[data-sb-hover]::-webkit-scrollbar-track:hover { background: transparent; }
 [data-sb-hover]::-webkit-scrollbar-thumb { background-color: hsl(var(--muted-foreground) / calc(var(--sb-a, 0) * 0.36)); }
-[data-sb-hover]::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.62); }
+[data-sb-hover]::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / calc(var(--sb-a, 0) * 0.62)); }
 ::-webkit-scrollbar-thumb:active { background-color: hsl(var(--primary) / 0.72); }
 @media (max-width: 767.98px), (pointer: coarse) {
   ::-webkit-scrollbar { width: 3px; height: 3px; }
@@ -699,7 +699,7 @@ body {
 
 @supports (-moz-appearance: none) {
   * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  [data-sb-hover] { scrollbar-color: hsl(var(--muted-foreground) / calc(var(--sb-a, 0) * 0.42)) hsl(var(--foreground) / calc(var(--sb-a, 0) * 0.05)); }
+  [data-sb-hover] { scrollbar-color: hsl(var(--muted-foreground) / calc(var(--sb-a, 0) * 0.42)) transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {

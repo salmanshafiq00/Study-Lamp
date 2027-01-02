@@ -34,7 +34,7 @@ interface SidebarProps {
 }
 
 const NAV_ROW_CLASS =
-  "flex h-[var(--nav-row)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-md px-[11px] text-(length:--nav-text) font-medium leading-[var(--nav-line)] transition-colors";
+  "flex h-[var(--nav-row)] w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-md px-[10.5px] text-(length:--nav-text) font-medium leading-[var(--nav-line)] transition-colors";
 
 export function Sidebar({
   mobileOpen,
@@ -120,15 +120,20 @@ export function Sidebar({
 
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-2 py-3">
+        <div
+          className={cn(
+            "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden py-3",
+            showClose ? "px-2" : "pl-2 pr-0.5 [scrollbar-gutter:stable]",
+          )}
+        >
           <div className="flex flex-col gap-1">
             <div className={cn("flex items-center", rail && "flex-col gap-1", showClose && "pr-9")}>
               <Link
                 href="/dashboard"
                 onClick={onClose}
                 className={cn(
-                  "flex h-[var(--nav-row)] min-w-0 items-center gap-2.5 overflow-hidden rounded-md hover:bg-secondary",
-                  rail ? "w-full justify-center px-0" : "flex-1 px-[6px]",
+                  "flex h-[var(--nav-row)] min-w-0 items-center gap-2.5 overflow-hidden rounded-md px-[5.5px] hover:bg-secondary",
+                  rail ? "w-full" : "flex-1",
                 )}
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center">
@@ -176,7 +181,7 @@ export function Sidebar({
               aria-label="Open command palette"
               className={cn(
                 NAV_ROW_CLASS,
-                "cursor-pointer border border-border/80 bg-background/60 text-muted-foreground hover:bg-secondary hover:text-foreground",
+                "cursor-pointer border border-border/80 bg-background/60 px-[9.5px] text-muted-foreground hover:bg-secondary hover:text-foreground",
               )}
             >
               <Search className="h-[var(--nav-icon)] w-[var(--nav-icon)] shrink-0" aria-hidden="true" />
@@ -309,9 +314,9 @@ export function Sidebar({
                     {adminNav.map((group, index) => (
                       <div key={group.section} className="flex flex-col gap-0.5">
                         {index > 0 && rail && (
-                          <div className="mx-[11px] mb-1 h-px border-t border-border/60" />
+                          <div className="mx-[10.5px] mb-1 h-px border-t border-border/60" />
                         )}
-                        <div className="sl-sidebar-label overflow-hidden px-[11px] text-xs font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">
+                        <div className="sl-sidebar-label overflow-hidden px-[10.5px] text-xs font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">
                           {group.section}
                         </div>
                         {group.items.map((item) => (
@@ -519,7 +524,6 @@ function SidebarLink({
       onClick={onClick}
       data-tour={tour}
       aria-current={active ? "page" : undefined}
-      title={rail ? undefined : label}
       className={cn(
         NAV_ROW_CLASS,
         active ? "bg-primary/20 text-primary" : "text-foreground/80 hover:bg-secondary",

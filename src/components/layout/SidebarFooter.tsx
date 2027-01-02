@@ -26,7 +26,7 @@ import type { AppNotification } from "@/types";
 import { useAppChrome } from "./AppChromeContext";
 
 const footerRow =
-  "flex min-h-[var(--nav-row)] w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-md px-[11px] text-(length:--nav-text) font-medium leading-[var(--nav-line)] text-foreground/80 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary";
+  "flex min-h-[var(--nav-row)] w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-md px-[10.5px] text-(length:--nav-text) font-medium leading-[var(--nav-line)] text-foreground/80 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary";
 
 /** Everything the old header held (except search and the add/import actions), pinned to the sidebar bottom. */
 export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean }) {
@@ -143,7 +143,7 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
 
   return (
     <div className="flex shrink-0 flex-col gap-1 border-t border-border p-2">
-      <div className="flex min-w-0 overflow-hidden px-0.5">
+      <div className={cn("flex min-w-0 overflow-hidden", rail ? "justify-center px-0" : "px-0.5")}>
         <SyncStatusChip compact={rail} />
       </div>
         <DropdownMenu>
@@ -230,7 +230,7 @@ export function SidebarFooter({ rail, mobile }: { rail: boolean; mobile: boolean
         <ThemeToggle sidebarRow rail={rail} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={cn(footerRow, "pl-[6px] pr-2")} data-tour="header-user" aria-label="Account menu">
+            <button type="button" className={cn(footerRow, "pl-[5.5px] pr-2")} data-tour="header-user" aria-label="Account menu">
               <Avatar className="h-7 w-7 shrink-0"><AvatarFallback className="text-xs">{initials}</AvatarFallback></Avatar>
               <span className="sl-sidebar-label min-w-0 flex-1 text-left leading-tight">
                 <span className="block truncate whitespace-nowrap">{profile?.displayName || profile?.email}</span>

@@ -4,8 +4,8 @@ import * as React from "react";
 
 const ATTR = "data-sb-hover";
 const VAR = "--sb-a";
-const FADE_IN_MS = 160;
-const FADE_OUT_MS = 320;
+const FADE_IN_MS = 220;
+const FADE_OUT_MS = 380;
 const SCROLL_HOLD_MS = 900;
 
 function isScrollable(el: Element): boolean {
@@ -57,8 +57,8 @@ export function ScrollbarHover() {
 
     const step = (el: Element, fade: Fade) => (now: number) => {
       const duration = fade.target === 1 ? FADE_IN_MS : FADE_OUT_MS;
-      const t = reduced ? 1 : Math.min(1, (now - fade.start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3); // ease-out
+      const t = reduced ? 1 : Math.max(0, Math.min(1, (now - fade.start) / duration));
+      const eased = 0.5 - 0.5 * Math.cos(Math.PI * t); // smooth sine ease-in-out
       fade.alpha = fade.from + (fade.target - fade.from) * eased;
       paint(el, fade);
       if (t < 1) fade.raf = requestAnimationFrame(step(el, fade));

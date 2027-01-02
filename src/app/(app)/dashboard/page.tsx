@@ -38,10 +38,7 @@ import { isResumeEligible } from "@/lib/watchProgress";
 import { formatWatchTime } from "@/lib/utils";
 import { getVideoWatchHref } from "@/lib/videoRoutes";
 import { VideoCard } from "@/components/video/VideoCard";
-import { toggleFavoriteAny, toggleWatchLaterAny, setPriorityAny, setWatchedAny, updateVideoStateOptimistically } from "@/lib/videoActions";
-import type { PersonalPlaylist, PriorityLevel, QuizAttempt, VideoWithState } from "@/types";
-import { Progress } from "@/components/ui/progress";
-import { toast } from "sonner";
+import type { PersonalPlaylist, QuizAttempt } from "@/types";
 import {
   Clock3, ListVideo, Star, Flag, BookOpen, PlayCircle, CheckCircle2, Sparkles, Flame, TrendingUp,
 } from "lucide-react";
@@ -49,7 +46,7 @@ import {
 export default function DashboardPage() {
   const { user, profile } = useAuth();
   const plan = usePlan();
-  const { loading, fromCache, videos, patchVideo } = useAllVideos(user?.uid);
+  const { loading, fromCache, videos } = useAllVideos(user?.uid);
   const [mountNow] = React.useState(() => Date.now());
   const [playlists, setPlaylists] = React.useState<PersonalPlaylist[]>([]);
   const [categoryNames, setCategoryNames] = React.useState<Map<string, string>>(new Map());
@@ -321,54 +318,6 @@ export default function DashboardPage() {
     return cards.slice(0, 3);
   }, [continueWatching, dueReviews, favorites, goals, highPriority, recentlyAdded, primaryFocus, videos]);
 
-  async function handleToggleFavorite(v: VideoWithState) {
-    if (!user) return;
-    const next = !v.state?.isFavorite;
-    try {
-      await updateVideoStateOptimistically(v, { isFavorite: next }, patchVideo, () => toggleFavoriteAny(user.uid, v, next));
-    } catch {
-      toast.error("Couldn't update favorite status.");
-    }
-  }
-  const handleToggleWatchLater = React.useCallback(async (v: VideoWithState) => {
-    if (!user) return;
-    const next = !v.state?.isWatchLater;
-    try {
-      await updateVideoStateOptimistically(v, { isWatchLater: next, watchLaterOrder: next ? Date.now() : undefined }, patchVideo, () => toggleWatchLaterAny(user.uid, v, next));
-    } catch {
-      toast.error("Couldn't update Watch Later.");
-    }
-  }, [user, patchVideo]);
-  const handleSetPriority = React.useCallback(async (v: VideoWithState, p: PriorityLevel) => {
-    if (!user) return;
-    try {
-      await updateVideoStateOptimistically(v, { priority: p, priorityOrder: p ? Date.now() : undefined }, patchVideo, () => setPriorityAny(user.uid, v, p));
-    } catch {
-      toast.error("Couldn't update priority.");
-    }
-  }, [user, patchVideo]);
-  async function handleToggleWatched(v: VideoWithState) {
-    if (!user) return;
-    const watched = v.state?.status !== "completed";
-    try {
-      await updateVideoStateOptimistically(v, {
-        status: watched ? "completed" : "not_started",
-        watchedPercentage: watched ? 100 : 0,
-        completedAt: watched ? v.state?.completedAt || null : null,
-      }, patchVideo, () => setWatchedAny(user.uid, v, watched));
-      if (watched) {
-        plan.emit({
-          type: "video-completed",
-          categoryId: v.categoryId ?? undefined,
-          videoId: v.id,
-          videoTitle: v.title,
-        });
-      }
-    } catch {
-      toast.error("Couldn't update watched status.");
-    }
-  }
-
   return (
       <Page width="full">
         <PageHeader
@@ -579,15 +528,7 @@ export default function DashboardPage() {
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
               {continueWatching.map((video) => (
-                <VideoCard
-                  key={video.id}
-                  video={video}
-                  showActions
-                  onToggleFavorite={() => handleToggleFavorite(video)}
-                  onToggleWatchLater={() => handleToggleWatchLater(video)}
-                  onSetPriority={(p) => handleSetPriority(video, p)}
-                  onToggleWatched={() => handleToggleWatched(video)}
-                />
+                <VideoCard key={video.id} video={video} />
               ))}
             </div>
           </section>
