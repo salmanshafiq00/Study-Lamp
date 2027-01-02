@@ -38,6 +38,7 @@ import {
 import { dedupeSyncedNoteIds } from "@/lib/notes/offlineNotes";
 import { DRAFT_NOTE_CREATED_EVENT } from "@/lib/notes/draftSync";
 import { getConnectivityState } from "@/lib/offline/connectivity"
+import { publishLoadedNotes } from "@/lib/loadedSearchCache";
 
 const NOTES_LIST_COLLAPSED_KEY = "sl:notes-list-collapsed";
 const NOTES_LIST_COLLAPSED_EVENT = "sl:notes-list-collapsed-change";
@@ -267,6 +268,21 @@ export function NotesProvider({
   React.useEffect(() => {
     metaRef.current = meta;
   }, [meta]);
+  React.useEffect(() => {
+    const activeNotes = pages
+      .filter((page) => page.status === "active")
+      .map((page) => {
+        const info = meta.get(page.id);
+        if (!info || info.failed) return null;
+        return {
+          id: page.id,
+          title: info.title || "Untitled",
+          tags: info.tags,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+    publishLoadedNotes(uid, activeNotes);
+  }, [uid, pages, meta]);
   const purgeRef = React.useRef<string | null>(null);
 
   const putMeta = React.useCallback((pageId: string, info: PageMetaInfo) => {

@@ -17,6 +17,7 @@ import { useAutoHideChrome, useKeyboardOpen } from "./useAutoHideChrome";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { VerifyEmailBanner } from "@/components/auth/VerifyEmailBanner";
 import { CreateSheetProvider, useCreateSheet } from "./CreateSheet";
+import { CommandPalette } from "./CommandPalette";
 
 const SIDEBAR_COLLAPSED_KEY = "sl:sidebar-collapsed";
 const SIDEBAR_COLLAPSED_EVENT = "sl:sidebar-collapsed-change";
@@ -57,6 +58,7 @@ export function AppShell({
   flush?: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [commandOpen, setCommandOpen] = React.useState(false);
   const pathname = usePathname();
   const [prevPathname, setPrevPathname] = React.useState(pathname);
   if (pathname !== prevPathname) {
@@ -65,13 +67,27 @@ export function AppShell({
   }
   const derivedFlush = flush || pathname === "/notes" || pathname.startsWith("/notes/");
   const openMenu = React.useCallback(() => setMobileOpen(true), []);
+  const openCommandPalette = React.useCallback(() => {
+    setMobileOpen(false);
+    setCommandOpen(true);
+  }, []);
+  const handleBeforeCommandOpen = React.useCallback(() => setMobileOpen(false), []);
   return (
-    <AppChromeProvider initialFocus={focusMode} onOpenMenu={openMenu}>
+    <AppChromeProvider
+      initialFocus={focusMode}
+      onOpenMenu={openMenu}
+      onOpenCommandPalette={openCommandPalette}
+    >
       <QuickActions>
         <CreateSheetProvider>
           <AppShellInner mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} focusMode={focusMode} flush={derivedFlush}>
             {children}
           </AppShellInner>
+          <CommandPalette
+            open={commandOpen}
+            onOpenChange={setCommandOpen}
+            onBeforeOpen={handleBeforeCommandOpen}
+          />
         </CreateSheetProvider>
       </QuickActions>
     </AppChromeProvider>

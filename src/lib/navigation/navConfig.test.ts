@@ -58,15 +58,14 @@ describe("isNavActive", () => {
 });
 
 describe("navigation config", () => {
-  it("bottom bar returns exactly six items in bar order", () => {
-    assert.equal(bottomNavItems.length, 6);
+  it("bottom bar returns exactly five items in bar order", () => {
+    assert.equal(bottomNavItems.length, 5);
     assert.deepEqual(bottomNavItems.map((item) => item.href), [
       "/dashboard",
       "/playlists",
       "/library",
       "/study-materials",
       "/notes",
-      "/bookmarks",
     ]);
     assert.deepEqual(bottomNavItems.map((item) => item.label), [
       "Home",
@@ -74,7 +73,6 @@ describe("navigation config", () => {
       "Library",
       "Study Materials",
       "Note",
-      "Bookmarks",
     ]);
     assert.deepEqual(bottomNavItems.map((item) => item.shortLabel ?? item.label), [
       "Home",
@@ -82,22 +80,21 @@ describe("navigation config", () => {
       "Library",
       "Materials",
       "Notes",
-      "Bookmarks",
     ]);
     assert.ok(bottomNavItems.every((item) => item.icon));
   });
 
-  it("phone drawer omits the six bar items while the bar is shown", () => {
+  it("phone drawer omits the five bar items while the bar is shown and keeps Bookmarks", () => {
     const withBar = drawerStudentNav(true);
     const withoutBar = drawerStudentNav(false);
 
-    assert.equal(withBar.length, studentNav.length - 6);
+    assert.equal(withBar.length, studentNav.length - 5);
     assert.equal(withoutBar.length, studentNav.length);
     for (const item of bottomNavItems) {
       assert.ok(!withBar.some((entry) => entry.href === item.href), `${item.href} should be omitted`);
       assert.ok(withoutBar.some((entry) => entry.href === item.href), `${item.href} should be listed`);
     }
-    assert.ok(!withBar.some((entry) => entry.href === "/bookmarks"));
+    assert.ok(withBar.some((entry) => entry.href === "/bookmarks"));
     assert.ok(!withBar.some((entry) => entry.href === "/library"));
   });
 

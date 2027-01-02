@@ -23,7 +23,7 @@ export const TOURS: Record<TourId, TourDef> = {
         title: "Welcome to Study Lamp",
         body: "Study Lamp keeps score for the videos you already watch — your progress, goals and pace. This takes about a minute; skip any time.",
       },
-      { target: "bottom-menu", mobileOnly: true, title: "Your menu", body: "Everything lives in this menu on a phone. We'll open it next.", side: "top", align: "end" },
+      { target: "bottom-menu", mobileOnly: true, title: "Your menu", body: "Bookmarks, My Learning, Goals, Roadmap and Settings live in this menu on a phone. We'll open it next.", side: "top", align: "end" },
       {
         target: "bottom-playlists",
         mobileOnly: true,
@@ -38,6 +38,14 @@ export const TOURS: Record<TourId, TourDef> = {
         desktopOnly: true,
         title: "Playlists = your courses",
         body: "Group videos into playlists. Progress is tracked per video and per playlist, and Continue picks up where you left off.",
+        side: "right",
+        align: "start",
+      },
+      {
+        target: "nav-saved",
+        needs: "sidebar",
+        title: "Bookmarks",
+        body: "Save web pages, articles and docs to revisit alongside your courses.",
         side: "right",
         align: "start",
       },

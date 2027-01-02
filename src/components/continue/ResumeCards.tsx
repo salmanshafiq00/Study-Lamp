@@ -33,14 +33,24 @@ function playlistHref(video: VideoWithState): string | null {
 }
 
 /** The single most recent video, big — the fastest possible path back into learning. */
-export function ResumeHero({ video }: { video: VideoWithState }) {
+export function ResumeHero({
+  video,
+  eyebrow = "Pick up where you left off",
+  ctaLabel = "Resume",
+  extraAction,
+}: {
+  video: VideoWithState;
+  eyebrow?: string;
+  ctaLabel?: string;
+  extraAction?: React.ReactNode;
+}) {
   const href = getVideoWatchHref(video);
   const ago = agoLabel(timestampMillis(video.state?.lastWatchedAt));
   const list = playlistHref(video);
 
   return (
-    <section aria-label="Pick up where you left off" className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-[minmax(0,24rem)_1fr]">
-      <Link href={href} className="relative block aspect-video md:aspect-auto md:min-h-[13rem]" aria-label={`Resume ${video.title}`}>
+    <section aria-label={eyebrow} className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-[minmax(0,24rem)_1fr]">
+      <Link href={href} className="relative block aspect-video md:aspect-auto md:min-h-[13rem]" aria-label={`${ctaLabel} ${video.title}`}>
         <VideoThumbnail
           src={video.thumbnailUrl}
           alt={video.title}
@@ -51,7 +61,7 @@ export function ResumeHero({ video }: { video: VideoWithState }) {
         />
       </Link>
       <div className="flex flex-col justify-center gap-3 p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Pick up where you left off</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
         <div className="space-y-1">
           <h2 className="line-clamp-2 font-display text-xl font-semibold leading-snug">{video.title}</h2>
           <p className="text-sm text-muted-foreground">
@@ -61,13 +71,14 @@ export function ResumeHero({ video }: { video: VideoWithState }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild size="lg" className="gap-2">
-            <Link href={href}><Play className="h-4 w-4" aria-hidden /> Resume</Link>
+            <Link href={href}><Play className="h-4 w-4" aria-hidden /> {ctaLabel}</Link>
           </Button>
           {list && (
             <Button asChild variant="ghost" size="sm" className="gap-1.5">
               <Link href={list}><ExternalLink className="h-3.5 w-3.5" aria-hidden /> Open playlist</Link>
             </Button>
           )}
+          {extraAction}
         </div>
       </div>
     </section>

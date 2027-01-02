@@ -41,8 +41,8 @@ export interface AdminNavGroup {
   items: NavItem[];
 }
 
-/** The six phone bottom-bar destinations, in bar order. */
-const BOTTOM_NAV_HREFS = ["/dashboard", "/playlists", "/library", "/study-materials", "/notes", "/bookmarks"] as const;
+/** The five phone bottom-bar destinations, in bar order. */
+const BOTTOM_NAV_HREFS = ["/dashboard", "/playlists", "/library", "/study-materials", "/notes"] as const;
 
 /**
  * Check whether a pathname is active for a nav href.
@@ -69,7 +69,7 @@ export const studentNav: NavItem[] = [
   { href: "/roadmap", label: "Roadmap", icon: BookOpenCheck, tour: "nav-roadmap" },
 ];
 
-/** The six phone bottom-bar destinations, in bar order rather than sidebar order. */
+/** The five phone bottom-bar destinations, in bar order rather than sidebar order. */
 export const bottomNavItems: NavItem[] = BOTTOM_NAV_HREFS.flatMap((href) => {
   const item = studentNav.find((entry) => entry.href === href);
   return item ? [item] : [];
@@ -123,7 +123,7 @@ export const allNavItems: NavItem[] = [
 
 /**
  * Student items for the phone drawer. When the bottom bar is on screen the
- * six bar items are omitted, so nothing appears twice.
+ * five bar items are omitted, so nothing appears twice.
  */
 export function drawerStudentNav(bottomBarVisible: boolean): NavItem[] {
   if (!bottomBarVisible) return studentNav;

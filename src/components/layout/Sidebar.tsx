@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ShieldCheck, X, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen, type LucideIcon,
+  ShieldCheck, X, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen, Search, type LucideIcon,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -45,7 +45,7 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const { isAdmin } = useAuth();
-  const { bottomNavHidden } = useAppChrome();
+  const { bottomNavHidden, openCommandPalette } = useAppChrome();
   const settingsActive = pathname === "/settings" || pathname.startsWith("/settings/");
   const [settingsOpen, setSettingsOpen] = React.useState(settingsActive);
   const [prevSettingsActive, setPrevSettingsActive] = React.useState(settingsActive);
@@ -165,6 +165,31 @@ export function Sidebar({
               )}
             </div>
           </div>
+
+          <RailTip label="Search (Ctrl+K)" enabled={rail}>
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.();
+                openCommandPalette();
+              }}
+              aria-label="Open command palette"
+              className={cn(
+                NAV_ROW_CLASS,
+                "cursor-pointer border border-border/80 bg-background/60 text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
+            >
+              <Search className="h-[var(--nav-icon)] w-[var(--nav-icon)] shrink-0" aria-hidden="true" />
+              <span className="sl-sidebar-label flex-1 truncate whitespace-nowrap text-left">
+                Search
+              </span>
+              {!showClose && (
+                <kbd className="sl-sidebar-label hidden shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground lg:inline">
+                  Ctrl+K
+                </kbd>
+              )}
+            </button>
+          </RailTip>
 
           <nav aria-label="Main" className="flex flex-col gap-0.5">
             {studentItems.map((item) => (

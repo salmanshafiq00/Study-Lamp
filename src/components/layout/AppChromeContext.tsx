@@ -10,6 +10,7 @@ interface AppChromeValue {
   focusMode: boolean;
   setFocusMode: (value: boolean) => void;
   openMenu: () => void;
+  openCommandPalette: () => void;
   /** True when something in the menu needs a look (unread notifications). Drives the dot on the menu button. */
   menuAttention: boolean;
   setMenuAttention: (value: boolean) => void;
@@ -29,6 +30,7 @@ const AppChromeContext = React.createContext<AppChromeValue>({
   focusMode: false,
   setFocusMode: () => undefined,
   openMenu: () => undefined,
+  openCommandPalette: () => undefined,
   menuAttention: false,
   setMenuAttention: () => undefined,
   headerSlot: null,
@@ -45,10 +47,12 @@ export function AppChromeProvider({
   children,
   initialFocus = false,
   onOpenMenu,
+  onOpenCommandPalette,
 }: {
   children: React.ReactNode;
   initialFocus?: boolean;
   onOpenMenu?: () => void;
+  onOpenCommandPalette?: () => void;
 }) {
   const [focusMode, setFocusMode] = React.useState(initialFocus);
   const [menuAttention, setMenuAttention] = React.useState(false);
@@ -69,11 +73,13 @@ export function AppChromeProvider({
   }, []);
   const bottomNavHidden = bottomNavHiders.size > 0;
   const openMenu = React.useCallback(() => onOpenMenu?.(), [onOpenMenu]);
+  const openCommandPalette = React.useCallback(() => onOpenCommandPalette?.(), [onOpenCommandPalette]);
   const value = React.useMemo(
     () => ({
       focusMode,
       setFocusMode,
       openMenu,
+      openCommandPalette,
       menuAttention,
       setMenuAttention,
       headerSlot,
@@ -88,6 +94,7 @@ export function AppChromeProvider({
     [
       focusMode,
       openMenu,
+      openCommandPalette,
       menuAttention,
       headerSlot,
       bottomNavHidden,

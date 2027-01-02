@@ -95,6 +95,7 @@ function modBindings(key: string): string[][] {
  * the global key handler.
  */
 export const DISPLAY_ONLY_SHORTCUTS: ShortcutDef[] = [
+  { id: "app.commandPalette", bindings: modBindings("k"), label: "Open command palette", group: "Quick actions", scope: "display", displayOnly: true },
   { id: "layout.appSidebar", bindings: [["ctrl+\\"], ["cmd+\\"]], label: "Collapse / expand the app sidebar", group: "Layout", scope: "display", displayOnly: true },
   { id: "layout.notesList", bindings: [["ctrl+shift+\\"], ["cmd+shift+\\"]], label: "Collapse / expand the note page list (desktop)", group: "Layout", scope: "display", displayOnly: true },
 

@@ -13,10 +13,10 @@ describe("bottomNavIndicator", () => {
     assert.equal(
       resolveVisualIndex({
         pathname: "/dashboard",
-        pendingHref: "/bookmarks",
+        pendingHref: "/notes",
         items: bottomNavItems,
       }),
-      5,
+      4,
     );
     assert.equal(
       resolveVisualIndex({
@@ -28,17 +28,17 @@ describe("bottomNavIndicator", () => {
     );
     assert.equal(
       resolveVisualIndex({
-        pathname: "/settings",
+        pathname: "/bookmarks",
         pendingHref: null,
         items: bottomNavItems,
       }),
       -1,
     );
-    // Ignores unknown pendingHref and falls back to pathname.
+    // Ignores unknown pendingHref (including drawer-only routes) and falls back to pathname.
     assert.equal(
       resolveVisualIndex({
         pathname: "/notes",
-        pendingHref: "/settings",
+        pendingHref: "/bookmarks",
         items: bottomNavItems,
       }),
       4,

@@ -37,7 +37,7 @@ Tags: **[target]** = the rule to follow, not yet true everywhere in Study Lamp. 
 - Phone drawer: swipe left closes (35 % of width or a fast flick), backdrop closes, navigation closes. It does not repeat bottom-bar items.
 
 ## 5. Navigation
-- At most 5 bottom-bar items **[target: Study Lamp has 6]**. Icon + short label; sliding indicator.
+- At most 5 bottom-bar items. Icon + short label; sliding indicator.
 - One floating Create button opening a sheet; page-specific actions listed first.
 - Android Back closes the top sheet or dialog before leaving the page.
 - Tabs worth sharing or returning to live in the URL (`?tab=`).

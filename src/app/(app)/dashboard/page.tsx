@@ -17,8 +17,9 @@ import { PlanHealthList } from "@/components/plan/PlanHealth";
 import { getTopCategoryMastery } from "@/lib/masteryUtils";
 import {
   buildCategoryNameMap, buildRoadmapFocusRows, buildGoalPaceRows, buildWeeklyActivity,
-  countCompletedSince, isBrandNewUser, pickPrimaryFocus, resolveCategoryName,
+  countCompletedSince, isBrandNewUser, pickHomeContinueVideo, pickPrimaryFocus, resolveCategoryName,
 } from "@/lib/dashboardUtils";
+import { ResumeHero } from "@/components/continue/ResumeCards";
 import { MotivationBanner } from "@/components/dashboard/MotivationBanner";
 import { InterestsBanner } from "@/components/dashboard/InterestsBanner";
 import { GetStartedSection } from "@/components/dashboard/GetStartedSection";
@@ -229,6 +230,17 @@ export default function DashboardPage() {
     [loading, interests, roadmaps, goals, videos.length]
   );
 
+  const continueHero = React.useMemo(
+    () =>
+      pickHomeContinueVideo({
+        continueWatching,
+        highPriority,
+        favorites,
+        recentlyAdded,
+      }),
+    [continueWatching, highPriority, favorites, recentlyAdded],
+  );
+
   const coachingCards = React.useMemo(() => {
     const cards: Array<{ id: string; type: string; title: string; detail: string; meta: string; href: string }> = [];
 
@@ -365,6 +377,32 @@ export default function DashboardPage() {
           badge={<><OfflineCopyBadge fromCache={fromCache} /><TourChip tourId="welcome" /></>}
         />
 
+        {/* 1. One large Continue card first (or GetStarted for brand-new users with no videos yet). */}
+        {loading ? (
+          <Skeleton className="h-52 w-full rounded-2xl" />
+        ) : continueHero ? (
+          <div className="sl-content-fade">
+            <ResumeHero
+              video={continueHero.video}
+              eyebrow={continueHero.mode === "resume" ? "Continue" : "Up next"}
+              ctaLabel={continueHero.mode === "resume" ? "Continue" : "Start watching"}
+              extraAction={
+                continueWatching.length > 0 ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/learning?tab=continue">All in progress</Link>
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : brandNew ? (
+          <GetStartedSection />
+        ) : null}
+
+        {/* 2. Today's goals right below Continue. */}
+        {goalRows.length > 0 && <ActiveGoalsSection rows={goalRows} title="Today's goals" />}
+
+        {/* 3. Everything else. */}
         {!loading && user?.uid && (
           <InterestsBanner
             uid={user.uid}
@@ -373,8 +411,6 @@ export default function DashboardPage() {
           />
         )}
 
-        {/* Phase D: prominent, rotating motivation line. Sits above the stat
-            strip so it is the first thing read, and is dismissible. */}
         <MotivationBanner
           input={{
             focus: primaryFocus,
@@ -421,16 +457,11 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Phase D: get started (brand-new user).
-            A first-time user gets ONE clear next action instead of a wall of
-            empty charts and zeros. */}
-        {brandNew && <GetStartedSection />}
+        {/* Phase D: get started (shown here if a continue card already took the hero spot). */}
+        {brandNew && Boolean(continueHero) && <GetStartedSection />}
 
         {/* Phase D: active roadmap — current step + completion. */}
         {focusRows.length > 0 && <ActiveRoadmapSection rows={focusRows} />}
-
-        {/* Phase D: goals with pace status. */}
-        {goalRows.length > 0 && <ActiveGoalsSection rows={goalRows} />}
 
         {plan.state.issues.length > 0 && (
           <section className="space-y-2 rounded-xl border border-border bg-card p-4">

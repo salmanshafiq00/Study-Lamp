@@ -120,11 +120,14 @@ describe("display-only shortcut rows", () => {
       }
     }
   });
-  it("adds Layout and Note groups to the help dialog", () => {
-    const groups = groupShortcuts(helpRows()).map((entry) => entry.group);
+  it("adds Command palette, Layout and Note groups to the help dialog", () => {
+    const rows = helpRows();
+    const groups = groupShortcuts(rows).map((entry) => entry.group);
+    assert.ok(groups.includes("Quick actions"));
     assert.ok(groups.includes("Layout"));
     assert.ok(groups.includes("Note"));
-    assert.ok(helpRows().some((def) => def.id === "layout.notesList"));
+    assert.ok(rows.some((def) => def.id === "app.commandPalette"));
+    assert.ok(rows.some((def) => def.id === "layout.notesList"));
   });
 });
 

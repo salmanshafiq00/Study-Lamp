@@ -47,6 +47,7 @@ import type { Category, DriveConnectionSummary, PersonalDocument, Tag } from "@/
 import { FileText, FileSpreadsheet, LayoutGrid, List, MoreHorizontal, Plus, Presentation, Search, SlidersHorizontal, Tags, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/googleSettings";
+import { publishLoadedDocuments } from "@/lib/loadedSearchCache";
 
 const VIEW_STORAGE_KEY = "study-materials-view";
 const PHONE_VIEW_KEY = "sl.studyView.phone";
@@ -167,6 +168,14 @@ function StudyMaterialsContent() {
     })();
     return () => { active = false; };
   }, [user, fetchDocuments]);
+
+  React.useEffect(() => {
+    if (!user?.uid || loading) return;
+    publishLoadedDocuments(
+      user.uid,
+      documents.map((doc) => ({ id: doc.id, title: doc.title, fileType: doc.fileType })),
+    );
+  }, [user?.uid, loading, documents]);
 
   React.useEffect(() => {
     if (searchParams.get("add") !== "1") return;

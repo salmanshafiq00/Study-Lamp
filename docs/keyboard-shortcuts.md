@@ -20,7 +20,7 @@ changing a key there changes it everywhere. Add a test line in `src/lib/shortcut
 | Playlist | `Shift+N` / `Shift+P` | Next / previous video |
 | Quick actions | `A` | Save a video |
 | | `C` | Create a playlist |
-| | `/` | Search |
+| | `Ctrl+K` / `⌘+K` | Open command palette (works everywhere, including in the Note editor) |
 | | `?` | Show the shortcut list |
 | Go to | `G` then `D` `P` `L` `M` `C` `W` `F` `O` `R` `B` `S` | Home, Playlists, Library, Study Materials, My Learning (Continue / Watch Later / Favorites tabs), Goals, Roadmap, Saved, Settings |
 | Layout | `Ctrl+\` / `⌘+\` | Collapse / expand the sidebar (remembered on this device) |
@@ -65,7 +65,7 @@ writes at most one batch per drop (an order rebalance only happens when two midp
 - The global `SHORTCUTS` list does not fire while you type (input, textarea, select, editor). `Esc` leaves a text box.
   The Note editor's own keys (save, reading mode, formatting) still work while it has focus.
 - The global list does not fire while a dialog, menu, select list or guided tour is open.
-- The global list never uses Ctrl, Cmd or Alt, so browser shortcuts keep working. Note's local keys above are the exception.
+- The global list never uses Ctrl, Cmd or Alt, so browser shortcuts keep working. `Ctrl/Cmd+K` (command palette), `Ctrl/Cmd+\` (app sidebar), `Ctrl/Cmd+Shift+\` (note page list), and Note's local keys above are the exceptions.
 - Plain `↑` / `↓` are not used (they scroll the page). Volume is `Shift+↑` / `Shift+↓`.
 - Player keys only act when a controllable player is on the page (YouTube or Google Drive video).
   Facebook / Vimeo embeds cannot be controlled from outside the iframe.

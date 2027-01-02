@@ -6,12 +6,18 @@ import { cn } from "@/lib/utils";
 import { describeDueDate } from "@/lib/goalUtils";
 import type { GoalPaceRow } from "@/lib/dashboardUtils";
 
-export function ActiveGoalsSection({ rows }: { rows: GoalPaceRow[] }) {
+export function ActiveGoalsSection({
+  rows,
+  title = "Active goals",
+}: {
+  rows: GoalPaceRow[];
+  title?: string;
+}) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-          <Target className="h-4 w-4 text-primary" /> Active goals
+          <Target className="h-4 w-4 text-primary" /> {title}
         </h2>
         <Link href="/goals" className="text-sm text-muted-foreground hover:text-foreground">View all</Link>
       </div>
@@ -24,7 +30,7 @@ export function ActiveGoalsSection({ rows }: { rows: GoalPaceRow[] }) {
             <Link
               key={goal.id}
               href={`/goals?goal=${goal.id}`}
-              className="block rounded-xl border-border bg-card p-3.5 transition-colors hover:border-accent/50"
+              className="block rounded-xl border border-border bg-card p-3.5 transition-colors hover:border-accent/50"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium">{goal.title}</span>

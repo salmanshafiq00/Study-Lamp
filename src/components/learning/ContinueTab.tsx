@@ -13,6 +13,7 @@ import { listPersonalDocuments } from "@/lib/firestore/personalDocuments";
 import { buildResumeGroups, summarizeResume, timestampMillis } from "@/lib/resumeGroups";
 import { isResumeEligible } from "@/lib/watchProgress";
 import { describeReaderProgress, isMeaningfulProgress } from "@/lib/readerProgress";
+import { publishLoadedDocuments } from "@/lib/loadedSearchCache";
 import type { PersonalDocument } from "@/types";
 import { formatDistanceToNowStrict } from "date-fns";
 import { BookOpenText, FileSpreadsheet, FileText, FileType2 } from "lucide-react";
@@ -29,6 +30,10 @@ export function ContinueTab() {
     if (!user) return () => { active = false; };
     void listPersonalDocuments(user.uid).then((items) => {
       if (!active) return;
+      publishLoadedDocuments(
+        user.uid,
+        items.map((doc) => ({ id: doc.id, title: doc.title, fileType: doc.fileType })),
+      );
       // PDF, Word and Excel documents with a real saved position (not just "opened at the top").
       setDocuments(items.filter((item) => (item.fileType === "pdf" || item.fileType === "docx" || item.fileType === "xlsx")
           && item.readerProgress?.updatedAt && isMeaningfulProgress(item.readerProgress))

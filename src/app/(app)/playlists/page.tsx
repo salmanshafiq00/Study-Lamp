@@ -26,6 +26,7 @@ import type { PersonalPlaylist } from "@/types";
 import { LayoutGrid, List as ListIcon, ListVideo, Plus, Search, SlidersHorizontal, Youtube } from "lucide-react";
 import { FilterChip } from "@/components/shared/FilterChip";
 import { formatWatchTime } from "@/lib/utils";
+import { publishLoadedPersonalPlaylists } from "@/lib/loadedSearchCache";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errorMessage";
 import { QuickAddVideoDialog } from "@/components/video/QuickAddVideoDialog";
@@ -85,6 +86,14 @@ export default function MyPlaylistsPage() {
     setFromCache(res.fromCache);
     setLoading(false);
   }, [ownerId, fetchPlaylists]);
+
+  React.useEffect(() => {
+    if (!ownerId || loading) return;
+    publishLoadedPersonalPlaylists(
+      ownerId,
+      playlists.map((p) => ({ id: p.id, title: p.title, videoCount: p.videoCount })),
+    );
+  }, [ownerId, loading, playlists]);
 
   // Cards show cover/progress/"Continue" from a summary stored on each playlist doc, so the
   // list needs no per-video reads. Playlists created before summaries existed (or flagged stale

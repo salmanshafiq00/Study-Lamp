@@ -104,6 +104,7 @@ describe("availableSteps", () => {
     assert.ok(mobile.some((s) => s.target === "bottom-menu"));
     assert.ok(mobile.some((s) => s.target === "bottom-playlists"));
     assert.ok(mobile.some((s) => s.target === "bottom-create"));
+    assert.ok(mobile.some((s) => s.target === "nav-saved"));
     assert.ok(mobile.some((s) => s.target === "nav-roadmap"));
   });
 
@@ -111,6 +112,8 @@ describe("availableSteps", () => {
     const playlists = TOURS.welcome.steps.find((s) => s.target === "nav-playlists");
     assert.ok(playlists);
     assert.equal(playlists.needs, undefined);
+    const saved = TOURS.welcome.steps.find((s) => s.target === "nav-saved");
+    assert.equal(saved?.needs, "sidebar");
     const roadmap = TOURS.welcome.steps.find((s) => s.target === "nav-roadmap");
     assert.equal(roadmap?.needs, "sidebar");
   });

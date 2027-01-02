@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bookmark,
   BookOpenText,
   House,
   Library,
@@ -35,7 +34,6 @@ const BAR_ICONS: Record<string, LucideIcon> = {
   "/library": Library,
   "/study-materials": BookOpenText,
   "/notes": NotebookPen,
-  "/bookmarks": Bookmark,
 };
 
 const PENDING_TIMEOUT_MS = 8000;

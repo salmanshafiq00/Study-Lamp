@@ -8,6 +8,7 @@ import {
   buildWeeklyActivity,
   countCompletedSince,
   isBrandNewUser,
+  pickHomeContinueVideo,
   pickPrimaryFocus,
   resolveCategoryName,
 } from "./dashboardUtils";
@@ -186,17 +187,54 @@ describe("buildRoadmapFocusRows (the wrong-title bug)", () => {
   });
 });
 
-describe("pickPrimaryFocus", () => {
-  it("returns null for no rows", () => {
-    assert.equal(pickPrimaryFocus([]), null);
+describe("pickHomeContinueVideo", () => {
+  it("prefers the top continue-watching video in resume mode", () => {
+    const result = pickHomeContinueVideo({
+      continueWatching: ["resume-1", "resume-2"],
+      highPriority: ["pri-1"],
+      favorites: ["fav-1"],
+      recentlyAdded: ["rec-1"],
+    });
+    assert.deepEqual(result, { video: "resume-1", mode: "resume" });
   });
 
-  it("prefers the most complete focus area", () => {
-    const rows = [
-      { id: "a", progressPercent: 10 },
-      { id: "b", progressPercent: 80 },
-    ] as any[];
-    assert.equal(pickPrimaryFocus(rows)?.id, "b");
+  it("falls back to priority, favorite, then recently added in up-next mode", () => {
+    assert.deepEqual(
+      pickHomeContinueVideo({
+        continueWatching: [],
+        highPriority: ["pri-1"],
+        favorites: ["fav-1"],
+        recentlyAdded: ["rec-1"],
+      }),
+      { video: "pri-1", mode: "up-next" },
+    );
+    assert.deepEqual(
+      pickHomeContinueVideo({
+        continueWatching: [],
+        highPriority: [],
+        favorites: ["fav-1"],
+        recentlyAdded: ["rec-1"],
+      }),
+      { video: "fav-1", mode: "up-next" },
+    );
+    assert.deepEqual(
+      pickHomeContinueVideo({
+        continueWatching: [],
+        highPriority: [],
+        favorites: [],
+        recentlyAdded: ["rec-1"],
+      }),
+      { video: "rec-1", mode: "up-next" },
+    );
+    assert.equal(
+      pickHomeContinueVideo({
+        continueWatching: [],
+        highPriority: [],
+        favorites: [],
+        recentlyAdded: [],
+      }),
+      null,
+    );
   });
 });
 

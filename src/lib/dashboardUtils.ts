@@ -159,6 +159,25 @@ export function pickPrimaryFocus(rows: RoadmapFocusRow[]): RoadmapFocusRow | nul
   return [...rows].sort((a, b) => b.progressPercent - a.progressPercent)[0];
 }
 
+export interface HomeContinueCandidate<T> {
+  video: T;
+  mode: "resume" | "up-next";
+}
+
+/** Picks the single hero video for Home: the most recent in-progress video, or the best next video to start. */
+export function pickHomeContinueVideo<T>(input: {
+  continueWatching: readonly T[];
+  highPriority: readonly T[];
+  favorites: readonly T[];
+  recentlyAdded: readonly T[];
+}): HomeContinueCandidate<T> | null {
+  if (input.continueWatching.length > 0) {
+    return { video: input.continueWatching[0], mode: "resume" };
+  }
+  const next = input.highPriority[0] ?? input.favorites[0] ?? input.recentlyAdded[0];
+  return next ? { video: next, mode: "up-next" } : null;
+}
+
 /** True when the user has nothing set up yet, so the dashboard should show a
  *  single clear "get started" prompt instead of a wall of empty charts. */
 export interface BrandNewUserInput {
