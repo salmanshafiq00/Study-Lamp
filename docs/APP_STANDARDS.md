@@ -21,7 +21,7 @@ Tags: **[target]** = the rule to follow, not yet true everywhere in Study Lamp. 
 | 768–1023 px | icon rail by default |
 | ≥ 1024 px | expanded sidebar |
 - A saved user choice beats the width default.
-- **[target]** The shell lives in a route-group `layout.tsx`. Pages never render it.
+- The shell lives in a route-group `layout.tsx`. Pages never render it.
 - The shell is one screen high; only `<main>` scrolls.
 - Pages use `<Page width="narrow|form|content|full">` and one `<PageHeader>`. Never centre a page by hand.
 - Titles: no icon, no subtitle. Description goes in `info`, status in `badge`, buttons in `actions`.
@@ -88,14 +88,14 @@ Tags: **[target]** = the rule to follow, not yet true everywhere in Study Lamp. 
 - Error: what failed, what to do, Retry. Never show raw error text or status codes.
 - Permission lost: a "Reconnect" action.
 - Offline: say what works; disable the rest with the reason; queue safe writes.
-- **[target]** Every route group has `loading.tsx`, `error.tsx`, `not-found.tsx`.
+- Every route group has `loading.tsx`, `error.tsx`, `not-found.tsx`.
 
 ## 11. Theme
 - All colour through tokens: background, foreground, card, popover, primary, secondary, muted, accent, destructive, success, warning, info, border, ring. No palette classes such as `bg-red-500`.
 - Theme: System (default), Light, Dark. No transition while switching.
 - Light: warm paper `hsl(40 20% 97%)`, pine primary `hsl(160 45% 20%)`, brass accent `hsl(38 68% 55%)`. A new app changes only the token values.
 - Accent gold is for fills and decoration, not text or thin icons on white (2.3:1).
-- Browser `theme-color`, manifest colours and `--background` come from the same value **[target]**.
+- Browser `theme-color`, manifest colours and `--background` come from the same value.
 - Radius `--radius: 8px` (cards, dialogs), md 6, sm 4; pills fully round.
 - Elevation: 0 flat · 1 card `shadow-sm` · 2 popover `shadow-md` · 3 dialog `shadow-lg`.
 
@@ -114,7 +114,7 @@ Tags: **[target]** = the rule to follow, not yet true everywhere in Study Lamp. 
 - Enter `cubic-bezier(0.22,1,0.36,1)`; exit `cubic-bezier(0.4,0,1,1)`, about 2/3 of enter time.
 - Motion answers an action and shows where something came from. No decorative loops, no entrance animation on every card.
 - Animate `transform` and `opacity`; avoid animating layout.
-- Everything that enters also exits **[target]**.
+- Everything that enters also exits.
 - `prefers-reduced-motion`: no movement, fades or nothing.
 
 ## 14. Accessibility
